@@ -23,7 +23,6 @@ import argparse
 import gzip
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -153,8 +152,11 @@ def export_trace(algo: str, scenario: Path, params_path: Path) -> None:
         out = DATA_DIR / "traces" / algo / f"{scenario.stem}.py.jsonl.gz"
         out.parent.mkdir(parents=True, exist_ok=True)
         # mtime=0 keeps identical inputs byte-identical (stable git diffs).
+        # run_started records the absolute scenario path; keep the exporter's own
+        # directory layout out of the published file.
+        local_prefix = f"{REPO}/".encode()
         with trace.open("rb") as src, gzip.GzipFile(out, "wb", mtime=0) as dst:
-            shutil.copyfileobj(src, dst)
+            dst.writelines(line.replace(local_prefix, b"") for line in src)
         print(f"trace: {out.relative_to(REPO)} ({events} events)")
     finally:
         trace.unlink(missing_ok=True)
