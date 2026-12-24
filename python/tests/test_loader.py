@@ -55,3 +55,23 @@ def test_every_scenario_landmark_is_observed_along_the_path() -> None:
             ), f"{path.name}: landmark {lm} is never visible"
         checked += 1
     assert checked >= 2
+
+
+def test_no_scenario_drives_the_robot_into_a_wall() -> None:
+    # The simulator teleports along the polyline, so nothing else would notice a bad path.
+    robot_radius = 0.16
+    for path in sorted((REPO_ROOT / "maps" / "scenarios").glob("*.yaml")):
+        sc = load_scenario(path)
+        half = sc.grid.resolution / 2
+        walls = [
+            sc.grid.cell_to_world(r, c)
+            for r in range(sc.grid.height)
+            for c in range(sc.grid.width)
+            if sc.grid.occupied(r, c)
+        ]
+        for x, y in ((p.x, p.y) for p in resample(list(sc.waypoints), 0.05)):
+            clearance = min(
+                math.hypot(max(abs(x - wx) - half, 0.0), max(abs(y - wy) - half, 0.0))
+                for wx, wy in walls
+            )
+            assert clearance >= robot_radius, f"{path.name}: {clearance:.3f} m at ({x}, {y})"
