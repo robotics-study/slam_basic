@@ -1,7 +1,7 @@
 {
   "name": "slam-docs",
   "version": "1.0.0",
-  "description": "single-robot SLAM / state estimation study pages — the genealogy from Bayes filters to Cartographer",
+  "description": "single-robot SLAM / state estimation study pages",
   "main": "src/App.tsx",
   "repository": "git@github.com:robotics-study/slam_basic.git",
   "author": "ladianchad <qhrejddlvltm@gmail.com>",
@@ -23,10 +23,12 @@
     "react-katex": "^3.0.1",
     "react-konva": "^18.2.10",
     "react-router-dom": "^7.18.3",
+    "three": "0.188.0",
     "typescript": "^5.7.2"
   },
   "devDependencies": {
     "@types/react-katex": "^3.0.4",
+    "@types/three": "^0.188.0",
     "autoprefixer": "^10.4.20",
     "clsx": "^2.1.1",
     "postcss": "^8.5.23",
