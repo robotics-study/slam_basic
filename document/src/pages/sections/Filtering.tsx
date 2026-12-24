@@ -88,14 +88,16 @@ const BeliefVsParticles = () => {
             <figure className="m-0">
                 <Stage width={w} height={h} listening={false}>
                     {gridLayer(false)}
-                    <Shape listening={false} fill={PARTICLE_COLOR} opacity={0.9} sceneFunc={(ctx, shape) => {
-                        // 입자는 [col, row]: x 가 열 (col), y 가 행 (row, 위가 0) — 격자와 같은 축.
-                        for (const [x, y] of PARTICLES) {
-                            ctx.beginPath();
-                            ctx.arc(x * cell, y * cell, 3.4, 0, Math.PI * 2);
-                            ctx.fillStrokeShape(shape);
-                        }
-                    }}/>
+                    <Layer>
+                        <Shape listening={false} fill={PARTICLE_COLOR} opacity={0.9} sceneFunc={(ctx, shape) => {
+                            // 입자는 [col, row]: x 가 열 (col), y 가 행 (row, 위가 0) — 격자와 같은 축.
+                            for (const [x, y] of PARTICLES) {
+                                ctx.beginPath();
+                                ctx.arc(x * cell, y * cell, 3.4, 0, Math.PI * 2);
+                                ctx.fillStrokeShape(shape);
+                            }
+                        }}/>
+                    </Layer>
                 </Stage>
                 <figcaption className="text-xs text-muted text-center mt-1 block">
                     {t("belief over pose: samples", "자세 belief: 표본")}
