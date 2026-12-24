@@ -2,12 +2,10 @@ import {Fragment, useMemo, useRef} from "react";
 import {Circle, Group, Layer, Line, Shape, Stage} from "react-konva";
 import Konva from "konva";
 import {GridMap, worldToCellFloat} from "../../libs/grid";
-import {
-    EST_COLOR, GT_COLOR, HEAT_LOW, LANDMARK_COLOR, LOOP_COLOR, mixHex, PARTICLE_COLOR, SlamScene,
-    withAlpha,
-} from "../../libs/trace/timeline";
+import {mixHex, PALETTES, SlamScene, withAlpha} from "../../libs/trace/timeline";
+import {robotToWorld, worldToRobot} from "../../libs/geometry";
 import {Point, Pose} from "../../libs/trace/types";
-import {useCanvasColors} from "../../libs/useTheme";
+import {useCanvasColors, useTheme} from "../../libs/useTheme";
 
 // SLAM 씬 렌더러 — tools/viz/replay.py 의 draw() 미러. 표시 좌표는 셀 단위
 // (u = (x-ox)/res, v = h-(y-oy)/res)이고 레이어 순서·색·투명도가 GIF와 같다:
@@ -28,6 +26,8 @@ const sigmoid = (l: number): number => 1 / (1 + Math.exp(-l))
 
 const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCanvasProps) => {
     const colors = useCanvasColors();
+    const theme = useTheme();
+    const palette = PALETTES[theme];
     const cell = panel / Math.max(map.width, map.height);
     const stageW = Math.round(cell * map.width);
     const stageH = Math.round(cell * map.height);
@@ -49,19 +49,21 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
                     ctx.fillStrokeShape(shape)
                 }
             }
-        }} fill={colors.text} opacity={0.78}/>
-    ), [map, cell, colors.text])
+        }} fill={palette.wall}/>
+    ), [map, cell, palette])
 
     // belief 히트맵: cutoff 이하 마지막 belief_updated 한 장 (전체 그리드 확률).
     const beliefSeq = scene ? scene.beliefs.filter((b) => b.seq <= cutoff).at(-1)?.seq : undefined
     const beliefLayer = useMemo(() => {
         if (!scene || beliefSeq === undefined) return null
         const frame = scene.beliefs.find((b) => b.seq === beliefSeq)!
+        // 전체 합이 1인 확률이라 넓게 퍼지면 셀마다 값이 아주 작다. 가장 큰 셀을 기준으로 칠한다.
+        const top = Math.max(1e-9, ...frame.cells.map(([, , p]) => p))
         return (
             <Shape key={beliefSeq} listening={false} sceneFunc={(ctx) => {
                 for (const [r, c, p] of frame.cells) {
                     ctx.fillStyle = withAlpha(
-                        mixHex(HEAT_LOW, PARTICLE_COLOR, Math.min(1, Math.max(0, p))), 0.55)
+                        mixHex(palette.low, palette.particle, Math.max(0, p) / top), 0.85)
                     ctx.beginPath()
                     ctx.rect(c * cell, r * cell, cell, cell)
                     ctx.fill()
@@ -69,7 +71,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             }}/>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [beliefSeq, cell])
+    }, [beliefSeq, cell, palette])
 
     // 로그오즈 지도: cutoff 이하 diff 를 누적해 sigmoid(l) 히트로 그린다 (매핑 갈래).
     const mapDiffSeq = scene ? scene.mapDiffs.filter((m) => m.seq <= cutoff).at(-1)?.seq : undefined
@@ -84,7 +86,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             <Shape key={mapDiffSeq} listening={false} sceneFunc={(ctx) => {
                 for (const [idx, l] of acc) {
                     const r = Math.floor(idx / map.width), c = idx % map.width
-                    ctx.fillStyle = withAlpha(mixHex(HEAT_LOW, "#7c3aed", sigmoid(l)), 0.55)
+                    ctx.fillStyle = withAlpha(mixHex(palette.low, palette.map, sigmoid(l)), 0.75)
                     ctx.beginPath()
                     ctx.rect(c * cell, r * cell, cell, cell)
                     ctx.fill()
@@ -92,7 +94,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             }}/>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mapDiffSeq, cell, map.width])
+    }, [mapDiffSeq, cell, map.width, palette])
 
     // GT 트레일(점선) — 컷오프까지 누적.
     const gtVisible = scene ? scene.steps.filter((s) => s.seq <= cutoff) : []
@@ -100,11 +102,11 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
         if (!scene || gtVisible.length === 0) return null
         const pts: number[] = []
         for (const s of gtVisible) pts.push(...toXY([s.gt[0], s.gt[1]]))
-        return <Line listening={false} points={pts} stroke={GT_COLOR} opacity={0.55}
+        return <Line listening={false} points={pts} stroke={palette.gt} opacity={0.55}
                      strokeWidth={Math.max(1, cell * 0.08)} dash={[cell * 0.28, cell * 0.22]}
                      lineCap="round"/>
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scene, gtVisible.length, cell])
+    }, [scene, gtVisible.length, cell, palette])
 
     const lastStep = gtVisible.at(-1)
     const lastEst = scene ? scene.posesEst.filter((p) => p.seq <= cutoff).at(-1) : undefined
@@ -117,7 +119,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
         const pts = lastStep.points.map((p) => toXY(p))
         return (
             <Fragment>
-                <Shape listening={false} stroke="#94a3b8" opacity={0.5}
+                <Shape listening={false} stroke={palette.beam} opacity={0.5}
                        strokeWidth={Math.max(0.4, cell * 0.035)} sceneFunc={(ctx, shape) => {
                            for (const [u, v] of pts) {
                                ctx.beginPath()
@@ -126,7 +128,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
                                ctx.fillStrokeShape(shape)
                            }
                        }}/>
-                <Shape listening={false} fill="#334155" sceneFunc={(ctx, shape) => {
+                <Shape listening={false} fill={palette.hit} sceneFunc={(ctx, shape) => {
                     for (const [u, v] of pts) {
                         ctx.beginPath()
                         ctx.arc(u, v, Math.max(1.2, cell * 0.07), 0, Math.PI * 2)
@@ -136,7 +138,25 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             </Fragment>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lastStep, cell])
+    }, [lastStep, cell, palette])
+
+    // 정합 계열: 지금까지의 스캔을 추정 자세에 놓아 본다. 추정이 어긋난 만큼 점이 벽에서 벗어난다.
+    const placedLayer = useMemo(() => {
+        if (!scene || !lastEst || !["icp", "ndt"].includes(scene.algorithm)) return null
+        const poses = scene.posesEst.filter((p) => p.seq <= lastEst.seq)
+        const dots = poses.flatMap(({pose}, k) =>
+            scene.steps[k].points.map((p) => toXY(robotToWorld(worldToRobot(p, scene.steps[k].gt), pose))))
+        return (
+            <Shape listening={false} fill={palette.est} opacity={0.55} sceneFunc={(ctx, shape) => {
+                for (const [u, v] of dots) {
+                    ctx.beginPath()
+                    ctx.arc(u, v, 1.8, 0, Math.PI * 2)
+                    ctx.fillStrokeShape(shape)
+                }
+            }}/>
+        )
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [scene, lastEst?.seq, cell, palette])
 
     // 추정 트레일 — 필터 계열의 단계별 자세.
     const estVisible = scene ? scene.posesEst.filter((p) => p.seq <= cutoff) : []
@@ -144,13 +164,13 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
         if (!scene || estVisible.length === 0) return null
         const pts: number[] = []
         for (const p of estVisible) pts.push(...toXY([p.pose[0], p.pose[1]]))
-        return <Line listening={false} points={pts} stroke={EST_COLOR} opacity={0.95}
+        return <Line listening={false} points={pts} stroke={palette.est} opacity={0.95}
                      strokeWidth={Math.max(1.2, cell * 0.1)} lineCap="round"/>
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scene, estVisible.length, cell])
+    }, [scene, estVisible.length, cell, palette])
 
     // 입자 구름(최신 가시 클라우드): 색은 w·N 컬러맵 — 지배적 입자는 짙고 죽은 입자는
-    // HEAT_LOW 로 사라진다 (replay 의 Blues 매핑 미러).
+    // palette.low 로 사라진다 (replay 의 Blues 매핑 미러).
     const cloudSeq = scene ? scene.clouds.filter((c) => c.seq <= cutoff).at(-1)?.seq : undefined
     const cloudLayer = useMemo(() => {
         if (!scene || cloudSeq === undefined) return null
@@ -160,7 +180,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
         return (
             <Shape key={cloudSeq} listening={false} sceneFunc={(ctx) => {
                 for (const d of dots) {
-                    ctx.fillStyle = withAlpha(mixHex(HEAT_LOW, PARTICLE_COLOR, d.a), 0.9)
+                    ctx.fillStyle = withAlpha(mixHex(palette.low, palette.particle, d.a), 0.9)
                     ctx.beginPath()
                     ctx.arc(d.xy[0], d.xy[1], Math.max(1.4, cell * 0.09), 0, Math.PI * 2)
                     ctx.fill()
@@ -168,7 +188,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             }}/>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cloudSeq, cell])
+    }, [cloudSeq, cell, palette])
 
     // 랜드마크: GT × 마크(항상 전부 — 시나리오 진실) + 최신 추정 +(σ 에러바).
     const lmFrame = scene ? scene.landmarkFrames.filter((f) => f.seq <= cutoff).at(-1) : undefined
@@ -183,7 +203,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
         return (
             <Fragment>
                 {gtMarks.length > 0 && (
-                    <Shape listening={false} stroke="#64748b" strokeWidth={Math.max(1.2, cell * 0.09)}
+                    <Shape listening={false} stroke={palette.mark} strokeWidth={Math.max(1.2, cell * 0.09)}
                            sceneFunc={(ctx, shape) => {
                                const s = Math.max(3, cell * 0.26)
                                for (const [u, v] of gtMarks) {
@@ -196,7 +216,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
                 )}
                 {est.length > 0 && (
                     <Fragment>
-                        <Shape listening={false} stroke={LANDMARK_COLOR} opacity={0.7}
+                        <Shape listening={false} stroke={palette.landmark} opacity={0.7}
                                strokeWidth={Math.max(0.8, cell * 0.05)} sceneFunc={(ctx, shape) => {
                                    for (const e of est) {
                                        if (e.sx === undefined || e.sy === undefined) continue
@@ -206,7 +226,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
                                        ctx.fillStrokeShape(shape)
                                    }
                                }}/>
-                        <Shape listening={false} stroke={LANDMARK_COLOR} strokeWidth={Math.max(1.4, cell * 0.1)}
+                        <Shape listening={false} stroke={palette.landmark} strokeWidth={Math.max(1.4, cell * 0.1)}
                                sceneFunc={(ctx, shape) => {
                                    const s = Math.max(3, cell * 0.28)
                                    for (const e of est) {
@@ -221,7 +241,7 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             </Fragment>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scene, lmFrame?.seq, cell, map.resolution])
+    }, [scene, lmFrame?.seq, cell, map.resolution, palette])
 
     // 배치 궤적(graph_based): 이벤트 seq 에 도달하면 전체 폴리라인이 나타나고, 제약 간선은
     // 양 끝 노드가 화면에 존재할 때만 그린다 (odometry 엣지는 옅게, loop 는 빨간 파선).
@@ -240,11 +260,11 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             }))
         return (
             <Fragment>
-                <Line listening={false} points={linePts} stroke={EST_COLOR} opacity={0.95}
+                <Line listening={false} points={linePts} stroke={palette.est} opacity={0.95}
                       strokeWidth={Math.max(1.2, cell * 0.1)} lineCap="round"/>
                 {edges.map((e) => (
                     <Line key={`c${e.key}`} listening={false} points={e.pts}
-                          stroke={e.loop === undefined ? "#94a3b8" : LOOP_COLOR}
+                          stroke={e.loop === undefined ? palette.beam : palette.loop}
                           opacity={e.loop === undefined ? 0.5 : 0.9}
                           strokeWidth={e.loop === undefined ? Math.max(0.6, cell * 0.05) : Math.max(1.2, cell * 0.09)}
                           dash={e.loop === undefined ? undefined : [cell * 0.3, cell * 0.24]}
@@ -253,19 +273,19 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
             </Fragment>
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scene, trajVisible?.seq, cutoff, cell])
+    }, [scene, trajVisible?.seq, cutoff, cell, palette])
 
-    // 로봇 마커 — 점 + heading 화살표 (화살표 길이는 world 1 m).
+    // 로봇 마커. 반지름 0.16 m인 원과 진행 방향 화살표이고, 지도가 넓어도 알아볼 수 있는 크기를 지킨다.
     const robotMarker = (pose: Pose, color: string, key: string) => {
         const [x, y] = toXY([pose[0], pose[1]])
-        const r = cell * 0.3
-        const tip = toXY([pose[0] + Math.cos(pose[2]), pose[1] + Math.sin(pose[2])])
+        const r = Math.max(5, 0.16 / map.resolution * cell)
+        const [c, sn] = [Math.cos(pose[2]), -Math.sin(pose[2])]
+        const at = (f: number, l: number) => [x + r * (f * c - l * sn), y + r * (f * sn + l * c)]
         return (
             <Group key={key} listening={false}>
-                <Circle listening={false} x={x} y={y} radius={r} fill={color}
-                        stroke={colors.bg} strokeWidth={Math.max(1, r * 0.25)}/>
-                <Line listening={false} points={[x, y, tip[0], tip[1]]} stroke={color}
-                      strokeWidth={Math.max(1, cell * 0.1)} lineCap="round"/>
+                <Line listening={false} closed fill={color} stroke={colors.bg} strokeWidth={1}
+                      points={[...at(2.1, 0), ...at(0.7, 0.8), ...at(0.7, -0.8)]}/>
+                <Circle listening={false} x={x} y={y} radius={r} fill={color} stroke={colors.bg} strokeWidth={1.5}/>
             </Group>
         )
     }
@@ -303,13 +323,14 @@ const GridCanvas = ({map, panel, scene, cutoff = Infinity, onPaintCell}: GridCan
                 {beliefLayer}
                 {mapLayer}
                 {scanLayer}
+                {placedLayer}
                 {gtTrail}
                 {estTrail}
-                {cloudLayer}
                 {landmarkLayer}
                 {graphLayer}
-                {lastStep && robotMarker(lastStep.gt, GT_COLOR, "gt")}
-                {lastEst && robotMarker([lastEst.pose[0], lastEst.pose[1], lastEst.pose[2]], EST_COLOR, "est")}
+                {lastStep && robotMarker(lastStep.gt, palette.gt, "gt")}
+                {lastEst && robotMarker([lastEst.pose[0], lastEst.pose[1], lastEst.pose[2]], palette.est, "est")}
+                {cloudLayer}
             </Layer>
         </Stage>
     )

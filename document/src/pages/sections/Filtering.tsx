@@ -3,8 +3,8 @@ import {T, useLang, useTr} from "../../libs/i18n";
 import {BlockMath, InlineMath} from "../../components/math/Tex";
 import Terms from "../../components/math/Terms";
 import CanvasFigure from "../../components/CanvasFigure";
-import {HEAT_LOW, PARTICLE_COLOR, mixHex, withAlpha} from "../../libs/trace/timeline";
-import {useCanvasColors} from "../../libs/useTheme";
+import {mixHex, PALETTES, withAlpha} from "../../libs/trace/timeline";
+import {useTheme} from "../../libs/useTheme";
 
 // filtering 갈래 소개 — SLAM 의 두 절반을 분리해 가르치는 뿌리 갈래. 정적 피겨 하나:
 // 같은 미지의 벽 앞에서 왼쪽은 알려진 지도, 가운데는 자세의 이산 belief(히스토그램),
@@ -38,7 +38,7 @@ const PARTICLES: Array<[number, number]> = [
 ];
 
 const BeliefVsParticles = () => {
-    const colors = useCanvasColors();
+    const palette = PALETTES[useTheme()];
     // 피겨 안의 캡션도 언어 전환을 따른다.
     const lang = useLang().lang;
     const t = (en: string, ko: string) => (lang === "ko" ? ko : en);
@@ -54,10 +54,10 @@ const BeliefVsParticles = () => {
                         const occ = MAP[r][c] === "#";
                         if (!belief && !occ) continue;
                         // 히스토그램 패널: 벽은 세 패널 공통의 지도 색, 자유 셀에만 확률 열을
-                        // 얹는다 — 라이브 재생의 belief 히트맵과 같은 색 (HEAT_LOW → PARTICLE).
+                        // 얹는다 — 라이브 재생의 belief 히트맵과 같은 색 (low → particle).
                         ctx.fillStyle = occ
-                            ? withAlpha(colors.text, 0.78)
-                            : withAlpha(mixHex(HEAT_LOW, PARTICLE_COLOR, beliefAt(r, c)), 0.55);
+                            ? palette.wall
+                            : withAlpha(mixHex(palette.low, palette.particle, beliefAt(r, c)), 0.55);
                         ctx.beginPath();
                         ctx.rect(c * cell, r * cell, cell, cell);
                         ctx.fill();
@@ -89,7 +89,7 @@ const BeliefVsParticles = () => {
                 <Stage width={w} height={h} listening={false}>
                     {gridLayer(false)}
                     <Layer>
-                        <Shape listening={false} fill={PARTICLE_COLOR} opacity={0.9} sceneFunc={(ctx, shape) => {
+                        <Shape listening={false} fill={palette.particle} opacity={0.9} sceneFunc={(ctx, shape) => {
                             // 입자는 [col, row]: x 가 열 (col), y 가 행 (row, 위가 0) — 격자와 같은 축.
                             for (const [x, y] of PARTICLES) {
                                 ctx.beginPath();
