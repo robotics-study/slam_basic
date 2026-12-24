@@ -1,15 +1,14 @@
-// icp contract tests — the C++ mirror of python/tests/test_icp.py. The same
-// contracts and bit-identical expectations: a single kept pair reproduces its
-// displacement EXACTLY (the closed form is exact for translation); an equidistant
-// source point keeps the LOWER target index (strict `<` scan); truncation is the
-// whole story — one outlier pair beyond d_max silently drags the least-squares
-// mean toward garbage; and a step whose every pair exceeds d_max returns the
-// identity twist exactly. The rotation case pins the closed form to the exact
-// doubles of −R(θ)a / θ constructed from the same formulas, and iteration is
-// pinned by max_iters=1 vs convergence.
+// icp contract tests — the C++ mirror of python/tests/test_icp.py. The same contracts
+// and bit-identical expectations: a single kept pair reproduces its displacement
+// EXACTLY (the closed form is exact for translation); an equidistant source point keeps
+// the LOWER target index (strict `<` scan); the d_max cutoff matters — one outlier pair
+// beyond d_max drags the least-squares mean far off; and a step whose every pair
+// exceeds d_max returns the identity twist exactly. The rotation case pins the closed
+// form to the exact doubles of −R(θ)a / θ constructed from the same formulas, and
+// iteration is pinned by max_iters=1 vs convergence.
 //
-// The scenario run pins the branch story end-to-end on room01_straight: t = 0
-// emits the DECLARED gauge pose exactly (1.25, 1.75, 0) — registration measures
+// The scenario run pins the whole run on room01_straight: t = 0
+// emits the DECLARED start pose exactly (1.25, 1.75, 0) — registration measures
 // relative motion only — and every later step composes one recovered twist. The
 // estimator never reads Step.odom: rebuilding the episode with sigma_xy = 5.0
 // changes not one bit of the result. ATE/RPE are pinned to exact doubles (seed 42
@@ -93,7 +92,7 @@ std::vector<std::string> split_lines(const std::string& jsonl) {
 }  // namespace
 
 TEST(Icp, ConfigDefaultsAndRangeValidation) {
-  // The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+  // The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
   ParamSet params = ParamSet::from_yaml(slam::test::repo_path("configs/registration/icp.yaml"));
   EXPECT_EQ(params.algorithm(), "icp");
   EXPECT_EQ(params.section(), "registration");
@@ -199,11 +198,11 @@ TEST(Icp, RotationRecoversAndConverges) {
 }
 
 TEST(Icp, CaptureBasinIsAFixedPointToo) {
-  // The honest limit: points closer than the displacement alias under identity —
-  // both source points pair to the SAME target point and the wrong fixed point
-  // wins. Displacement +0.6 on spacing 1.0 converges (exactly, pinned) to +0.1 =
-  // −(−0.6+0.4)/2 — the mean of the two aliased displacements. ICP is a local
-  // method; d_max and the capture basin are its honest limits, not bugs.
+  // The limit of a local method: points closer than the displacement alias under
+  // identity — both source points pair to the SAME target point and the wrong fixed
+  // point wins. Displacement +0.6 on spacing 1.0 converges (exactly, pinned) to +0.1 =
+  // −(−0.6+0.4)/2 — the mean of the two aliased displacements. This is how ICP behaves
+  // far from the solution, not a bug.
   Twist got = slam::registration::icp_step({Point{-0.6, 0.0}, Point{0.4, 0.0}},
                                            {Point{0.0, 0.0}, Point{1.0, 0.0}}, 5.0, 1e-9, 64);
   EXPECT_EQ(got.dx, 0.09999999999999998);
@@ -212,7 +211,7 @@ TEST(Icp, CaptureBasinIsAFixedPointToo) {
 }
 
 TEST(Icp, UpdateEmitsGaugeThenPosesWithoutCov) {
-  // t = 0 adopts the declared gauge pose and emits it WITHOUT cov (ICP carries no
+  // t = 0 adopts the declared start pose and emits it WITHOUT cov (ICP carries no
   // uncertainty model); a scan-less step carries the estimate forward untouched.
   ParamSet params = ParamSet::from_yaml(slam::test::repo_path("configs/registration/icp.yaml"));
   Icp est(params);
@@ -235,7 +234,7 @@ TEST(Icp, UpdateEmitsGaugeThenPosesWithoutCov) {
   ASSERT_EQ(names.size(), 2u);
   EXPECT_EQ(names[0], "pose_estimated");
   EXPECT_EQ(names[1], "pose_estimated");
-  // The declared gauge, bit-for-bit — and no cov field anywhere (no uncertainty model).
+  // The declared start pose, bit-for-bit — and no cov field anywhere (no uncertainty model).
   std::array<double, 3> p0 = parse_triple(lines[0], "\"pose\":");
   std::array<double, 3> p1 = parse_triple(lines[1], "\"pose\":");
   EXPECT_EQ(p0[0], 1.25);
@@ -249,8 +248,8 @@ TEST(Icp, UpdateEmitsGaugeThenPosesWithoutCov) {
 }
 
 TEST(Icp, RunOnScenarioIsRegistrationNotOdometry) {
-  // The branch story end-to-end on room01_straight (the demo's exact inputs — no
-  // sensor params are declared, so the demo injects NOTHING): the gauge pose is
+  // The whole run on room01_straight (the demo's exact inputs — no
+  // sensor params are declared, so the demo injects NOTHING): the start pose is
   // emitted verbatim at t = 0, every later step composes one recovered twist, and
   // Step.odom NEVER matters — rebuilding the episode with sigma_xy = 5.0 changes
   // not one bit of any estimate. ATE/RPE pinned to exact doubles (seed 42 pins
@@ -278,7 +277,7 @@ TEST(Icp, RunOnScenarioIsRegistrationNotOdometry) {
   std::vector<std::string> lines = split_lines(jsonl);
   ASSERT_EQ(lines.size(), 18u);
 
-  // t = 0 is the declared gauge, bit-for-bit; odom arrives at t >= 1 (σ = 0 here —
+  // t = 0 is the declared start pose, bit-for-bit; odom arrives at t >= 1 (σ = 0 here —
   // the EXACT command, which the estimator never reads anyway).
   EXPECT_EQ(lines[0].find("\"odom\""), std::string::npos);
   std::array<double, 3> p0 = parse_triple(lines[1], "\"pose\":");

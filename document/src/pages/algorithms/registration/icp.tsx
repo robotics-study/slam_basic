@@ -175,9 +175,11 @@ const IcpPage = () => {
                         method and only finds the right answer from a sufficiently close initial guess.
                     </p>
                     <p>
-                        For this reason the scenario is a straight path through an empty room. When a fin was placed in a corridor, the
-                        step that passed it recovered a displacement of about 0.0004 instead of 0.5, because the face that became visible
-                        had been occluded in the previous scan. An instantaneous 90° turn cannot be recovered either: with a 90° field of
+                        For this reason the scenario is a straight path through an empty room. Baffles break the
+                        correspondence. With the same sensor on <code>corridor01</code> and 0.5 m steps, the step that enters the first
+                        gap (x from 2.75 to 3.25) recovers 0 instead of 0.5: the baffle had hidden everything behind it, so no point has a
+                        partner within <code>d_max</code>. At the second gap only 48 of 82 points find a partner, and the result is 0.87.
+                        An instantaneous 90° turn cannot be recovered either: with a 90° field of
                         view, the scans before and after share almost no physical points. Even without range noise (
                         <InlineMath math="\sigma_r = 0"/>) ATE is about 0.0032 and not zero, because the beams sample the walls at discrete
                         angles and the two scans do not hit the same points.
@@ -207,8 +209,10 @@ const IcpPage = () => {
                         찾는다.
                     </p>
                     <p>
-                        시나리오를 빈 방을 곧게 지나는 경로로 정한 것도 이 때문이다. 복도에 칸막이를 세우고 실험했을 때는 칸막이를 지나는
-                        스텝에서 변위가 0.5가 아니라 약 0.0004로 나왔다. 새로 보이게 된 면이 직전 스캔에서는 가려져 있었기 때문이다.
+                        시나리오를 빈 방을 곧게 지나는 경로로 정한 것도 이 때문이다. 칸막이가 있으면 대응이 깨진다. 같은 센서로{" "}
+                        <code>corridor01</code>을 0.5 m씩 지나가 보면, 첫 칸막이 사이로 들어가는 스텝(x = 2.75 → 3.25)에서 변위가 0.5가 아니라 0으로
+                        나온다. 칸막이 뒤쪽이 직전 스캔에서 가려져 있어서 <code>d_max</code> 안에 짝이 있는 점이 하나도 없기 때문이다. 두
+                        번째 칸막이에서는 82개 점 중 48개만 짝을 찾고, 결과는 0.87이다.
                         제자리에서 순간적으로 90° 도는 움직임도 복원할 수 없다. 시야각이 90°여서 회전 전후의 스캔에 공통으로 보이는 점이 거의
                         없다. 거리 노이즈가 없어도(<InlineMath math="\sigma_r = 0"/>) ATE는 0이 아니라 약 0.0032다. 빔이 벽을 띄엄띄엄한
                         각도로 샘플링하므로 두 스캔이 같은 점을 맞히지 않는다.

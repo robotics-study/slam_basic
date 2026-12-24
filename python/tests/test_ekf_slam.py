@@ -1,15 +1,15 @@
 """ekf_slam tests — augmented-state EKF-SLAM, pinned bit-for-bit.
 
-The unit tests pin what the algorithm IS: birth is augmentation NOT an update (the
+The unit tests pin what the algorithm IS: a new landmark is augmentation, NOT an update (the
 mean is the exact back-projection so the innovation is exactly 0 by construction, and
-at t = 0 the pose covariance is still the ZERO matrix — every cross block born with
-it is ±0 exactly); landmarks enter in OBSERVATION order (ids [0,2,3,4,5] at t = 0,
+at t = 0 the pose covariance is still the ZERO matrix — every cross block added
+then is ±0 exactly); landmarks enter in OBSERVATION order (ids [0,2,3,4,5] at t = 0,
 id 1 late at t = 3 as SLOT 5 — slot ≠ id is part of the page); and Σ stays exactly
 symmetric because every product computes its upper triangle and COPIES it.
 
-The scenario run pins the branch story end-to-end on office01_landmarks: with Q > 0
+The scenario run pins the whole run on office01_landmarks: with Q > 0
 the landmarks pull the pose back through the correlation blocks (ATE ≈ 0.041 against
-a raw odometry drift far larger), and σ_xy = σ_θ = 0 is the honest limit — Σ_pose
+a raw odometry drift far larger), and σ_xy = σ_θ = 0 is the limiting case — Σ_pose
 stays EXACTLY zero forever, so every estimated pose equals ground truth BIT-FOR-BIT
 (noise-free odometry composed through pose_compose) while landmarks alone still chase
 the observation noise floor. Everything below is deterministic: seed 42 pins these
@@ -33,15 +33,15 @@ def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("ekf_slam"))
     assert params.algorithm == "ekf_slam" and params.section == "filter_based"
     assert params.scenarios == ["office01_landmarks"]
-    # The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+    # The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
     assert params.get_float("x0") == 0.875 and params.get_float("y0") == 4.625
     assert params.get_float("theta_deg") == 0.0
     # The declared noise IS the scenario's injected noise (declared, not injected).
     assert params.get_float("sigma_xy") == 0.05 and params.get_float("sigma_theta") == 0.035
     assert params.get_float("sigma_range") == 0.05 and params.get_float("sigma_bearing") == 0.03
     # Out-of-range sets raise (no silent clamping — the contract is a range check).
-    # sigma_range/sigma_bearing keep min > 0: at t = 0 Σ is the zero matrix, so a
-    # zero measurement σ would make the FIRST birth's W = HpΣHᵀ + R singular.
+    # sigma_range/sigma_bearing keep min > 0: with a zero measurement σ the first
+    # landmark's covariance is singular, and with Q = 0 as well so is the S to invert.
     for key, bad in (("sigma_xy", -0.1), ("sigma_xy", 2.0), ("sigma_range", 0.0)):
         try:
             params.set(key, bad)
@@ -51,8 +51,8 @@ def test_config_defaults_and_range_validation() -> None:
 
 
 def test_birth_at_t0_is_backprojection_with_zero_cross_blocks() -> None:
-    """t = 0 is the whole lesson in one step. The gauge pose is KNOWN (cov emitted
-    as exactly [0.0, 0.0, 0.0]), so five landmarks are born through the improper-
+    """The start pose is KNOWN at t = 0 (cov emitted
+    as exactly [0.0, 0.0, 0.0]), so five landmarks are added through the improper-
     prior limit with cross-covariance exactly ±0 — and their slot order IS their
     observation order: ids [0,2,3,4,5] at t = 0 (id 1 is not yet visible), then id
     1 arrives late at t = 3 as SLOT 5. The pinned sx/sy are sqrt(diag(B⁻¹RB⁻ᵀ)) —
@@ -68,7 +68,7 @@ def test_birth_at_t0_is_backprojection_with_zero_cross_blocks() -> None:
 
     pes = [e for e in events if e["event"] == "pose_estimated"]
     les = [e for e in events if e["event"] == "landmarks_updated"]
-    # The gauge: emitted verbatim, covariance EXACTLY zero (all three slots).
+    # The start pose: emitted verbatim, covariance EXACTLY zero (all three slots).
     assert pes[0]["pose"] == [0.875, 4.625, 0.0]
     assert pes[0]["cov"] == [0.0, 0.0, 0.0]
     # Slot order = observation order; id 1 is not visible yet at t = 0.
@@ -81,12 +81,12 @@ def test_birth_at_t0_is_backprojection_with_zero_cross_blocks() -> None:
         (6.55599436780117, 5.440077389746368, 0.055204091700766025, 0.17057769960323457),
         (6.5969494533206054, 3.600536505067594, 0.0580251914453736, 0.17188451081075434),
     ]
-    # id 1 is born at t = 3 — as SLOT 5 (the sixth entry): slot ≠ id, by contract.
+    # id 1 is added at t = 3 — as SLOT 5 (the sixth entry): slot ≠ id, by contract.
     assert [e["id"] for e in les[3]["estimated"]] == [0, 2, 3, 4, 5, 1]
 
 
 def test_noise_free_odometry_pins_the_pose_bit_for_bit() -> None:
-    """The honest limit, pinned: declare Q = 0 (σ_xy = σ_θ = 0) and feed noise-free
+    """The limiting case: declare Q = 0 (σ_xy = σ_θ = 0) and feed noise-free
     odometry. Σ_pose starts at zero and every product that could move it multiplies
     those zeros — so the pose rows of K stay exactly ±0 and NO observation can ever
     correct the pose: every estimated pose equals ground truth bit-for-bit, and the
@@ -111,12 +111,12 @@ def test_noise_free_odometry_pins_the_pose_bit_for_bit() -> None:
 
 
 def test_run_pinned_metrics_and_final_state() -> None:
-    """The branch story end-to-end at the declared defaults: five landmarks at t = 0,
+    """The whole run at the declared defaults: five landmarks at t = 0,
     id 1 late at t = 3, ids 7/9 only after the door (t = 20/23) — and once a landmark
     is re-observed its correlation blocks pull the pose back (ATE ≈ 0.041, RPE ≈
     0.053 against σ_xy = 0.05 raw odometry). The final estimates sit in SLOT order
-    ([0,2,3,4,5,1,6,8,7,9] — birth order, not id order); id 0's sx shrinks from its
-    birth value (pinned above) to 0.0467… through re-observations."""
+    ([0,2,3,4,5,1,6,8,7,9] — order of first observation, not id order); id 0's sx shrinks from its
+    initial value (pinned above) to 0.0467… through re-observations."""
     sc = _scenario()
     params = ParamSet.from_yaml(config("ekf_slam"))
     episode = _episode(sc)

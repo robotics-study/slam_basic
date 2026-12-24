@@ -1,11 +1,11 @@
 // python/slam/features/dbscan.py의 라이브 미러 — Density-Based Spatial Clustering of
 // Applications with Noise (Ester, Kriegel, Sander & Xu, KDD 1996), features 갈래의 첫
-// 회원. 이 갈래는 랜드마크가 어디서 오는지를 가르친다: filter_based 계열이 association을
-// 주어진 것으로 소비할 때, 그 id가 여기서 태어난다. JS 산술은 libm과 ulp 단위로 다를 수
-// 있어서(사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티
-// 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
+// 알고리즘. filter_based 계열은 association을 주어진 것으로 쓰는데, 이 갈래는 그 id를 스캔 점에서
+// 만드는 방법을 보인다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
+// 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
 // 오름차순 인덱스 방문, 닫힌 공(dx²+dy² ≤ eps² — sqrt 없음), 자기 자신을 세는 min_pts,
-// sticky 노이즈, 발견 순서 = id, append 순서 명시적 += 중심점.
+// 한번 NOISE면 끝까지 NOISE(논문의 ExpandCluster는 이런 점도 클러스터에 넣는다),
+// 발견 순서 = id, append 순서 명시적 += 중심점.
 
 import {GridMap} from "../grid"
 import {poseCompose, robotToWorld} from "../geometry"
@@ -14,7 +14,7 @@ import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent} from "../trace/types"
 
-// 라벨 센티널 — 논문의 UNVISITED / NOISE를 int로 (클러스터 id는 k ≥ 0).
+// 라벨 센티널 — 논문의 UNCLASSIFIED / NOISE를 int로 (클러스터 id는 k ≥ 0).
 const UNVISITED = -2
 const NOISE = -1
 
@@ -31,7 +31,7 @@ function neighborhood(points: Point[], i: number, epsSq: number): number[] {
     return nb
 }
 
-// Ester Algorithm 1을 점 목록 위 인덱스 순서로. 클러스터는 발견 순서로 반환되고 멤버는
+// DBSCAN을 점 목록 위 인덱스 순서로 돌린다. 클러스터는 발견 순서로 반환되고 멤버는
 // append 순서(씨앗 먼저)로 앉는다. NOISE 라벨 점은 어디에도 나타나지 않는다. 씨앗은
 // ExpandCluster보다 먼저 라벨링되고, core인 q는 자신이 아직 UNVISITED이므로 성장 목록에
 // 자기를 다시 append 한다 — 다시 만난 중복 항목은 건너뛴다; 둘 다 언어 간 계약의 일부다.
@@ -41,10 +41,10 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
     const epsSq = eps * eps
     const clusters: Point[][] = []
     for (let i = 0; i < n; i++) { // 오름차순 방문 순서 — 고정
-        if (labels[i] !== UNVISITED) continue // 이미 멤버이거나 이미 sticky 노이즈
+        if (labels[i] !== UNVISITED) continue // 이미 멤버이거나 이미 노이즈
         const nb = neighborhood(points, i, epsSq)
         if (nb.length < minPts) {
-            labels[i] = NOISE // 방문 시점에 드물면 → 영원히 노이즈(sticky)
+            labels[i] = NOISE // 방문 시점에 드물면 끝까지 노이즈
             continue
         }
         const k = clusters.length // 발견 순서가 곧 id
@@ -55,7 +55,7 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
         while (j < nb.length) { // ExpandCluster: 성장하는 목록, 인덱스 포인터 — 고정
             const q = nb[j]
             j++
-            if (labels[q] !== UNVISITED) continue // 이미 멤버(두 번일 수도)이거나 sticky 노이즈
+            if (labels[q] !== UNVISITED) continue // 이미 멤버(두 번일 수도)이거나 노이즈
             const qnb = neighborhood(points, q, epsSq)
             if (qnb.length >= minPts) { // q가 core → 그 근방이 전선을 확장한다
                 for (const m of qnb) { // 오름차순 append; labels 는 처리 시점에 필터
@@ -70,8 +70,8 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 게이지(x0/y0/theta_deg)와 군집 두 값만
-// 소비한다. t=0은 선언된 게이지 포즈를 그대로 방출하고 이후 모든 스텝은 도착한 오도메트리를
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 출발 자세(x0/y0/theta_deg)와 군집 두 값만
+// 소비한다. t=0은 선언된 출발 자세를 그대로 방출하고 이후 모든 스텝은 도착한 오도메트리를
 // 합성한다(이 갈래는 오도메트리를 소비한다 — registration 갈래의 정반대). 스캔 점은 빔
 // 순서로 world로 올려 누적에 추가되고 매 스텝 전체를 다시 군집한다. 이벤트 순서는
 // pose_estimated 먼저, landmarks_updated 나중.
@@ -105,7 +105,7 @@ export function runDbscan(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 게이지 포즈를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             hasPose = true
         } else {

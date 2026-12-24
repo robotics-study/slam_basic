@@ -9,7 +9,7 @@ resampling triggers strictly below ESS = 1/Σw² < N/2 — w = [1, 0] has ESS ex
 1.0 on n = 2, so it must NOT resample, bit-for-bit, and the walk consumes exactly
 ONE uniform draw scaled into [0, 1/N).
 
-The scenario run pins the branch story end-to-end on corridor03_drift: at t = 0 the
+The scenario run pins the whole run on corridor03_drift: at t = 0 the
 point-symmetric start cell keeps BOTH east- and west-facing particles alive (42
 distinct ancestors, radian-wide heading spread); the first eastward move kills the
 west blob — by t = 1 a SINGLE ancestor survives, the covariance collapses to float
@@ -247,7 +247,7 @@ def test_readout_mean_circular_and_spread() -> None:
 
 
 def test_run_on_scenario_converges_from_the_blob() -> None:
-    """The branch story end-to-end (the demo's exact inputs — the scenario seed and
+    """The whole run (the demo's exact inputs — the scenario seed and
     sensor injected through set(), sigma_xy/sigma_theta left at the config defaults):
     t = 0 the uniform cloud keeps BOTH blobs alive (42 distinct ancestors after the
     first resample) and the readout is their blob-mean heading, NOT ground truth;
@@ -296,7 +296,7 @@ def test_run_on_scenario_converges_from_the_blob() -> None:
         dx, dy = est_pose.x - step.gt.x, est_pose.y - step.gt.y
         total += dx * dx + dy * dy
     ate = math.sqrt(total / len(result.poses))
-    assert 0.01 < ate < 0.1  # measured ≈ 0.0569 — σ/√k honest floor, not a bug
+    assert 0.01 < ate < 0.1  # measured ≈ 0.0569 — the σ/√k floor, not a bug
     final, gt_final = result.poses[-1], episode.steps[-1].gt
     assert abs(final.x - gt_final.x) < 0.06 and abs(final.y - gt_final.y) < 0.06
     assert abs(wrap(final.theta - gt_final.theta)) < 0.06

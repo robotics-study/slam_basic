@@ -18,8 +18,8 @@ params:
     default: 5.875
     description: >-
       앵커 — 매핑 갈래는 자세를 추정하지 않는다: 오도메트리가 선언된 이 출발 자세에
-      얹힌다. 기본값은 투어 출발 셀 중심(정확한 이진 부동소수)이고 시나리오가 정본과
-      같은 값으로 선언하므로 추정 자세는 정본과 반올림 수준까지 일치한다.
+      얹힌다. 기본값은 투어 출발 셀 중심(정확한 이진 부동소수)이고 시나리오가 GT 와
+      같은 값으로 선언하므로 추정 자세는 GT 와 반올림 수준까지 일치한다.
   - name: y0
     type: float
     default: 4.375
@@ -29,6 +29,6 @@ params:
     default: 180.0
     description: >-
       앵커의 heading(도) — 투어는 정확히 서쪽으로 시작해 atan2(+0.0, −5.0) = +π,
-      그래서 math.radians(180.0) 은 정본 출발 heading 과 비트 단위로 같다.
+      그래서 math.radians(180.0) 은 GT 출발 heading 과 비트 단위로 같다.
 scenarios:
   - office01_tour

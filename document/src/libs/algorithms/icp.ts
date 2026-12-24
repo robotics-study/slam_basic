@@ -1,5 +1,5 @@
 // python/slam/registration/icp.py의 라이브 미러 — 점-점 ICP 스캔 매칭(Besl & McKay
-// 1992), registration 갈래의 첫 회원: 오도메트리 없이 직전 스캔→도착 스캔 페어링만으로
+// 1992), registration 갈래의 첫 알고리즘: 오도메트리 없이 직전 스캔→도착 스캔 페어링만으로
 // 자세를 복원한다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9)
 // 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 소스 점을 스캔 순서로,
@@ -14,8 +14,8 @@ import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 
 // ICP 해 하나: source를 target에 얹는 SE(2) 원소. 고정 순서 — 소스 점을 스캔 순서로
 // 돌며 현재 추정으로 변환하고(코사인 먼저), 제곱 거리 최근접 대상점을 오름차순
-// strict `<`로 찾고(타이는 낮은 인덱스), 그 거리가 d_max² 이하면 쌍을 보존(truncated
-// least squares), 남은 쌍 위에서 폐형해(중심 정렬 + atan2 하나)를 반복. sqrt는 어디에도
+// strict `<`로 찾고(타이는 낮은 인덱스), 그 거리가 d_max² 이하면 쌍을 보존하고,
+// 남은 쌍 위에서 폐형해(중심 정렬 + atan2 하나)를 반복. sqrt는 어디에도
 // 없다 — 거리 비교는 전부 제곱 그대로. 빈 입력/전원 폐기는 정체(identity) 반환.
 export function icpStep(source: Point[], target: Point[], dMax: number, eps: number, maxIters: number): Twist {
     if (source.length === 0 || target.length === 0) return [0.0, 0.0, 0.0]
@@ -38,7 +38,7 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
                     bestJ = j
                 }
             }
-            if (bestD <= dm2) { // truncated least squares: d_max 넘으면 쌍이 없다
+            if (bestD <= dm2) { // 거리 절단: d_max를 넘으면 쌍이 없다
                 qx.push(s[0]); qy.push(s[1])
                 px.push(target[bestJ][0]); py.push(target[bestJ][1])
             }
@@ -61,7 +61,7 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
             num += zx * wy - zy * wx
             den += zx * wx + zy * wy
         }
-        // Besl & McKay의 SVD가 2D에서 접히는 자리: atan2 하나, 그리고 중심을 맞출 이동.
+        // 2D에서는 회전의 폐형해가 atan2 하나로 줄어든다. 이동은 중심을 맞추는 값이다.
         const dNew = Math.atan2(num, den)
         const cr = Math.cos(dNew)
         const sr = Math.sin(dNew)
@@ -76,8 +76,8 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 스캔 점은 그대로 소비되고, 게이지
-// (x0/y0/theta_deg)가 절대 좌표의 선언이다. t=0은 선언된 게이지 포즈를 그대로 방출하고
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 스캔 점은 그대로 소비되고, 출발 자세
+// (x0/y0/theta_deg)로 절대 좌표를 선언한다. t=0은 선언된 출발 자세를 그대로 방출하고
 // (절대 좌표는 측정이 아니라 선언이다), 이후 모든 스텝은 도착 스캔을 직전 스캔에 맞춰
 // 복원한 twist를 합성한다. odom은 절대 소비되지 않는다 — 그것이 이 갈래다.
 export function runIcp(grid: GridMap, scenario: ScenarioJson,
@@ -108,7 +108,7 @@ export function runIcp(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 게이지 포즈를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             prev = step.scan !== undefined ? step.scan : []
             hasPose = true

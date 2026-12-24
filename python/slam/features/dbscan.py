@@ -2,41 +2,40 @@
 Kriegel, Sander & Xu, KDD 1996), the features branch's first member and the answer
 to where this repo's landmark-based branches (filter_based: ekf_slam, fastslam) get
 their (id, bearing, range) observations from. They CONSUME association as given;
-this is the page that shows an id being BORN: raw scan points density-clustered
-into stable candidates, each candidate's id its discovery order, its position the
+this page shows where such an id can come from: raw scan points are density-clustered
+into candidates, each candidate's id its discovery order, its position the
 mean of its members.
 
 WHAT THIS BRANCH MEASURES — and what it does not. dbscan measures NO motion. The
-pose that lifts robot-frame scan points into world frame is the declared gauge pose
+pose that lifts robot-frame scan points into world frame is the declared start pose
 composed with the scenario's odometry (σ_xy = σ_θ = 0 in this scenario, so the
 integrated pose equals ground truth bit-for-bit) — exactly grid_mapping's "pose is
 given" convention. ATE/RPE read ~0 by construction; the only real metric here is
-landmark_rmse over ids present on both sides. That IS the lesson: feature-based
-SLAM stands on odometry it does not question, and this page shows what sits under
-the assumption — association without an association algorithm.
+landmark_rmse over ids present on both sides. The branch relies on the odometry it is
+given and does not correct it.
 
-THE ALGORITHM (Ester's Algorithm 1, fixed operation order — C++ and TS mirror it
-bit-for-bit; every comparison below is a squared-distance compare dx²+dy² ≤ eps²,
-no sqrt anywhere): points are visited in ASCENDING INDEX (the accumulation order:
-step-major, beam-minor). An unvisited point is core iff its closed eps-neighborhood
-holds at least min_pts points INCLUDING ITSELF; a non-core visit labels the point
-NOISE and noise is sticky — a point visited while sparse stays noise forever even
-when a later cluster grows within eps of it (on static data, re-querying a noise
-point returns the same sub-threshold neighborhood, so this equals the paper's
-pseudocode exactly). A core seed opens a new cluster with the next id and expands:
-a growing list walked by index pointer; every unvisited point reached joins the
-cluster, but only a reached point whose OWN neighborhood also reaches min_pts (a
-core point) extends the frontier — border points join without expanding. Cluster
-id = seed order = ascending index of each cluster's first core point, which is why
-ids stay identical across languages AND stable across steps: earlier-indexed seeds
-keep their ids as points accumulate.
+THE ALGORITHM (the DBSCAN procedure of KDD 1996 with one change, fixed operation order —
+C++ and TS mirror it bit-for-bit; every comparison below is a squared-distance compare
+dx²+dy² ≤ eps², no sqrt anywhere): points are visited in ASCENDING INDEX (the
+accumulation order: step-major, beam-minor). An unvisited point is core iff its closed
+eps-neighborhood holds at least min_pts points INCLUDING ITSELF; a non-core visit labels
+the point NOISE, and here that label is final: a point visited before any cluster
+reaches it stays noise even when a later cluster grows within eps of it. This differs
+from the paper, whose ExpandCluster also takes over points labeled NOISE, so that they
+become border points of the cluster. The core points of each cluster are the same either
+way; only border points visited early are left out here. A core seed opens a new cluster
+with the next id and expands: a growing list walked by index pointer; every unvisited
+point reached joins the cluster, but only a reached point whose OWN neighborhood also
+reaches min_pts (a core point) extends the frontier — border points join without
+expanding. Cluster id = seed order = ascending index of each cluster's first core point,
+so ids are identical across languages.
 
-WHY ACCUMULATED RE-CLUSTERING (not per-scan): the accumulated point list grows in
-fixed order (step-major, beam-minor), and clustering re-runs over ALL of it every
-step — a cluster seeded by an early index keeps its id forever; a blob whose cloud
-is too sparse to core yet has NO id at all until density crosses min_pts, and when
-it cores, its seed's index decides where the new id lands. That is what "stable
-candidates" honestly means: not a tracker, just order.
+WHY ACCUMULATED RE-CLUSTERING (not per-scan): the accumulated point list grows in fixed
+order (step-major, beam-minor), and clustering re-runs over ALL of it every step. A blob
+whose cloud is still too sparse has no id until some point reaches min_pts neighbors,
+and its first core point's index then decides the id. Ids are therefore not permanent:
+when a blob that starts at an earlier index becomes core later, the ids after it shift
+by one (min_pts = 16 on this scenario does this at step 3). There is no tracker.
 
 THE CENTROID (the landmark): mean of the cluster's members in their append order —
 explicit += loops, NOT the builtin sum() (from CPython 3.12, gh-100425, that is
@@ -55,7 +54,7 @@ from ..core.params import ParamSet
 from ..core.trace import TraceRecorder
 from ..core.types import EstimateResult, LandmarkEstimate, Point, Pose, Step
 
-# Label sentinels — the paper's UNVISITED / NOISE labels as ints (cluster ids are k ≥ 0).
+# Label sentinels — the paper's UNCLASSIFIED / NOISE labels as ints (cluster ids are k ≥ 0).
 UNVISITED = -2
 NOISE = -1
 
@@ -78,7 +77,7 @@ def _neighborhood(points: tuple[Point, ...], i: int, eps_sq: float) -> list[int]
 def dbscan_cluster(
     points: tuple[Point, ...], eps: float, min_pts: int
 ) -> list[list[Point]]:
-    """Ester Algorithm 1 over `points` in index order (module docstring for the
+    """DBSCAN over `points` in index order (module docstring for the
     full fixed-order contract). Returns clusters in DISCOVERY order; each cluster's
     members sit in append order (seed first). Points labeled NOISE appear nowhere."""
     n = len(points)
@@ -87,10 +86,10 @@ def dbscan_cluster(
     clusters: list[list[Point]] = []
     for i in range(n):  # ascending visit order — fixed
         if labels[i] != UNVISITED:
-            continue  # already a member or already sticky noise
+            continue  # already a member or already noise
         nb = _neighborhood(points, i, eps_sq)
         if len(nb) < min_pts:
-            labels[i] = NOISE  # sparse at visit time → noise forever (sticky)
+            labels[i] = NOISE  # sparse at visit time → stays noise (module docstring)
             continue
         k = len(clusters)  # discovery order IS the id
         members = [points[i]]
@@ -101,7 +100,7 @@ def dbscan_cluster(
             q = nb[j]
             j += 1
             if labels[q] != UNVISITED:
-                continue  # member already (possibly twice in the list) or sticky noise
+                continue  # member already (possibly twice in the list) or noise
             qnb = _neighborhood(points, q, eps_sq)
             if len(qnb) >= min_pts:  # q is core → its neighborhood extends the frontier
                 for m in qnb:  # ascending append; labels filter at processing time
@@ -123,7 +122,7 @@ class Dbscan(Estimator):
         self._theta_deg = params.get_float("theta_deg")
         self._eps = params.get_float("eps")
         self._min_pts = params.get_int("min_pts")
-        self._pose: Pose | None = None  # gauge at t = 0, then composed with odom
+        self._pose: Pose | None = None  # start pose at t = 0, then composed with odom
         self._points: list[Point] = []  # accumulated world points — step-major, beam-minor
         self._poses: list[Pose] = []
         self._landmarks: tuple[LandmarkEstimate, ...] = ()
@@ -138,7 +137,7 @@ class Dbscan(Estimator):
     # --- update -------------------------------------------------------------
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
-        """Integrate odometry onto the declared gauge (this branch measures NO
+        """Integrate odometry onto the declared start pose (this branch measures NO
         motion), lift this scan's points into world frame in beam order, append them
         to the accumulation, re-cluster ALL accumulated points, and emit this step's
         events (pose first, landmarks second — same event order as the other

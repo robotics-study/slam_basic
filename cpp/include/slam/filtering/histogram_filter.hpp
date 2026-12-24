@@ -6,7 +6,7 @@
 #include "slam/core/estimator.hpp"
 #include "slam/core/types.hpp"
 
-// Histogram filter — the Bayes filter of Chapter 2 over a DISCRETE pose space. The
+// Histogram filter — the recursive Bayes filter over a DISCRETE pose space. The
 // C++ mirror of python/slam/filtering/histogram_filter.py, operation for operation
 // (same fixed orders: ascending (fi, k) table build, observation-major/state-minor
 // update, ascending readout sums; scalar libm calls everywhere — see core/libm.hpp).
@@ -18,8 +18,10 @@
 //   the beam angles themselves — a lattice-driven scenario's true heading lands ON
 //   the lattice and the expected-range table is an exact rotation of one DDA table.
 // - PRIOR: uniform over all states (global localization from nothing but a map).
-// - LIKELIHOOD: precomputed R[fi][k] by DDA; H[j][s] = R[fi][(b + j − off) mod B].
-//   Each observed point z adds −½·((r − H[j][s])/σ)²; missed beams carry no term.
+// - LIKELIHOOD: precomputed R[fi][k] by DDA; H[j][s] = R[fi][(b + j − off) mod B]. Each
+//   observed point z adds −½·((r − H[j][s])/σ)²; a missed beam adds no term, while an
+//   observed point on a beam the state predicts as a miss is scored against the
+//   sentinel.
 // - UPDATE: Bayes product with the prior in log space, p'(s) ∝ p(s)·exp(L(s) − m);
 //   if every weight underflows to 0 the belief stays unchanged (documented).
 // - PREDICT: child-of-movement — each hypothesis rides the exact odometry twist

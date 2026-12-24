@@ -339,7 +339,7 @@ TEST(ParticleFilter, ResampleTriggerAndWalk) {
 }
 
 TEST(ParticleFilter, RunOnScenarioConvergesFromTheBlob) {
-  // The branch story end-to-end (the demo's exact inputs — the scenario seed and
+  // The whole run (the demo's exact inputs — the scenario seed and
   // sensor injected through set()): t = 0 keeps BOTH headings alive (42 distinct
   // ancestors, radian-wide heading spread); the first eastward move kills the west
   // blob — by t = 1 a SINGLE ancestor survives, the covariance collapses to float
@@ -418,7 +418,7 @@ TEST(ParticleFilter, RunOnScenarioConvergesFromTheBlob) {
   }
   double ate = std::sqrt(total / static_cast<double>(result.poses.size()));
   EXPECT_GT(ate, 0.01);
-  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0569 — σ/√k honest floor, not a bug
+  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0569 — the σ/√k floor, not a bug
   const Pose& final_pose = result.poses[result.poses.size() - 1];
   const Pose gt_final = episode.steps[episode.steps.size() - 1].gt;
   EXPECT_LT(std::abs(final_pose.x - gt_final.x), 0.06);

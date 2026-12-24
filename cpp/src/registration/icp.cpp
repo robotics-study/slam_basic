@@ -50,7 +50,7 @@ slam::core::Twist icp_step(const std::vector<Point>& source, const std::vector<P
           best_j = j;
         }
       }
-      if (best_d <= dm2) {  // truncated least squares: beyond d_max there is no pair
+      if (best_d <= dm2) {  // distance cutoff: beyond d_max there is no pair
         qx.push_back(s.x);
         qy.push_back(s.y);
         px.push_back(target[best_j].x);
@@ -80,8 +80,8 @@ slam::core::Twist icp_step(const std::vector<Point>& source, const std::vector<P
       num += zx * wy - zy * wx;
       den += zx * wx + zy * wy;
     }
-    // The 2D collapse of Besl & McKay's SVD: one atan2 for the rotation, then the
-    // translation that aligns the centroids. cos before sin — fixed order.
+    // In 2D the closed-form rotation is a single atan2; the translation is then the one
+    // that aligns the centroids. cos before sin — fixed order.
     const double d_new = std::atan2(num, den);
     const double cr = slam::core::libm_cos(d_new);
     const double sr = slam::core::libm_sin(d_new);
@@ -109,7 +109,7 @@ Icp::Icp(slam::core::ParamSet params)
 
 void Icp::update(const Step& step, TraceRecorder* recorder) {
   if (!has_pose_) {
-    // t = 0 adopts the declared gauge pose. math.radians(theta_deg) is exactly
+    // t = 0 adopts the declared start pose. math.radians(theta_deg) is exactly
     // x * (pi / 180) — the same expression CPython evaluates, bit-for-bit.
     pose_ = Pose{x0_, y0_, theta_deg_ * (kPi / 180.0)};
     prev_ = step.scan;  // empty when the step carries no scan — the documented case

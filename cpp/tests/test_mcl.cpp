@@ -6,7 +6,7 @@
 // exact doubles (0.0 for the degenerate k ≤ 1); and the readout is the
 // particle_filter page's (weighted mean, circular heading, wrapped spread).
 //
-// The scenario run pins the branch story end-to-end on corridor03_drift: t = 0
+// The scenario run pins the whole run on corridor03_drift: t = 0
 // draws the FULL prior budget (800 particles, all distinct — no resampling has
 // happened yet; both east- and west-facing twins survive); at t = 1 the first KLD
 // step samples until k = 41 bins justify 319; once the west blob dies k collapses
@@ -416,7 +416,7 @@ TEST(Mcl, ReadoutMeanCircularAndSpread) {
 }
 
 TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
-  // The branch story end-to-end (the demo's exact inputs — the scenario seed and
+  // The whole run (the demo's exact inputs — the scenario seed and
   // sensor injected through set(), epsilon/delta at their config defaults): t = 0
   // draws the FULL budget (800 particles, ALL distinct — nothing has resampled yet;
   // both twins survive: 427 of them face east) and t = 1 is the first KLD step.
@@ -515,7 +515,7 @@ TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
   }
   const double ate = std::sqrt(total / static_cast<double>(result.poses.size()));
   EXPECT_GT(ate, 0.01);
-  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0516 — σ/√k honest floor, not a bug
+  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0516 — the σ/√k floor, not a bug
   const Pose& final_pose = result.poses[result.poses.size() - 1];
   const Pose gt_final = episode.steps[episode.steps.size() - 1].gt;
   EXPECT_LT(std::abs(final_pose.x - gt_final.x), 0.06);

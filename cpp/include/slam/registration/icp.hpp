@@ -18,17 +18,18 @@
 // source, the previous scan is the target, and one ICP solve returns the SE(2)
 // element that carries one onto the other; composing it onto the running estimate
 // integrates motion into a pose. The absolute frame is not measured — it is
-// DECLARED (x0/y0/theta_deg are the gauge), and everything after step 0 comes from
+// DECLARED (x0/y0/theta_deg are the start pose), and everything after step 0 comes from
 // scans alone. Step 0 emits that declared pose unchanged.
 //
 // THE SOLVE (fixed operation order — bit-identical against the Python module):
 // source points are walked in scan order; each is transformed by the CURRENT
 // estimate, matched to the target point minimizing the squared distance (ascending
 // index scan, strict `<` — a tie keeps the lower index), and kept only if that
-// distance is <= d_max under the current estimate. That truncation IS Besl &
-// McKay's "truncated least squares". With the kept pairs (q_j -> p_j) the
-// point-to-point error is minimized in CLOSED form — in 2D the SVD of Besl & McKay
-// collapses to a centroid alignment plus one atan2:
+// distance is <= d_max under the current estimate. Besl & McKay's original algorithm
+// uses every source point; the distance cutoff follows later variants such as Zhang
+// (IJCV 1994). With the kept pairs (q_j -> p_j) the point-to-point error is minimized
+// in CLOSED form — in 2D the rotation step (a unit quaternion in Besl & McKay, an SVD
+// in Arun et al. 1987) reduces to a centroid alignment plus one atan2:
 //
 //     dtheta = atan2( sum zx_j*wy_j - zy_j*wx_j , sum zx_j*wx_j + zy_j*wy_j )
 //     dt = p_bar - R(dtheta) * q_bar   (centroids over the KEPT pairs, ascending sums)
@@ -53,7 +54,7 @@ slam::core::Twist icp_step(const std::vector<slam::core::Point>& source,
                            double eps, int max_iters);
 
 // Point-to-point ICP scan matching on the scenario's empty room; the pose is the
-// declared gauge pose composed with every recovered twist (Step.odom is never read
+// declared start pose composed with every recovered twist (Step.odom is never read
 // — that is the branch). `final`: icp_step is a free function, so no unit test
 // needs to reach inside this class.
 class Icp final : public slam::core::Estimator {
@@ -65,7 +66,7 @@ class Icp final : public slam::core::Estimator {
     return {slam::core::Capability::BEAM};
   }
 
-  // t = 0 adopts the declared gauge pose (registration measures RELATIVE motion —
+  // t = 0 adopts the declared start pose (registration measures RELATIVE motion —
   // the absolute frame is a declaration, not a measurement). Every later step
   // aligns the arriving scan onto the previous one and composes the result; a step
   // without a scan carries the estimate forward untouched.
@@ -75,8 +76,8 @@ class Icp final : public slam::core::Estimator {
  private:
   double x0_, y0_, theta_deg_, d_max_, eps_;
   int max_iters_;
-  bool has_pose_ = false;             // false until the first update adopts the gauge
-  slam::core::Pose pose_{};           // running estimate (gauge composed with twists)
+  bool has_pose_ = false;             // false until the first update adopts the start pose
+  slam::core::Pose pose_{};           // running estimate (start pose composed with twists)
   std::vector<slam::core::Point> prev_;  // the previous step's scan (empty = none yet)
   std::vector<slam::core::Pose> poses_;  // readout history (index == step t)
 };

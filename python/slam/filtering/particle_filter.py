@@ -17,8 +17,7 @@ lattice could afford.
 - PREDICT: every particle rides the arriving command with its own drawn noise,
   x' = x ⊕ (u + ε), ε ~ N(0, diag(σ_xy², σ_θ²)), draws in ascending particle
   order. The scenario commands exact twists (its odom_noise is 0): the drift this
-  branch teaches lives entirely inside the filter's model — which is honest,
-  because a filter that cannot see a noise source must model it anyway.
+  branch teaches lives entirely inside the filter's model.
 - UPDATE: the same beam model as the simulator's forward model, evaluated at
   each particle's own pose. Each scan point z carries r = |z| and β = atan2; the
   expectation is raycast(particle) along heading + β (no wrap needed — cos/sin are
@@ -26,12 +25,13 @@ lattice could afford.
   the point contributes −½·((r − expected)/σ_range)². Weights multiply by
   exp(ll − max ll) and renormalize; a zero total leaves the belief unchanged
   (documented degenerate case, identical in C++).
-- RESAMPLE: systematic (Thrun's pseudocode 2.8) when ESS = 1/Σw² < N/2 — one
-  uniform draw u ∈ [0, 1/N), a cumulative-weight walk with a strict `>` tie rule,
-  and weights reset to exactly 1/N afterwards. Resampling is what turns weighted
-  importance sampling into equal-weight Monte Carlo; without it the cloud would
-  collapse onto one ancestor within a few steps (sample impoverishment — visible
-  on this page when N is small).
+- RESAMPLE: systematic (the low-variance sampler of Thrun et al. ch. 4) when ESS = 1/Σw²
+  < N/2 — one uniform draw u ∈ [0, 1/N), a cumulative-weight walk with a strict `>` tie
+  rule, and weights reset to exactly 1/N afterwards. Resampling is what turns weighted
+  importance sampling into equal-weight Monte Carlo; without it almost all weight ends
+  up on one particle within a few steps (weight degeneracy). Its cost is that copies
+  replace distinct particles (sample impoverishment — visible on this page when N is
+  small).
 - READOUT: position = weighted mean, heading = atan2(Σ w·sin θ, Σ w·cos θ) (the
   arithmetic mean of angles lies across the ±π seam; this one cannot), spread =
   population std devs — x/y plain, θ through wrap so the seam never explodes.
@@ -39,10 +39,10 @@ lattice could afford.
 WHY σ_range IS BIG HERE (0.3, not 0.05): a sharp likelihood has a support only a
 few centimetres wide, and uniform samples over a cell × full heading land inside
 it with probability well under 1/N — the filter would lock onto whichever single
-particle got lucky, seed by seed. That lottery IS the sampling lesson: coarse
+particle happened to be close, with a different result for each seed. Coarse
 sampling needs a blunt likelihood (or more particles / smarter proposals — the
-MCL page). The price is honest too: position accuracy floors near σ/√k, and what
-the fan cannot see at all (lateral offset in the slit) stays spread in the cloud.
+MCL page). The price is that position accuracy floors near σ/√k, and the
+cloud spreads along x in the open room, where the fan sees no face that fixes x.
 
 Everything below is a fixed operation order so C++ mirrors it bit-for-bit: draws
 in ascending particle order; likelihood per scan point in scan order per particle;
@@ -187,8 +187,8 @@ class ParticleFilter(Estimator):
                 self._w[i] = weighted[i] / total
 
     def _resample_if_effective(self) -> None:
-        """Systematic resampling when ESS = 1/Σw² drops below N/2 (Thrun's
-        pseudocode 2.8): ONE uniform draw scaled into [0, 1/N), then a walk of the
+        """Systematic resampling when ESS = 1/Σw² drops below N/2 (the
+        low-variance sampler): ONE uniform draw scaled into [0, 1/N), then a walk of the
         cumulative weights picking ancestors — strict `>` at every comparison, and
         the loop keeps its final (unused) u += 1/N so all languages step alike."""
         ess_den = 0.0

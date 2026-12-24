@@ -3,14 +3,13 @@
 The unit tests pin what the scenario run rests on: an empty side or a degenerate
 cluster (fewer than 3 points, or scatter determinant exactly 0.0) carries no field
 and returns the identity twist exactly; and a single four-point cluster shifted by
-−0.25 does NOT return +0.25 — one cluster's bumps sit closer together than the blob
-is wide, the score has several stationary points, and Newton-with-backtracking slides
-to the nearest one (pinned to the last bit: dx = 0.4000…, not 0.25). That is NDT's
-capture basin — the analog of ICP's aliased lattice pairs, pinned here exactly like
-ICP pins its wrong fixed point (+0.1).
+−0.25 does NOT return dx = +0.25. The solver does bring the source centroid onto the
+cluster mean, but the cluster is isotropic, so the score is the same for every rotation
+about that centroid and one cluster cannot fix the heading. The run ends at a rotated
+solution (dx = 0.4000…, dθ = 0.0936…) that scores the same as the pure +0.25 shift.
 
-The scenario run pins the branch story end-to-end on room02_diagonal: t = 0 emits
-the DECLARED gauge pose exactly (1.75, 1.75, 0) — registration measures relative
+The scenario run pins the whole run on room02_diagonal: t = 0 emits
+the DECLARED start pose exactly (1.75, 1.75, 0) — registration measures relative
 motion only — and every later step composes one recovered twist. The estimator never
 reads Step.odom: rebuilding the episode with σ_xy = 5.0 changes not one bit of the
 result. ATE/RPE are pinned to exact doubles (seed 42 pins them in both languages).
@@ -35,7 +34,7 @@ def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("ndt"))
     assert params.algorithm == "ndt" and params.section == "registration"
     assert params.scenarios == ["room02_diagonal"]
-    # The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+    # The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
     assert params.get_float("x0") == 1.75 and params.get_float("y0") == 1.75
     assert params.get_float("theta_deg") == 0.0
     assert params.get_float("cell_size") == 0.5
@@ -69,15 +68,14 @@ def test_degenerate_inputs_are_identity() -> None:
 
 
 def test_one_cluster_is_a_capture_basin_not_an_exact_shift() -> None:
-    """The honest limit, pinned. One cluster of four points (μ = (2.5, 1.5), sxy = 0
-    exactly); the source is the same cross shifted −0.25 in x. A point-to-point rule
-    would return +0.25 EXACTLY — NDT cannot: its score is a SUM of four Gaussian
-    bumps whose centers (μ − q_i) sit at (0.5, 0), (0, 0) and (0.25, ±0.25), closer
-    together than the blob is wide (σ_eff = √0.125 ≈ 0.354). The score has several
-    stationary points; Newton-with-backtracking slides to the nearest one — pinned at
-    dx = 0.4000…, NOT +0.25 — and even a single iteration already lands at 0.3933….
-    Capture is soft here, exactly like ICP's aliased lattice pairs, and this test is
-    the pin that keeps it honest."""
+    """One cluster does not determine the rotation. The target is four points with
+    μ = (2.5, 1.5), sxx = syy = 0.125 and sxy = 0, so the scatter is isotropic; the
+    source is the same cross shifted −0.25 in x. The four Gaussians overlap and the
+    score is highest when the source centroid sits on μ. Rotating about that centroid
+    changes no distance, so it does not change the score either. The first iteration
+    overshoots to dx = 0.3933…, later ones add a rotation, and the solver stops at
+    dx = 0.4000…, dy = −0.2037…, dθ = 0.0936…. That twist maps the source centroid
+    (2.25, 1.5) onto μ, as the pure +0.25 shift does."""
     tgt = ((2.25, 1.5), (2.75, 1.5), (2.5, 1.25), (2.5, 1.75))
     src = ((2.0, 1.5), (2.5, 1.5), (2.25, 1.25), (2.25, 1.75))
     got = ndt_step(src, tgt, 1.0, 1e-6, 1e-9, 64)
@@ -91,7 +89,7 @@ def test_one_cluster_is_a_capture_basin_not_an_exact_shift() -> None:
 
 
 def test_update_emits_gauge_then_poses_without_cov() -> None:
-    """t = 0 adopts the declared gauge pose and emits it WITHOUT cov (NDT carries no
+    """t = 0 adopts the declared start pose and emits it WITHOUT cov (NDT carries no
     uncertainty model); a scan-less step carries the estimate forward untouched."""
     params = ParamSet.from_yaml(config("ndt"))
     est = Ndt(params)
@@ -103,14 +101,14 @@ def test_update_emits_gauge_then_poses_without_cov() -> None:
     events = [json.loads(line) for line in buf.getvalue().splitlines()]
     assert [e["event"] for e in events] == ["pose_estimated", "pose_estimated"]
     assert events[0]["t"] == 0 and events[1]["t"] == 1
-    assert events[0]["pose"] == [1.75, 1.75, 0.0]  # the declared gauge, exactly
+    assert events[0]["pose"] == [1.75, 1.75, 0.0]  # the declared start pose, exactly
     assert events[1]["pose"] == [1.75, 1.75, 0.0]   # scan-less step: identity carried
     assert "cov" not in events[0] and "cov" not in events[1]
 
 
 def test_run_on_scenario_is_registration_not_odometry() -> None:
-    """The branch story end-to-end on room02_diagonal (the demo's exact inputs — no
-    sensor params are declared, so the demo injects NOTHING): the gauge pose is
+    """The whole run on room02_diagonal (the demo's exact inputs — no
+    sensor params are declared, so the demo injects NOTHING): the start pose is
     emitted verbatim at t = 0, every later step composes one recovered twist, and
     Step.odom NEVER matters — rebuilding the episode with σ_xy = 5.0 changes not one
     bit of any estimate. ATE/RPE pinned to exact doubles (seed 42 pins them in both
@@ -131,7 +129,7 @@ def test_run_on_scenario_is_registration_not_odometry() -> None:
     assert names == ["step_observed", "pose_estimated"] * 5
     pes = [e for e in events if e["event"] == "pose_estimated"]
     assert all("cov" not in e for e in pes)
-    # t = 0 is the declared gauge, bit-for-bit; odom arrives at t ≥ 1 (σ = 0 here —
+    # t = 0 is the declared start pose, bit-for-bit; odom arrives at t ≥ 1 (σ = 0 here —
     # the EXACT command, which the estimator never reads anyway).
     assert pes[0]["pose"] == [1.75, 1.75, 0.0]
     assert "odom" not in events[0] and events[2]["odom"] == [0.25, 0.0, 0.0]

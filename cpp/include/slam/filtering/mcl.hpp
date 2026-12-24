@@ -12,12 +12,12 @@
 // mcl — Monte Carlo Localization with KLD-sampling (MCL is Fox, Burgard, Dellaert &
 // Thrun AAAI 1999; the adaptive sample count is Fox, "Adapting the Sample Size in
 // Particle Filters through KLD-sampling", IJRR 2003; the textbook form is Thrun,
-// Burgard & Fox 2005 ch. 4). The C++ mirror of python/slam/filtering/mcl.py,
+// Burgard & Fox 2005 ch. 8). The C++ mirror of python/slam/filtering/mcl.py,
 // operation for operation.
 //
 // The filtering branch's fourth step. The particle_filter page ended on a question:
-// a fixed N is a lottery — too few samples and the true mode dies, too many wastes
-// every raycast. MCL keeps the SAME filter (local prior over the declared cell ×
+// how large should a fixed N be? Too few samples and the true mode dies, too many waste
+// raycasts. MCL keeps the SAME filter (local prior over the declared cell ×
 // full heading, bootstrap motion model, beam-likelihood weighting, weighted-mean
 // readout) and adds ONE mechanism: at every resample-move step the sample count is
 // not fixed — samples are drawn one at a time until their bin coverage

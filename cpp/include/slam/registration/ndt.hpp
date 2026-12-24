@@ -17,12 +17,13 @@
 // that field directly; correspondence dissolves into the field itself. The C++
 // mirror of python/slam/registration/ndt.py, operation for operation.
 //
-// THE FIELD: target points bucket into cells keyed by (floor(x/cell), floor(y/cell))
-// in scan order; a cell with fewer than 3 points carries no distribution at all, and
-// one whose scatter determinant is EXACTLY 0.0 carries none either. Every remaining
-// cell stores mu = (1/n) sum x_j and the RAW scatter S = sum (x_j − mu)(x_j − mu)^T —
-// deliberately not divided by n (the paper normalizes; this repo does not, measured).
-// The score sums exp(−m/2) per source point with m = q^T S^-1 q, q = R(a)x + a − mu.
+// THE FIELD: target points bucket into cells keyed by (floor(x/cell), floor(y/cell)) in
+// scan order; a cell with fewer than 3 points carries no distribution at all, and one
+// whose scatter determinant is EXACTLY 0.0 carries none either. Every remaining cell
+// stores mu = (1/n) sum x_j and the RAW scatter S = sum (x_j − mu)(x_j − mu)^T —
+// deliberately not divided by n. The paper uses S/n; the raw scatter makes each
+// Gaussian sqrt(n) times wider, which measured better on this scenario. The score sums
+// exp(−m/2) per source point with m = q^T S^-1 q, q = R(phi)x + t − mu, a = (t, phi).
 //
 // THE SOLVE: f = −score; g_j = sum E·u_j and H_jk = sum E(−u_j u_k + W_jk) accumulate
 // in scan order; the step solves (H + λI)Δ = −g by cofactor expansion along row 0, λ
@@ -62,7 +63,7 @@ slam::core::Twist ndt_step(const std::vector<slam::core::Point>& source,
                            double lam0, double eps, int max_iters);
 
 // Normal Distributions Transform scan matching on the staircase scenario; the pose is
-// the declared gauge pose composed with every recovered twist (Step.odom is never read
+// the declared start pose composed with every recovered twist (Step.odom is never read
 // — that is the branch). `final`: ndt_step is a free function, so no unit test needs
 // to reach inside this class.
 class Ndt final : public slam::core::Estimator {
@@ -74,7 +75,7 @@ class Ndt final : public slam::core::Estimator {
     return {slam::core::Capability::BEAM};
   }
 
-  // t = 0 adopts the declared gauge pose (registration measures RELATIVE motion —
+  // t = 0 adopts the declared start pose (registration measures RELATIVE motion —
   // the absolute frame is a declaration, not a measurement). Every later step scores
   // the arriving scan against the previous one's field and composes the result; a
   // step without a scan carries the estimate forward untouched.
@@ -84,8 +85,8 @@ class Ndt final : public slam::core::Estimator {
  private:
   double x0_, y0_, theta_deg_, cell_size_, lam0_, eps_;
   int max_iters_;
-  bool has_pose_ = false;                // false until the first update adopts the gauge
-  slam::core::Pose pose_{};              // running estimate (gauge composed with twists)
+  bool has_pose_ = false;                // false until the first update adopts the start pose
+  slam::core::Pose pose_{};              // running estimate (start pose composed with twists)
   std::vector<slam::core::Point> prev_;  // the previous step's scan (empty = none yet)
   std::vector<slam::core::Pose> poses_;  // readout history (index == step t)
 };

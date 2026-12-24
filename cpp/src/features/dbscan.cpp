@@ -45,10 +45,10 @@ std::vector<std::vector<Point>> dbscan_cluster(const std::vector<Point>& points,
   const double eps_sq = eps * eps;
   std::vector<std::vector<Point>> clusters;
   for (size_t i = 0; i < n; ++i) {  // ascending visit order — fixed
-    if (labels[i] != kUnvisited) continue;  // already a member or already sticky noise
+    if (labels[i] != kUnvisited) continue;  // already a member or already noise
     std::vector<int> nb = neighborhood(points, i, eps_sq);
     if (static_cast<int>(nb.size()) < min_pts) {
-      labels[i] = kNoise;  // sparse at visit time → noise forever (sticky)
+      labels[i] = kNoise;  // sparse at visit time → stays noise (see header)
       continue;
     }
     const int k = static_cast<int>(clusters.size());  // discovery order IS the id
@@ -60,7 +60,7 @@ std::vector<std::vector<Point>> dbscan_cluster(const std::vector<Point>& points,
     while (j < nb.size()) {  // ExpandCluster: growing list, index pointer — fixed
       const int q = nb[j];
       ++j;
-      if (labels[q] != kUnvisited) continue;  // member already (possibly twice) or sticky noise
+      if (labels[q] != kUnvisited) continue;  // member already (possibly twice) or noise
       std::vector<int> qnb = neighborhood(points, static_cast<size_t>(q), eps_sq);
       if (static_cast<int>(qnb.size()) >= min_pts) {  // q is core → its neighborhood extends the frontier
         for (const int m : qnb) {  // ascending append; labels filter at processing time
@@ -83,12 +83,12 @@ Dbscan::Dbscan(slam::core::ParamSet params)
       min_pts_(static_cast<int>(params_.get_int("min_pts"))) {}
 
 void Dbscan::update(const Step& step, TraceRecorder* recorder) {
-  // Integrate odometry onto the declared gauge (this branch measures NO motion), lift
+  // Integrate odometry onto the declared start pose (this branch measures NO motion), lift
   // this scan's points into world frame in beam order, append them to the
   // accumulation, re-cluster ALL accumulated points, and emit this step's events
   // (pose first, landmarks second — same event order as the other branches).
   if (poses_.empty()) {
-    // t = 0 adopts the declared gauge pose. math.radians(theta_deg) is exactly
+    // t = 0 adopts the declared start pose. math.radians(theta_deg) is exactly
     // x * (pi / 180) — the same expression CPython evaluates, bit-for-bit.
     pose_ = Pose{x0_, y0_, theta_deg_ * (kPi / 180.0)};
   } else {

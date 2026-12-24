@@ -1,32 +1,31 @@
-"""ekf_slam — Extended Kalman Filter SLAM (Smith & Cheeseman, IJRR 1986), the filter_based
-branch's first member: the map lives INSIDE the estimator. Every earlier branch CONSUMED
-(id, bearing, range) observations with association given; this is the page that shows what
-an observation DOES once association is given — it augments the state. The state vector is
+"""ekf_slam — Extended Kalman Filter SLAM with an augmented state (Smith, Self & Cheeseman,
+ICRA 1987, building on Smith & Cheeseman, IJRR 1986). The filter_based branch's first
+member: the map is part of the state. Observations are (id, bearing, range) with
+association given; a new id augments the state and a known id corrects it. The state vector is
 x = [px, py, θ | l_0x, l_0y, l_1x, l_1y, ...]: the pose plus one (x, y) pair per landmark
-discovered so far, and ONE dense covariance Σ over all of it grows as landmarks are born.
+discovered so far, and ONE dense covariance Σ over all of it grows as landmarks are added.
 
-THE GAUGE, HONESTLY. The declared start pose IS known exactly (the scenario's first GT pose
-IS the gauge — this repo's convention since histogram_filter), so Σ starts as the 3×3 ZERO
-matrix: the pose uncertainty is honestly zero at t = 0 and grows ONLY from Q, the odometry
-noise the filter declares. A landmark's FIRST observation therefore lands with covariance
-B⁻¹RB⁻ᵀ alone (pure measurement noise rotated into world frame — no pose contribution yet)
-and cross-covariance exactly ±0; every later re-observation of a KNOWN id then pulls the
-pose back through those correlation blocks. That is the whole lesson of the branch:
-landmarks do not just get estimated, they ESTIMATE the pose back (what graph_based will
-later restate as factor graphs).
+THE START POSE. The declared start pose is taken as known (it equals the scenario's
+first GT pose and fixes the coordinate frame), so Σ starts as the 3×3 ZERO matrix and
+the pose uncertainty comes ONLY from Q, the odometry noise the filter declares. A
+landmark's FIRST observation therefore lands with covariance B⁻¹RB⁻ᵀ alone (pure
+measurement noise rotated into world frame — no pose contribution yet) and
+cross-covariance exactly ±0; every later re-observation of a KNOWN id then pulls the
+pose back through those correlation blocks.
 
 THE FIXED OPERATION ORDER (C++ and TS mirror it bit-for-bit; every float op below rounds
 where the Python line rounds):
 
-  t = 0            x ← gauge (x0, y0, radians(theta_deg)); Σ ← 3×3 zeros.
-  t ≥ 1 predict    x̂ ← x ⊕ u (the SAME pose_compose the simulator used to differentiate
-                   ground truth — with σ_xy = σ_θ = 0 the estimate would ride GT bit-for-bit);
+  t = 0            x ← start pose (x0, y0, radians(theta_deg)); Σ ← 3×3 zeros.
+  t ≥ 1 predict    x̂ ← x ⊕ u (pose_compose, the inverse of the pose_minus that gives
+                   the simulator its odometry — with σ_xy = σ_θ = 0 the estimate would
+                   ride GT bit-for-bit);
                    Σ̄ = FΣFᵀ + Q embedded, F = blockdiag(J, I) with
                    J = [[1, 0, −(s·dx + c·dy)], [0, 1, c·dx − s·dy], [0, 0, 1]] evaluated at
                    the PRIOR mean (c = cos θ̂, s = sin θ̂ BEFORE propagation), Q added to the
                    pose diagonal in slot order. Landmark rows/cols of F are identity — a
-                   static landmark needs no motion model; its uncertainty rides along on the
-                   pose's shoulders through the cross blocks.
+                   static landmark needs no motion model; its correlation with
+                   the pose is carried by the cross blocks.
 
   per observation  (ascending id, exactly as the simulator emitted them):
 
@@ -37,14 +36,14 @@ where the Python line rounds):
     wrap(z_b − wrap(β − θ̂)). H is the n×2 Jacobian h[i][a] = ∂h_a/∂x_i at the current mean,
     S = HΣHᵀ + R (2×2), K = ΣHᵀS⁻¹ with an explicit 2×2 inverse (det, adjugate — no solver
     anywhere), x += Ky componentwise then θ re-wrapped, and Joseph form for the covariance:
-    Σ ← AΣAᵀ + KRKᵀ with A = I − KH. Joseph, not the shortcut (I−KH)Σ: the shortcut is only
-    ALGEBRAICALLY equal to the Joseph form when Σ̄ was exact — and pinning bit-for-bit
-    arithmetic is exactly a case where "algebraically equal" is not equality.
+    Σ ← AΣAᵀ + KRKᵀ with A = I − KH. The short form (I−KH)Σ̄ is algebraically equal when K
+    is the optimal gain, which it is here. The Joseph form is used because it keeps the
+    result symmetric positive semidefinite under rounding; the two are not bit-equal.
 
     NEW id → augmentation, NOT an update. The mean becomes robot_to_world((z_r cos z_b,
     z_r sin z_b), pose) — the exact inverse of the measurement model, so this observation's
-    innovation would be exactly 0 and no mean correction could exist anyway (that is what
-    birth MEANS: an unknown landmark carries no information about the pose). The Jacobian H
+    innovation is 0 and there is no mean correction (the first observation of an unknown
+    landmark carries no information about the pose). The Jacobian H
     here has ZERO rows for every already-known landmark slot; running it through the SAME
     pipeline as a re-observation (G = ΣH, W = HΣHᵀ + R, new block B⁻¹WB⁻ᵀ, cross columns
     −GB⁻ᵀ) is then exactly the improper-prior limit derived in the page: an unknown
@@ -92,7 +91,7 @@ def _matmul(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
 
 def _matmul_at_b(a: list[list[float]], h: list[list[float]]) -> list[list[float]]:
     """out[i][j] = Σ_k a[i][k]·h[j][k], k ASCENDING — product with the TRANSPOSED right
-    factor (ΣH in both branches, A Fᵀ in predict, −G B⁻ᵀ at birth)."""
+    factor (ΣH in both branches, A Fᵀ in predict, −G B⁻ᵀ in augmentation)."""
     n = len(a)
     m = len(h)
     out: list[list[float]] = []
@@ -121,7 +120,8 @@ def _invert2(m: list[list[float]]) -> list[list[float]]:
 
 class EkfSlam(Estimator):
     """Augmented-state EKF-SLAM: pose + landmark positions in ONE Gaussian; association
-    given; birth is covariance-only (improper-prior limit), re-observation corrects."""
+    given; a new landmark leaves the pose block unchanged (improper-prior limit), and
+    re-observation corrects the pose."""
 
     def __init__(self, params: ParamSet) -> None:
         super().__init__(params)
@@ -142,7 +142,7 @@ class EkfSlam(Estimator):
         self._r_bearing = sigma_bearing * sigma_bearing
         # State: x[0..2] is the pose, then one (x, y) pair per DISCOVERED landmark in
         # observation order; _ids maps slot k -> scenario landmark id (slot ≠ id when
-        # ids arrive out of order — part of the lesson, not a detail to hide).
+        # ids arrive out of order).
         self._x: list[float] = []
         self._p: list[list[float]] = []  # dense covariance, same slot layout
         self._ids: list[int] = []
@@ -158,8 +158,8 @@ class EkfSlam(Estimator):
     # --- predict ------------------------------------------------------------
 
     def _predict(self, dx_o: float, dy_o: float, dtheta_o: float) -> None:
-        """x̂ ← x ⊕ u (core pose_compose — the exact inverse of what the simulator used to
-        differentiate ground truth), then Σ̄ = FΣFᵀ + Q with F = blockdiag(J, I). J is
+        """x̂ ← x ⊕ u (core pose_compose — the inverse of the pose_minus that gives the
+        simulator its odometry), then Σ̄ = FΣFᵀ + Q with F = blockdiag(J, I). J is
         evaluated at the PRIOR mean; every matmul runs in the contract's ascending order."""
         px, py, th = self._x[0], self._x[1], self._x[2]
         c = math.cos(th)
@@ -167,8 +167,8 @@ class EkfSlam(Estimator):
         # J = ∂(x ⊕ u)/∂x at the prior mean — fixed expressions.
         j02 = -((s * dx_o) + (c * dy_o))
         j12 = (c * dx_o) - (s * dy_o)
-        # The pose triple propagates through the SAME pose_compose the simulator used on
-        # ground truth; landmark slots are STATIC — their mean components carry over by
+        # The pose triple propagates through pose_compose, the inverse of the simulator's
+        # pose_minus; landmark slots are STATIC — their mean components carry over by
         # exact copy (the identity block of F applied to the mean, nothing more).
         p_new = pose_compose(Pose(px, py, th), Twist(dx_o, dy_o, dtheta_o))
         new_x = [p_new.x, p_new.y, p_new.theta]
@@ -213,10 +213,10 @@ class EkfSlam(Estimator):
                 break
 
         if slot < 0:
-            # ---- BIRTH. Mean: the observation back-projected through the CURRENT pose —
+            # ---- AUGMENTATION. Mean: the observation back-projected through the CURRENT pose —
             # the exact inverse of the measurement model, so this observation's innovation
-            # is exactly 0 and no mean correction could exist anyway (that is what birth
-            # MEANS: an unknown landmark carries no information about the pose).
+            # is 0 and there is no mean correction (the first observation of an unknown
+            # landmark carries no information about the pose).
             zx = z_range * math.cos(z_bearing)
             zy = z_range * math.sin(z_bearing)
             lx, ly = robot_to_world((zx, zy), Pose(px, py, th))
@@ -228,7 +228,7 @@ class EkfSlam(Estimator):
             sb = math.sin(beta)
             n = len(self._x)
             # H at the current mean — rows 3.. are ZERO (this landmark is not in the state
-            # yet), which is exactly why birth cannot move the pose.
+            # yet), so augmentation cannot move the pose.
             h: list[list[float]] = [[0.0, 0.0] for _ in range(n)]
             h[0][0] = -cb
             h[1][0] = -sb
@@ -359,8 +359,8 @@ class EkfSlam(Estimator):
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
         if not self._poses:
-            # t = 0 adopts the declared gauge pose with an EXACTLY zero covariance —
-            # the gauge convention of this whole repo: the start pose IS known.
+            # t = 0 adopts the declared start pose with an EXACTLY zero covariance —
+            # this repo takes the start pose as known.
             self._x = [self._x0, self._y0, math.radians(self._theta_deg)]
             self._p = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
         else:

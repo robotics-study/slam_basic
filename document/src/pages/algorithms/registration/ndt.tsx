@@ -220,7 +220,7 @@ const NdtPage = () => {
                         In the staircase room every riser is only one row high, so the clusters are bounded in <em>both</em> directions and the
                         score constrains both x and y. The estimator recovers dx = +0.2439, +0.2211, +0.2377 and +0.2593 for the four steps of
                         0.25 m. The path ends at x = 2.75 because the free space in that row ends at the face x = 3.5. Extending it to x = 3.25
-                        still works, but the last step has larger errors in y and θ (twist +0.2498/+0.0498/+0.0103, ATE 0.054 instead of 0.052),
+                        still works, but the last step has larger errors in y and θ (twist +0.2498/+0.0498/+0.0103, ATE 0.055 instead of 0.052),
                         because the riser straight ahead fills most of the view and hides the treads.
                     </p>
                 </>}
@@ -237,7 +237,7 @@ const NdtPage = () => {
                         계단형 방에서는 계단의 수직면이 한 행 높이밖에 되지 않는다. 클러스터가 <em>두 방향 모두</em> 짧게 끊기므로 score가 x와 y를
                         함께 구속한다. 0.25 m씩 네 스텝에서 dx = +0.2439, +0.2211, +0.2377, +0.2593이 복원된다. 경로는 x = 2.75에서 끝난다. 그
                         행의 자유 공간이 x = 3.5의 면에서 끝나기 때문이다. x = 3.25까지 늘려도 동작하지만 마지막 스텝의 y와 θ 오차가
-                        커진다(twist +0.2498/+0.0498/+0.0103, ATE 0.052 대신 0.054). 정면의 수직면이 시야를 거의 채워 수평면이 가려지기 때문이다.
+                        커진다(twist +0.2498/+0.0498/+0.0103, ATE 0.052 대신 0.055). 정면의 수직면이 시야를 거의 채워 수평면이 가려지기 때문이다.
                     </p>
                 </>}
             />

@@ -1,16 +1,16 @@
 """icp tests — point-to-point ICP, pinned bit-for-bit.
 
 The unit tests pin what the scenario run rests on: a single kept pair reproduces its
-displacement EXACTLY (the closed form is exact for translation); an equidistant
-source point keeps the LOWER target index (strict `<` scan); truncation is the whole
-story — one outlier pair beyond d_max silently drags the least-squares mean toward
-garbage, and a source whose every pair exceeds d_max returns the identity twist
-exactly (no information, no motion; so does an empty scan on either side). The
-rotation case pins the closed form to the exact doubles of −R(θ)a / θ constructed
-from the same formulas, and iteration is pinned by max_iters=1 vs convergence.
+displacement EXACTLY (the closed form is exact for translation); an equidistant source
+point keeps the LOWER target index (strict `<` scan); the d_max cutoff matters — one
+outlier pair beyond d_max drags the least-squares mean far off — and a source whose
+every pair exceeds d_max returns the identity twist exactly (no information, no motion;
+so does an empty scan on either side). The rotation case pins the closed form to the
+exact doubles of −R(θ)a / θ constructed from the same formulas, and iteration is pinned
+by max_iters=1 vs convergence.
 
-The scenario run pins the branch story end-to-end on room01_straight: t = 0 emits
-the DECLARED gauge pose exactly (1.25, 1.75, 0) — registration measures relative
+The scenario run pins the whole run on room01_straight: t = 0 emits
+the DECLARED start pose exactly (1.25, 1.75, 0) — registration measures relative
 motion only — and every later step composes one recovered twist. The estimator never
 reads Step.odom: rebuilding the episode with σ_xy = 5.0 changes not one bit of the
 result. ATE/RPE are pinned to exact doubles (seed 42 pins them in both languages).
@@ -35,7 +35,7 @@ def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("icp"))
     assert params.algorithm == "icp" and params.section == "registration"
     assert params.scenarios == ["room01_straight"]
-    # The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+    # The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
     assert params.get_float("x0") == 1.25 and params.get_float("y0") == 1.75
     assert params.get_float("theta_deg") == 0.0
     assert params.get_float("d_max") == 1.0 and params.get_float("eps") == 1e-9
@@ -71,8 +71,8 @@ def test_truncation_is_the_whole_story() -> None:
     With d_max = 1 the far pair (squared distance 49 > 1) is truncated and the solve
     returns the kept pair's displacement EXACTLY — +0.25. Widen d_max to 20 and the
     wrong pair survives: both pairs are kept, and the least-squares mean of the two
-    contradictory displacements lands at −3.375 — silently, confidently wrong. This
-    is why truncation exists."""
+    contradictory displacements lands at −3.375, with no sign that it is wrong. This
+    is why the cutoff exists."""
     src = ((1.0, 0.5), (9.0, 0.5))
     tgt = ((1.25, 0.5), (2.0, 0.5))
     assert icp_step(src, tgt, 1.0, 1e-9, 64) == Twist(dx=0.25, dy=0.0, dtheta=0.0)
@@ -108,17 +108,17 @@ def test_rotation_recovers_and_converges() -> None:
 
 
 def test_capture_basin_is_a_fixed_point_too() -> None:
-    """The honest limit: points closer than the displacement alias under identity —
-    both source points pair to the SAME target point and the wrong fixed point wins.
+    """The limit of a local method: points closer than the displacement alias under
+    identity — both source points pair to the SAME target point and the wrong fixed point wins.
     Displacement +0.6 on spacing 1.0 converges (exactly, pinned) to +0.1 = −(−0.6+0.4)/2
-    — the mean of the two aliased displacements. ICP is a local method; d_max and the
-    capture basin are its honest limits, not implementation bugs."""
+    — the mean of the two aliased displacements. This is how ICP behaves far from the
+    solution, not an implementation bug."""
     got = icp_step(((-0.6, 0.0), (0.4, 0.0)), ((0.0, 0.0), (1.0, 0.0)), 5.0, 1e-9, 64)
     assert got.dx == 0.09999999999999998 and got.dy == 0.0 and got.dtheta == 0.0
 
 
 def test_update_emits_gauge_then_poses_without_cov() -> None:
-    """t = 0 adopts the declared gauge pose and emits it WITHOUT cov (ICP carries no
+    """t = 0 adopts the declared start pose and emits it WITHOUT cov (ICP carries no
     uncertainty model); a scan-less step carries the estimate forward untouched."""
     params = ParamSet.from_yaml(config("icp"))
     est = Icp(params)
@@ -130,14 +130,14 @@ def test_update_emits_gauge_then_poses_without_cov() -> None:
     events = [json.loads(line) for line in buf.getvalue().splitlines()]
     assert [e["event"] for e in events] == ["pose_estimated", "pose_estimated"]
     assert events[0]["t"] == 0 and events[1]["t"] == 1
-    assert events[0]["pose"] == [1.25, 1.75, 0.0]  # the declared gauge, exactly
+    assert events[0]["pose"] == [1.25, 1.75, 0.0]  # the declared start pose, exactly
     assert events[1]["pose"] == [1.25, 1.75, 0.0]   # scan-less step: identity carried
     assert "cov" not in events[0] and "cov" not in events[1]
 
 
 def test_run_on_scenario_is_registration_not_odometry() -> None:
-    """The branch story end-to-end on room01_straight (the demo's exact inputs): the
-    gauge pose is emitted verbatim at t = 0, every later step composes one recovered
+    """The whole run on room01_straight (the demo's exact inputs): the
+    start pose is emitted verbatim at t = 0, every later step composes one recovered
     twist, and Step.odom NEVER matters — rebuilding the episode with σ_xy = 5.0
     changes not one bit of any estimate. ATE/RPE pinned to exact doubles (seed 42)."""
     sc = load_scenario(SCENARIO_DIR / "room01_straight.yaml")
@@ -156,7 +156,7 @@ def test_run_on_scenario_is_registration_not_odometry() -> None:
     assert names == ["step_observed", "pose_estimated"] * 9
     pes = [e for e in events if e["event"] == "pose_estimated"]
     assert all("cov" not in e for e in pes)
-    # t = 0 is the declared gauge, bit-for-bit; odom arrives at t ≥ 1 (σ = 0 here).
+    # t = 0 is the declared start pose, bit-for-bit; odom arrives at t ≥ 1 (σ = 0 here).
     assert pes[0]["pose"] == [1.25, 1.75, 0.0]
     assert "odom" not in events[0] and events[2]["odom"] == [0.25, 0.0, 0.0]
 

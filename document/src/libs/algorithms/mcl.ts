@@ -14,7 +14,7 @@ import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 import {invNormCdf} from "../stats"
 
 // Fox 2003 식 (14) — n = χ²_{k−1,1−δ}/2ε 의 Wilson–Hilferty 폐형. k ≤ 1 은 퇴화
-// 케이스(0.0: 빈 하나가 만드는 belief는 n_min 밖의 보장이 필요 없다). 좌결합 t·t·t.
+// 케이스(0.0: 빈이 하나면 n_min 말고 다른 하한이 필요 없다). 좌결합 t·t·t.
 export function kldBound(k: number, epsilon: number, zQ: number): number {
     if (k <= 1) return 0.0
     const nu = k - 1.0
