@@ -31,7 +31,7 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why Without Odometry", ko: "왜 바퀴 없는 오도메트리인가"},
             {en: "Correspondence, then Alignment", ko: "대응과 정렬"},
-            {en: "From Points to Distributions", ko: "점에서 분포로"},
+            {en: "Representing a Scan with Distributions", ko: "스캔을 정규분포로 나타내기"},
         ],
     },
     // 랜드마크 계열이 소비하는 (id, bearing, range)의 id 목록이 어디서 오는가.
@@ -61,7 +61,7 @@ const data: ISectionIntro[] = [
         contents: lazy(() => import("./GraphBased")),
         sections: [
             {en: "The Problem", ko: "문제 정의"},
-            {en: "From Filter to Graph", ko: "필터에서 그래프로"},
+            {en: "Keeping Past Poses as Variables", ko: "과거 자세를 변수로 남기기"},
             {en: "Loop Closure in Practice", ko: "실제 시스템의 루프 클로저"},
         ],
     },

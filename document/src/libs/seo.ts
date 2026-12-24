@@ -136,8 +136,7 @@ export function applyPageMeta({title, description, lang, subpath, topics}: PageM
             about: [
                 "Robotics", "SLAM", "State Estimation", "Bayes Filter", "Histogram Filter",
                 "Grid Mapping", "Particle Filter", "Monte Carlo Localization",
-                "Scan Registration", "ICP", "NDT", "DBSCAN", "EKF-SLAM", "FastSLAM",
-                "GMapping", "FAST-LIO", "Pose Graph SLAM", "Cartographer",
+                "Scan Registration", "ICP", "NDT", "DBSCAN", "EKF-SLAM",
             ],
         })
     }
@@ -147,14 +146,12 @@ const HOME_DESC: Record<Lang, string> = {
     en:
         "Study notes on single-robot SLAM and state estimation: recursive " +
         "Bayes filters (histogram filter, grid mapping, particle filter, MCL), scan registration " +
-        "(ICP, NDT), landmark extraction (DBSCAN), filter-based SLAM (EKF-SLAM, FastSLAM, " +
-        "GMapping, FAST-LIO) and graph-based SLAM (SPA, pose graphs, Cartographer), with " +
+        "(ICP, NDT), landmark extraction (DBSCAN) and EKF-SLAM, with " +
         "interactive visualizations and C++/Python implementations.",
     ko:
         "단일 로봇 SLAM과 상태 추정 학습 노트. 재귀 Bayes 필터(histogram " +
         "filter, log-odds grid mapping, 입자 필터, MCL), 스캔 정합(ICP, NDT), 랜드마크 추출(DBSCAN), " +
-        "필터 기반 SLAM(EKF-SLAM, FastSLAM, GMapping, FAST-LIO), 그래프 기반 SLAM(SPA, 자세 " +
-        "그래프, Cartographer)을 시각화와 C++/Python 구현으로 다룬다.",
+        "EKF-SLAM을 시각화와 C++/Python 구현으로 다룬다.",
 }
 
 // 알고리즘 → 페이지 메타. 설명은 한 줄 소개(내용 요약) + 주요 절 제목으로 만든다.

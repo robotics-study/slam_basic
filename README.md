@@ -19,7 +19,7 @@ deterministic traces across both languages, and a benchmark matrix (ATE · RPE �
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)
 ![CMake](https://img.shields.io/badge/CMake-%E2%89%A53.20-064F8C.svg)
-![Tests](https://img.shields.io/badge/tests-91%20py%20%2B%2089%20cpp-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-92%20py%20%2B%2089%20cpp-brightgreen.svg)
 
 </div>
 
@@ -107,3 +107,7 @@ PYTHONPATH=$PWD/python .venv/bin/python tools/viz/replay.py out/trace.jsonl --gi
 ```bash
 PYTHONPATH=$PWD/python .venv/bin/python tools/bench/run_matrix.py --out out/report.md
 ```
+
+## 라이선스
+
+코드는 [LICENSE](LICENSE)를 따른다. 문서 사이트 홈의 Go2 모델(`document/public/robots/`)은 Unitree의 것으로, [BSD-3-Clause](third_party/unitree_go2/LICENSE) 조건으로 쓴다.

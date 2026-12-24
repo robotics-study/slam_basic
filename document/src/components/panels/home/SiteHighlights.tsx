@@ -28,9 +28,9 @@ const SiteHighlights = () => {
             kicker: t("live demos", "라이브 데모"),
             title: t("Run it in the browser", "브라우저에서 바로 실행"),
             desc: t(
-                "Draw walls, move waypoints, and change the sensor noise or the parameters. " +
+                "Draw or erase walls and change the parameters. " +
                 "The estimator runs again from the start and replays step by step, with ATE and RPE at the end.",
-                "벽을 그리고, 웨이포인트를 옮기고, 센서 노이즈와 파라미터를 바꿔 볼 수 있다. " +
+                "벽을 그리거나 지우고 파라미터를 바꿔 볼 수 있다. " +
                 "바꿀 때마다 처음부터 다시 추정해 스텝별로 재생하고, 마지막에 ATE와 RPE를 보여준다.",
             ),
         },
