@@ -4,7 +4,7 @@ where ICP matched point to point, NDT never matches anything. The reference scan
 compiled into a per-cell probability field, and the arriving scan is SCORED against
 that field directly; correspondence is not computed anywhere, it is dissolved into
 the field itself. Like Icp, this estimator reads no odometry: step 0 adopts the
-declared gauge pose (x0/y0/theta_deg) and every later step composes one recovered
+declared start pose (x0/y0/theta_deg) and every later step composes one recovered
 SE(2) element onto the running estimate.
 
 THE FIELD (fixed operation order — C++ and TS mirror it bit-for-bit / ulp-for-ulp).
@@ -16,15 +16,14 @@ S_k = Σ_j (x_j − μ_k)(x_j − μ_k)ᵗ — deliberately not divided by n. Th
 Gaussian bump per source point over whatever distribution its transformed position
 lands in:
 
-    score(a) = Σ_i exp(−½ · q_iᵀ S_k(i)⁻¹ q_i),   q_i = R(a)x_i + a − μ_k(i)
+    score(a) = Σ_i exp(−½ · q_iᵀ S_k(i)⁻¹ q_i),   q_i = R(φ)x_i + t − μ_k(i),   a = (t, φ)
 
-The paper normalizes (Σ = S/n); this repo does not, and that is the honest design
-choice, not an oversight: Σ⁻¹ = n·S⁻¹ sharpens every bump by the cluster's own point
-count, and running the SAME scenario with the normalized kernel measures worse —
-ATE 0.078 against 0.052, step 2 overshooting to dx = +0.365 against a true +0.25.
-The scatter-scaled kernel keeps each blob as wide as the cluster that made it, and
-that width is what captures a 0.25 m step cleanly — NDT's capture range is not a
-d_max cutoff (ICP's device) but the blob width itself.
+The paper uses the normalized covariance (Σ = S/n); this repo deliberately does not.
+S = nΣ, so the raw scatter makes each Gaussian √n times wider than the cluster it was
+fitted to. The extra width helps a 0.25 m step land where the score still has slope:
+the SAME scenario with the normalized covariance gives ATE 0.078 against 0.052, with
+step 2 overshooting to dx = +0.365 against a true +0.25. NDT has no d_max cutoff like
+ICP's; how far it can be from the solution depends on this width and on the cell size.
 
 THE SOLVE (fixed operation order, same reason). f = −score; with E = exp(−½qᵀS⁻¹q)
 and u_j = (S⁻¹q)·J_j for J_1 = e₁, J_2 = e₂, J_3 = ∂R(φ)x/∂φ, the gradient and
@@ -38,26 +37,25 @@ eigenvalues [−859, +70675], and λ doubles ×30 to ≈ 1.07×10³ before the s
 The step then passes a backtracking line search: Δ is accepted only on STRICT score
 improvement f(a+Δ) < f(a); otherwise it halves (exact in binary) until it does, and if
 max|Δ| ≤ eps without any strict improvement the solver returns the current estimate
-unchanged — a fixed point of "Newton then backtrack", which is what convergence means
-here, not a guarantee. An empty source or target scan returns the identity twist — no
+unchanged — a fixed point of "Newton then backtrack", with no guarantee that it is the
+true motion. An empty source or target scan returns the identity twist — no
 information, no motion (same contract as Icp).
 
-WHY THE SCENARIO IS A STAIRCASE (this is the algorithm's honest limit, measured, not
-decoration): an axis-aligned wall's points spread along its whole visible length, so
-their clusters are translation-invariant ALONG the wall — score carries no signal in
-that direction, and whether a step recovers at all hangs on coverage-edge effects. Run
-this estimator on room01_straight, ICP's home map, and it recovers 6 of the 8 steps
-but collapses to identity at step 2 (dx = −0.0011 against a true +0.25): there the
-measured gradient is |∂score/∂x| = 0.037 against |∂score/∂y| = 169 and |∂score/∂θ| =
-220 — the x signal literally vanishes, the line search finds no improvement along any
-halving of that direction, and ATE lands at 0.334 (ICP: 0.021 on the same map). The
-staircase in room02_diagonal is the minimum structure that fixes this: every riser
-spans exactly one row height, so each cluster is bounded on BOTH axes and both axes
-carry signal — inside, the estimator tracks each 0.25 m step to centimeters (the demo
-pins dx = +0.2439/+0.2211/+0.2377/+0.2593 per step). The path stops at x = 2.75
-because free space on the path row ends at the face x = 3.5; extending it to x = 3.25
-is measured too — no collapse, but the last step's y/θ error grows (twist +0.2498 /
-+0.0498 / +0.0103, ATE 0.054 against 0.052) as the head-on riser crowds out the treads.
+WHY THE SCENARIO IS A STAIRCASE: an axis-aligned wall's points spread along its whole
+visible length, so their clusters are translation-invariant ALONG the wall — score
+carries no signal in that direction, and whether a step recovers at all hangs on
+coverage-edge effects. Run this estimator on room01_straight, ICP's home map, and it
+recovers 6 of the 8 steps but stays close to the identity at step 2 (dx = −0.0011
+against a true +0.25): at the initial estimate of that step the gradient is |∂score/∂x|
+= 0.037 against |∂score/∂y| = 169 and |∂score/∂θ| = 220, so there is almost no signal in
+x, and ATE is 0.334 (ICP: 0.021 on the same map). The staircase in room02_diagonal is
+the minimum structure that fixes this: every riser spans exactly one row height, so each
+cluster is bounded on BOTH axes and both axes carry signal — inside, the estimator
+tracks each 0.25 m step to centimeters (the demo pins dx =
++0.2439/+0.2211/+0.2377/+0.2593 per step). The path stops at x = 2.75 because free space
+on the path row ends at the face x = 3.5; extending it to x = 3.25 is measured too — no
+collapse, but the last step's y/θ error grows (twist +0.2498 / +0.0498 / +0.0103, ATE
+0.055 against 0.052) as the head-on riser crowds out the treads.
 
 Everything below is a fixed operation order so C++ mirrors it exactly: scan-order
 bucketing, ascending sums — explicit accumulation loops, NOT the builtin sum(), which
@@ -271,7 +269,7 @@ def ndt_step(
 
 class Ndt(Estimator):
     """Normal Distributions Transform scan matching on the staircase scenario; the pose
-    is the declared gauge composed with every recovered twist (odometry never read)."""
+    is the declared start pose composed with every recovered twist (odometry never read)."""
 
     def __init__(self, params: ParamSet) -> None:
         super().__init__(params)
@@ -282,7 +280,7 @@ class Ndt(Estimator):
         self._lam0 = params.get_float("lam0")
         self._eps = params.get_float("eps")
         self._max_iters = params.get_int("max_iters")
-        self._pose: Pose | None = None  # set at t = 0 to the declared gauge pose
+        self._pose: Pose | None = None  # set at t = 0 to the declared start pose
         self._prev: tuple[Point, ...] | None = None  # the previous step's scan
         self._poses: list[Pose] = []  # readout history (index == step t)
 
@@ -294,7 +292,7 @@ class Ndt(Estimator):
         return {Capability.BEAM}
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
-        """t = 0 adopts the declared gauge pose (registration measures RELATIVE
+        """t = 0 adopts the declared start pose (registration measures RELATIVE
         motion — same convention as Icp). Every later step scores the arriving scan
         against the previous scan's field and composes the recovered twist; Step.odom
         is never read. A step without a scan carries the estimate forward untouched."""

@@ -19,8 +19,8 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "The Recursive Bayes Filter", ko: "재귀 Bayes 필터"},
-            {en: "Two Halves of SLAM", ko: "둘로 갈라진 SLAM"},
-            {en: "What Is Written, and What Comes Next", ko: "집필된 것과 그다음"},
+            {en: "Two Halves of SLAM", ko: "SLAM의 두 절반"},
+            {en: "Algorithms in This Branch", ko: "이 갈래의 알고리즘"},
         ],
     },
     // 두 번째 갈래 — 오도메트리 없이 측정만으로 자세를 구하는 점군 등록.
@@ -30,7 +30,7 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Why Without Odometry", ko: "왜 바퀴 없는 오도메트리인가"},
-            {en: "Correspondence, then Alignment", ko: "대응, 그리고 정렬"},
+            {en: "Correspondence, then Alignment", ko: "대응과 정렬"},
             {en: "From Points to Distributions", ko: "점에서 분포로"},
         ],
     },
@@ -51,7 +51,7 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Rao-Blackwellization", ko: "Rao-Blackwell화"},
-            {en: "The Grid Inside the Particle", ko: "입자 안의 격자"},
+            {en: "The Grid Inside the Particle", ko: "입자마다 격자 지도"},
             {en: "Tight Coupling", ko: "긴밀 결합"},
         ],
     },
@@ -62,7 +62,7 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "From Filter to Graph", ko: "필터에서 그래프로"},
-            {en: "Loop Closure in Practice", ko: "실제의 루프 클로저"},
+            {en: "Loop Closure in Practice", ko: "실제 시스템의 루프 클로저"},
         ],
     },
 ]

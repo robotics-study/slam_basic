@@ -132,7 +132,7 @@ export function runGridMapping(grid: GridMap, scenario: ScenarioJson,
                 out.push([Math.floor(idx / w), idx % w, field[idx]])
             }
             events.push({seq: seq++, event: "map_updated", t: step.t, cells: out})
-        } else { // scan 없음 (beam 시나리오에선 불가능하지만 정직하게)
+        } else { // scan 없음 (beam 시나리오에선 생기지 않지만 처리해 둔다)
             events.push({seq: seq++, event: "pose_estimated", t: step.t, pose})
         }
     }

@@ -1,14 +1,14 @@
 // ekf_slam contract tests — the C++ mirror of python/tests/test_ekf_slam.py. The same
-// contracts and bit-identical expectations: birth is augmentation NOT an update (the
+// contracts and bit-identical expectations: a new landmark is augmentation, NOT an update (the
 // mean is the exact back-projection so the innovation is exactly 0 by construction,
-// and at t = 0 the pose covariance is still the ZERO matrix — every cross block born
-// with it is ±0 exactly); landmarks enter in OBSERVATION order (ids [0,2,3,4,5] at
+// and at t = 0 the pose covariance is still the ZERO matrix — every cross block
+// added then is ±0 exactly); landmarks enter in OBSERVATION order (ids [0,2,3,4,5] at
 // t = 0, id 1 late at t = 3 as SLOT 5 — slot ≠ id is part of the page); and Σ stays
 // exactly symmetric because every product computes its upper triangle and COPIES it.
 //
-// The scenario run pins the branch story end-to-end on office01_landmarks: with Q > 0
+// The scenario run pins the whole run on office01_landmarks: with Q > 0
 // the landmarks pull the pose back through the correlation blocks (ATE ≈ 0.041 against
-// a raw odometry drift far larger), and σ_xy = σ_θ = 0 is the honest limit — Σ_pose
+// a raw odometry drift far larger), and σ_xy = σ_θ = 0 is the limiting case — Σ_pose
 // stays EXACTLY zero forever, so every estimated pose equals ground truth BIT-FOR-BIT
 // while landmarks alone still chase the observation noise floor (ATE/RPE exactly 0.0).
 
@@ -112,7 +112,7 @@ slam::maps::Scenario scenario() {
 }  // namespace
 
 TEST(EkfSlam, ConfigDefaultsAndRangeValidation) {
-  // The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+  // The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
   ParamSet params =
       ParamSet::from_yaml(slam::test::repo_path("configs/filter_based/ekf_slam.yaml"));
   EXPECT_EQ(params.algorithm(), "ekf_slam");
@@ -127,16 +127,16 @@ TEST(EkfSlam, ConfigDefaultsAndRangeValidation) {
   EXPECT_DOUBLE_EQ(params.get_float("sigma_range"), 0.05);
   EXPECT_DOUBLE_EQ(params.get_float("sigma_bearing"), 0.03);
   // Out-of-range sets throw (no silent clamping — the contract is a range check).
-  // sigma_range/sigma_bearing keep min > 0: at t = 0 Σ is the zero matrix, so a zero
-  // measurement σ would make the FIRST birth's W = HpΣHᵀ + R singular.
+  // sigma_range/sigma_bearing keep min > 0: with a zero measurement σ the first
+  // landmark's covariance is singular, and with Q = 0 as well so is the S to invert.
   EXPECT_THROW(params.set("sigma_xy", -0.1), std::runtime_error);   // below min 0.0
   EXPECT_THROW(params.set("sigma_xy", 2.0), std::runtime_error);    // above max 1.0
   EXPECT_THROW(params.set("sigma_range", 0.0), std::runtime_error);  // below min 0.001
 }
 
 TEST(EkfSlam, BirthAtT0IsBackprojectionWithZeroCrossBlocks) {
-  // t = 0 is the whole lesson in one step. The gauge pose is KNOWN (cov emitted as
-  // exactly [0, 0, 0]), so five landmarks are born through the improper-prior limit
+  // The start pose is KNOWN at t = 0 (cov emitted as
+  // exactly [0, 0, 0]), so five landmarks are added through the improper-prior limit
   // with cross-covariance exactly ±0 — and their slot order IS their observation
   // order: ids [0,2,3,4,5] at t = 0 (id 1 is not yet visible), then id 1 arrives late
   // at t = 3 as SLOT 5. The pinned sx/sy are sqrt(diag(B⁻¹RB⁻ᵀ)) — pure measurement
@@ -163,7 +163,7 @@ TEST(EkfSlam, BirthAtT0IsBackprojectionWithZeroCrossBlocks) {
   std::vector<std::string> lines = split_lines(jsonl);
   ASSERT_EQ(lines.size(), 75u);
 
-  // t = 0: the declared gauge, emitted verbatim — covariance EXACTLY zero.
+  // t = 0: the declared start pose, emitted verbatim — covariance EXACTLY zero.
   std::array<double, 3> p0 = parse_triple(lines[1], "\"pose\":");
   EXPECT_EQ(p0[0], 0.875);
   EXPECT_EQ(p0[1], 4.625);
@@ -179,7 +179,7 @@ TEST(EkfSlam, BirthAtT0IsBackprojectionWithZeroCrossBlocks) {
   const std::array<int, 5> ids0{0, 2, 3, 4, 5};
   for (size_t k = 0; k < 5; ++k) EXPECT_EQ(lm0[k][0], static_cast<double>(ids0[k]));
 
-  // id 1 is born at t = 3 — as SLOT 5 (the sixth entry): slot ≠ id, by contract.
+  // id 1 is added at t = 3 — as SLOT 5 (the sixth entry): slot ≠ id, by contract.
   std::vector<std::array<double, 5>> lm3 = parse_estimated(lines[3 * 3 + 2]);
   ASSERT_EQ(lm3.size(), 6u);
   const std::array<int, 6> ids3{0, 2, 3, 4, 5, 1};
@@ -187,7 +187,7 @@ TEST(EkfSlam, BirthAtT0IsBackprojectionWithZeroCrossBlocks) {
 }
 
 TEST(EkfSlam, NoiseFreeOdometryPinsThePoseBitForBit) {
-  // The honest limit, pinned: declare Q = 0 (σ_xy = σ_θ = 0) and feed noise-free
+  // The limiting case: declare Q = 0 (σ_xy = σ_θ = 0) and feed noise-free
   // odometry. Σ_pose starts at zero and every product that could move it multiplies
   // those zeros — so the pose rows of K stay exactly ±0 and NO observation can ever
   // correct the pose: every estimated pose equals ground truth bit-for-bit, and the
@@ -226,12 +226,12 @@ TEST(EkfSlam, NoiseFreeOdometryPinsThePoseBitForBit) {
 }
 
 TEST(EkfSlam, RunPinnedMetricsAndFinalState) {
-  // The branch story end-to-end at the declared defaults: five landmarks at t = 0,
+  // The whole run at the declared defaults: five landmarks at t = 0,
   // id 1 late at t = 3, ids 7/9 only after the door (t = 20/23) — and once a landmark
   // is re-observed its correlation blocks pull the pose back (ATE ≈ 0.041, RPE ≈
   // 0.053 against σ_xy = 0.05 raw odometry). The final estimates sit in SLOT order
-  // ([0,2,3,4,5,1,6,8,7,9] — birth order, not id order); id 0's sx shrinks from its
-  // birth value (0.0695… at t = 0) to 0.0467… through re-observations. Every pinned
+  // ([0,2,3,4,5,1,6,8,7,9] — order of first observation, not id order); id 0's sx shrinks from its
+  // initial value (0.0695… at t = 0) to 0.0467… through re-observations. Every pinned
   // double below is bit-exact in BOTH languages.
   slam::maps::Scenario sc = scenario();
   ParamSet params =

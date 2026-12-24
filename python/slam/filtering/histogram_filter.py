@@ -1,9 +1,8 @@
-"""Histogram filter — the Bayes filter of Chapter 2 over a DISCRETE pose space.
+"""Histogram filter — the recursive Bayes filter over a DISCRETE pose space.
 
-The genealogy's root: before particles or graphs, the belief was just a histogram
-over quantized states (Thrun, Burgard & Fox, Probabilistic Robotics 2005; the grid
-localization formulation goes back to Cowgill 1970 and Elfes' occupancy-grid era).
-This module is the complete recursive Bayes filter with nothing hidden:
+The belief is a histogram over quantized states (textbook form: Thrun, Burgard & Fox,
+Probabilistic Robotics 2005; grid localization of a mobile robot: Burgard, Fox, Hennig &
+Schmidt, AAAI 1996). This module contains the whole recursion:
 
 - STATE: every (free cell × heading lattice point) pair. Occupied cells are not
   states at all — their mass is exactly 0 forever, which is why free-cell indexing
@@ -25,11 +24,11 @@ This module is the complete recursive Bayes filter with nothing hidden:
   H[j][s] = R[fi][(b + j − off) mod B], an exact rotation of the table — building
   it is data movement, not geometry. Each observed point z contributes Gaussian
   log-likelihood −½·((r − H[j][s])/σ)² with r = |z| and beam index j recovered from
-  the point's robot-frame bearing. Beams the ground truth never fired emit no point,
-  so their table entries are compared against NOTHING (a miss carries no information
-  here — the model says so honestly); what discriminates is the other direction: a
-  state whose own prediction hits where the ground truth missed eats the full
-  Gaussian penalty of its sentinel value on every beam it shares with the scan.
+  the point's robot-frame bearing. A beam that missed emits no point, so it adds no
+  term for any state, including states that predict a hit there: a miss carries no
+  information in this model. The opposite case does discriminate: when a point was
+  observed but the state predicts a miss, the residual is taken against the sentinel
+  and the state is penalized.
 - UPDATE: Bayes product with the prior in log space, p'(s) ∝ p(s)·exp(L(s) − m),
   m = max L — multiplying by the prior is what makes this RECURSIVE (a normalized
   likelihood alone would erase the prediction). If every term underflows to 0 the
@@ -231,7 +230,7 @@ class HistogramFilter(Estimator):
             col = self._h[j]
             d = (r - col) / sigma
             ll += (-0.5 * d) * d
-        m = float(ll.max())  # max is exact — order-independent by construction
+        m = float(np.max(ll))  # max is exact — order-independent by construction
         prior = self._belief
         w_list: list[float] = []
         total = 0.0

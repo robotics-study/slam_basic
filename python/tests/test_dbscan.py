@@ -1,19 +1,19 @@
 """dbscan tests — density clustering, pinned bit-for-bit.
 
 The unit tests pin what the algorithm IS: a CLOSED ball (a point exactly eps away
-is a neighbor), min_pts counting itself, noise that is sticky by visit order (a
-point visited while sparse stays noise even when it sits inside eps of a cluster
-seeded later — on static data this equals the paper's pseudocode exactly), and ids
-that follow DISCOVERY order (ascending seed index), not spatial order.
+is a neighbor), min_pts counting itself, noise that stays noise (a point visited
+before any cluster reaches it is not taken over by a later cluster, unlike in the
+paper's ExpandCluster), and ids that follow DISCOVERY order (ascending seed index), not
+spatial order.
 
-The scenario run pins the branch story end-to-end on blobs01_line: three single-cell
+The scenario run pins the whole run on blobs01_line: three single-cell
 blobs become three clusters whose ids are the GT list order, every estimated pose is
 ground truth EXACTLY (this branch measures no motion — σ = 0 odometry composed onto
-the declared gauge lands bit-for-bit on gt, so ATE/RPE are exactly 0.0), and unlike
+the declared start pose lands bit-for-bit on gt, so ATE/RPE are exactly 0.0), and unlike
 the registration branch this estimator DOES consume Step.odom: rebuilding the episode
 with σ_xy = σ_θ = 5.0 shatters the world-frame accumulation into 33 scattered clusters
-and moves every pinned number (pinned below, honestly). The residual landmark error is
-the half-cell itself: a beam stops at a blob's face, so the honest feature centroid
+and moves every pinned number (pinned below). The residual landmark error is
+the half-cell itself: a beam stops at a blob's face, so the centroid
 sits on the face (B's estimate lands at x = 5.9999… against the cell CENTER 6.25), and
 landmark_rmse ≈ 0.2389 is that half-cell bias plus σ_range noise — measured, pinned.
 """
@@ -35,7 +35,7 @@ def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("dbscan"))
     assert params.algorithm == "dbscan" and params.section == "features"
     assert params.scenarios == ["blobs01_line"]
-    # The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+    # The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
     assert params.get_float("x0") == 0.75 and params.get_float("y0") == 1.75
     assert params.get_float("theta_deg") == 0.0
     assert params.get_float("eps") == 0.2
@@ -64,11 +64,11 @@ def test_closed_ball_and_self_counting() -> None:
 
 
 def test_noise_is_sticky_by_visit_order() -> None:
-    """The algorithm's own arbitrariness, pinned. Same four points, reordered: as
-    ((5,0),(0,0),(1,0),(2,0}) the point (0,0) is visited while still sparse (its
-    neighborhood holds 2 < 3), so it is labeled NOISE — and it stays noise even
-    though it sits exactly eps from the later cluster's seed. In the first ordering
-    (0,0) was itself a member; order is the only difference."""
+    """Noise labels are final here. (0,0) is visited while its neighborhood holds only
+    2 < 3 points, so it becomes NOISE, and it stays NOISE although it lies exactly eps
+    from (1,0), the core point that seeds the next cluster. The paper's ExpandCluster
+    would add it as a border point. The result therefore depends on the visit order:
+    if (1,0) came before (0,0), the cluster would reach (0,0) first and include it."""
     assert dbscan_cluster(((5.0, 0.0), (0.0, 0.0), (1.0, 0.0), (2.0, 0.0)), 1.0, 3) == [
         [(1.0, 0.0), (2.0, 0.0)]
     ]
@@ -85,13 +85,13 @@ def test_ids_follow_discovery_order_not_space() -> None:
 
 
 def test_run_on_scenario_landmarks_come_from_points() -> None:
-    """The branch story end-to-end on blobs01_line with the config defaults (no
+    """The whole run on blobs01_line with the config defaults (no
     sensor params declared — the demo injects NOTHING): t = 0 emits the declared
-    gauge pose exactly and already resolves three clusters; every later step composes
+    start pose exactly and already resolves three clusters; every later step composes
     the arriving EXACT twist onto that pose, so every estimated pose equals ground
     truth bit-for-bit and ATE/RPE are exactly 0.0. The final landmarks sit on the
     blobs' faces (B at x = 5.9999… against cell center 6.25) — a beam stops at the
-    face, and that half-cell is what landmark_rmse honestly measures."""
+    face, and that half-cell is what landmark_rmse measures."""
     sc = _scenario()
     params = ParamSet.from_yaml(config("dbscan"))
 
@@ -103,7 +103,7 @@ def test_run_on_scenario_landmarks_come_from_points() -> None:
     names = [e["event"] for e in events]
     assert names == ["step_observed", "pose_estimated", "landmarks_updated"] * 11
 
-    # t = 0: the declared gauge, emitted verbatim — and three clusters already.
+    # t = 0: the declared start pose, emitted verbatim — and three clusters already.
     pes = [e for e in events if e["event"] == "pose_estimated"]
     les = [e for e in events if e["event"] == "landmarks_updated"]
     assert pes[0]["pose"] == [0.75, 1.75, 0.0]
@@ -124,7 +124,7 @@ def test_run_on_scenario_landmarks_come_from_points() -> None:
         (4.518751688800652, 2.224051537406564),
     ]
 
-    # Pose = declared gauge ⊕ exact odometry — bit-for-bit ground truth, so both pose
+    # Pose = declared start pose ⊕ exact odometry — bit-for-bit ground truth, so both pose
     # metrics are EXACTLY zero and the only real number is landmark_rmse.
     assert all(p.x == s.gt.x and p.y == s.gt.y and p.theta == s.gt.theta
                for p, s in zip(result.poses, episode.steps, strict=True))

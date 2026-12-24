@@ -6,38 +6,35 @@
 #include "slam/core/estimator.hpp"
 #include "slam/core/types.hpp"
 
-// ekf_slam — Extended Kalman Filter SLAM (Smith & Cheeseman, IJRR 1986), the
-// filter_based branch's first member: the map lives INSIDE the estimator. Every
-// earlier branch CONSUMED (id, bearing, range) observations with association given;
-// this is the page that shows what an observation DOES once association is given — it
-// augments the state. The state vector is x = [px, py, θ | l_0x, l_0y, l_1x, ...]:
-// the pose plus one (x, y) pair per landmark discovered so far, and ONE dense
-// covariance Σ over all of it grows as landmarks are born. The C++ mirror of
-// python/slam/filter_based/ekf_slam.py, operation for operation.
+// ekf_slam — Extended Kalman Filter SLAM with an augmented state (Smith, Self &
+// Cheeseman, ICRA 1987, building on Smith & Cheeseman, IJRR 1986). The filter_based
+// branch's first member: the map is part of the state. Observations are (id, bearing,
+// range) with association given; a new id augments the state and a known id corrects
+// it. The state vector is x = [px, py, θ | l_0x, l_0y, l_1x, ...]: the pose plus one
+// (x, y) pair per landmark discovered so far, and ONE dense covariance Σ over all of it
+// grows as landmarks are added. The C++ mirror of python/slam/filter_based/ekf_slam.py,
+// operation for operation.
 //
-// THE GAUGE, HONESTLY. The declared start pose IS known exactly (the scenario's first
-// GT pose IS the gauge — this repo's convention since histogram_filter), so Σ starts
-// as the 3×3 ZERO matrix: the pose uncertainty is honestly zero at t = 0 and grows
-// ONLY from Q, the odometry noise the filter declares. A landmark's FIRST observation
-// therefore lands with covariance B⁻¹RB⁻ᵀ alone (pure measurement noise rotated into
-// world frame — no pose contribution yet) and cross-covariance exactly ±0; every
-// later re-observation of a KNOWN id then pulls the pose back through those
-// correlation blocks. That is the whole lesson of the branch: landmarks do not just
-// get estimated, they ESTIMATE the pose back (what graph_based will later restate as
-// factor graphs).
+// THE START POSE. The declared start pose is taken as known (it equals the scenario's
+// first GT pose and fixes the coordinate frame), so Σ starts as the 3×3 ZERO matrix and
+// the pose uncertainty comes ONLY from Q, the odometry noise the filter declares. A
+// landmark's FIRST observation therefore lands with covariance B⁻¹RB⁻ᵀ alone (pure
+// measurement noise rotated into world frame — no pose contribution yet) and
+// cross-covariance exactly ±0; every later re-observation of a KNOWN id then pulls the
+// pose back through those correlation blocks.
 //
 // THE FIXED OPERATION ORDER (bit-identical with Python; every float op below rounds
 // exactly where the Python line rounds — -ffp-contract=off everywhere):
 //
-//   t = 0            x ← gauge (x0, y0, radians(theta_deg)); Σ ← 3×3 zeros.
-//   t ≥ 1 predict    x̂ ← x ⊕ u (the SAME pose_compose the simulator used to
-//                    differentiate ground truth); Σ̄ = FΣFᵀ + Q embedded, F =
+//   t = 0            x ← start pose (x0, y0, radians(theta_deg)); Σ ← 3×3 zeros.
+//   t ≥ 1 predict    x̂ ← x ⊕ u (pose_compose, the inverse of the pose_minus that
+//                    gives the simulator its odometry); Σ̄ = FΣFᵀ + Q embedded, F =
 //                    blockdiag(J, I) with J evaluated at the PRIOR mean; Q lands on
 //                    the pose diagonal in slot order. Landmark rows/cols of F are
 //                    identity — a static landmark needs no motion model.
 //   per observation  (ascending id, exactly as the simulator emitted them):
 //     KNOWN id → standard EKF update, Joseph form Σ ← AΣAᵀ + KRKᵀ with A = I − KH
-//                (the shortcut (I−KH)Σ is only ALGEBRAICALLY equal — not bit-equal).
+//                ((I−KH)Σ̄ is algebraically equal for the optimal gain, not bit-equal).
 //     NEW id   → augmentation, NOT an update: the mean becomes the observation
 //                back-projected through the CURRENT pose (exact inverse of the
 //                measurement model, so the innovation is exactly 0 by construction);
@@ -62,14 +59,14 @@ class EkfSlam final : public slam::core::Estimator {
     return {slam::core::Capability::LANDMARKS};
   }
 
-  // t = 0 adopts the declared gauge pose with an EXACTLY zero covariance; every later
+  // t = 0 adopts the declared start pose with an EXACTLY zero covariance; every later
   // step predicts (pose_compose + FΣFᵀ + Q) then consumes this step's observations in
   // ascending id order. Events: pose_estimated (with cov = Σ diagonal square roots)
   // first, landmarks_updated (slot order, sx/sy present) second.
   void update(const slam::core::Step& step, slam::core::TraceRecorder* recorder) override;
 
   // Poses = the whole estimated-pose history; landmarks = the state's landmark slots
-  // in SLOT order (birth order), each with its per-axis standard deviations.
+  // in SLOT order (order of first observation), each with its per-axis standard deviations.
   slam::core::EstimateResult finalize(slam::core::TraceRecorder* recorder) override;
 
  private:

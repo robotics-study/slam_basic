@@ -224,7 +224,7 @@ TEST(GridMapping, TraceEventsAndRowMajorSorted) {
 TEST(GridMapping, RunOnScenarioIsExactAndHonest) {
   // The branch premise end-to-end: noiseless odometry anchored to the declared
   // start pose reproduces ground truth bit-for-bit (pose[0] is exact, so ATE/RPE
-  // read float-noise ~0), while the map keeps its honest ceiling — the sealed block
+  // read float-noise ~0), while the map keeps its ceiling — the sealed block
   // interiors keep prior 0.0 and IoU sits near but below 1.
   slam::maps::Scenario sc = slam::maps::load_scenario(
       slam::test::repo_path("maps/scenarios/office01_tour.yaml"));
@@ -250,7 +250,7 @@ TEST(GridMapping, RunOnScenarioIsExactAndHonest) {
   EXPECT_EQ(result.grid.at(26, 37), 0.0);
   EXPECT_EQ(result.grid.at(9, 7), 0.0);
   EXPECT_EQ(result.grid.at(0, 47), 0.0);
-  // Everything observable got occupied evidence: IoU lands in the honest band
+  // Everything observable got occupied evidence: IoU lands in the expected band
   // (structural blind spots + a handful of noise-flipped cells keep it below 1).
   EXPECT_GT(metrics["map_iou"], 0.85);
   EXPECT_LT(metrics["map_iou"], 0.95);

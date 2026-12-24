@@ -1,11 +1,11 @@
-// python/slam/filter_based/ekf_slam.py의 라이브 미러 — Extended Kalman Filter SLAM (Smith &
-// Cheeseman, IJRR 1986), filter_based 갈래의 첫 회원: 지도가 추정기 안에 산다. 앞선 모든
-// 갈래가 association을 주어진 것으로 소비했을 때 이 페이지는 관측이association 이후에 무엇을
-// 하는지를 보여준다 — 상태를 증강한다. 상태 벡터는 x = [px, py, θ | l_0x, l_0y, l_1x, …]이고
-// 하나의 조밀 공분산 Σ가 포즈와 랜드마크 전부를 함께 싣는다. JS 산술은 libm과 ulp 단위로
+// python/slam/filter_based/ekf_slam.py의 라이브 미러 — 상태를 증강하는 EKF-SLAM(Smith, Self &
+// Cheeseman, ICRA 1987; Smith & Cheeseman, IJRR 1986이 앞선 연구다). filter_based 갈래의 첫
+// 알고리즘으로, 지도가 상태의 일부다. association은 주어지며, 처음 보는 id는 상태를 증강하고 아는
+// id는 상태를 보정한다. 상태 벡터는 x = [px, py, θ | l_0x, l_0y, l_1x, …]이고 포즈와 랜드마크가
+// 공분산 Σ 하나를 함께 쓴다. JS 산술은 libm과 ulp 단위로
 // 다를 수 있어서(사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 —
 // 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
-// 오름차승 k 행렬곱, 상삼각만 계산하고 하삼각은 복사, Joseph 형식, 출생은 update가 아닌 증분.
+// k 오름차순 행렬곱, 상삼각만 계산하고 하삼각은 복사, Joseph 형식, 새 랜드마크는 갱신이 아니라 상태 증강.
 
 import {GridMap} from "../grid"
 import {poseCompose, robotToWorld, wrap} from "../geometry"
@@ -33,7 +33,7 @@ function matmul(a: number[][], b: number[][]): number[][] {
 }
 
 // out[i][j] = Σ_k a[i][k]·h[j][k], k 오름차순 — 오른쪽 인자가 전치된 곱 (양쪽 갈래의 ΣH,
-// predict의 A Fᵀ, 출생의 −G B⁻ᵀ).
+// predict의 A Fᵀ, 증강의 −G B⁻ᵀ).
 function matmulAtB(a: number[][], h: number[][]): number[][] {
     const n = a.length, m = h.length
     const out: number[][] = []
@@ -58,9 +58,9 @@ function invert2(m: number[][]): number[][] {
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// t = 0은 선언된 게이지 포즈를 정확히 영 공분산으로 채택하고(게이지 관례), 이후 스텝은
+// t = 0은 선언된 출발 자세를 공분산 0으로 채택하고, 이후 스텝은
 // predict(포즈 합성 + FΣFᵀ + Q) 후 관측을 id 오름차순으로 소비한다: 알려진 slot은 Joseph
-// 형식 표준 갱신, 알려지지 않은 id는 증분(평균 = 역투영 — 혁신이 구성상 0이므로 평균 보정이
+// 형식 표준 갱신, 알려지지 않은 id는 상태 증강(평균 = 역투영 — innovation이 0이므로 평균 보정이
 // 없고, 공분산만 B⁻¹WB⁻ᵀ 블록 + 크로스 −GB⁻ᵀ로 자란다). 이벤트 순서는 pose_estimated(cov)
 // 먼저, landmarks_updated(slot 순서, sx/sy 포함) 나중.
 export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
@@ -85,15 +85,15 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
     const ids: number[] = []
     const poses: Pose[] = []
 
-    // predict: x̂ ← x ⊕ u(시뮬레이터가 GT를 미분할 쓴 그 pose_compose), Σ̄ = FΣFᵀ + Q.
+    // predict: x̂ ← x ⊕ u(pose_compose — 시뮬레이터가 오도메트리를 만들 때 쓰는 pose_minus의 역), Σ̄ = FΣFᵀ + Q.
     function predict(dxO: number, dyO: number, dThetaO: number): void {
         const px = x[0], py = x[1], th = x[2]
         const c = Math.cos(th), s = Math.sin(th)
         // J = ∂(x ⊕ u)/∂x를 사전 평균에서 — 고정 식.
         const j02 = -((s * dxO) + (c * dyO))
         const j12 = (c * dxO) - (s * dyO)
-        // 포즈 삼조는 정본에 시뮬레이터가 쓴 것과 같은 pose_compose로 전파되고 랜드마크
-        // slot은 정적 — 평균 성분은 정확한 복사 그대로 지나간다(F의 항등 블록이 평균에 한 일).
+        // 포즈는 pose_compose로 전파하고, 랜드마크는 움직이지 않으므로 평균을 그대로
+        // 복사한다.
         const pNew = poseCompose([px, py, th], [dxO, dyO, dThetaO])
         const newX = [pNew[0], pNew[1], pNew[2]]
         for (let i = 3; i < x.length; i++) newX.push(x[i])
@@ -125,7 +125,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
     }
 
     // 하나의 관측, id 오름차순. 알려진 slot → 표준 EKF 갱신(Joseph 형식); 알려지지 않음 →
-    // 증분(부정합 사전 분포의 극한 — 파일 머리말 참조).
+    // 상태 증강(분산이 무한대인 improper prior의 극한).
     function observe(obsId: number, zRange: number, zBearing: number): void {
         const px = x[0], py = x[1], th = x[2]
         let slot = -1
@@ -138,9 +138,9 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
 
         const n0 = x.length
         if (slot < 0) {
-            // ---- 출생. 평균: 관측을 현재 포즈로 역투영 — 측정 모델의 정확한 역이라 이 관측의
-            // 혁신이 구성상 정확히 0이고 평균 보정은 애초에 존재할 수 없다(알려지지 않은 랜드마크는
-            // 포즈에 정보를 싣지 않는다 — 출생이 뜻하는 것이 그것이다).
+            // ---- 상태 증강. 평균: 관측을 현재 포즈로 역투영한 점. 측정 모델의 역이므로 이 관측의
+            // innovation은 0이고 평균 보정이 없다(처음 보는 랜드마크의 첫 관측은 포즈에 대한
+            // 정보를 주지 않는다).
             const zx = zRange * Math.cos(zBearing)
             const zy = zRange * Math.sin(zBearing)
             const w = robotToWorld([zx, zy], [px, py, th])
@@ -150,8 +150,8 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
             const beta = Math.atan2(dy, dx)
             const cb = Math.cos(beta), sb = Math.sin(beta)
             const n = n0
-            // H를 현재 평균에서 — 행 3.. 은 영(이 랜드마크는 아직 상태에 없다) — 그래서 출생은
-            // 포즈를 움직일 수 없다.
+            // H를 현재 평균에서 — 행 3.. 은 영(이 랜드마크는 아직 상태에 없다) — 그래서 증강은
+            // 포즈를 바꾸지 않는다.
             const h: number[][] = Array.from({length: n}, () => [0.0, 0.0])
             h[0][0] = -cb
             h[1][0] = -sb
@@ -292,8 +292,8 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                      ...(step.odom !== undefined ? {odom: step.odom} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!initialized) {
-            // t = 0은 선언된 게이지 포즈를 정확히 영 공분산으로 채택한다 — 이 저장소 전체의
-            // 게이지 관례: 출발 자세는 알려 있다.
+            // t = 0은 선언된 출발 자세를 공분산 0으로 채택한다. 이 저장소에서는 출발 자세를
+            // 안다고 가정한다.
             x = [x0, y0, thetaDeg * Math.PI / 180]
             p = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
             initialized = true

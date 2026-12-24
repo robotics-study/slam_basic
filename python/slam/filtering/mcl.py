@@ -1,11 +1,11 @@
 """mcl — Monte Carlo Localization with KLD-sampling (MCL is Fox, Burgard, Dellaert &
 Thrun AAAI 1999; the adaptive sample count is Fox, "Adapting the Sample Size in
 Particle Filters through KLD-sampling", IJRR 2003; the textbook form is Thrun,
-Burgard & Fox 2005 ch. 4).
+Burgard & Fox 2005 ch. 8).
 
 The filtering branch's fourth step. The particle_filter page ended on a question:
-a fixed N is a lottery — too few samples and the true mode dies, too many wastes
-every raycast. MCL keeps the SAME filter (local prior over the declared cell × full
+how large should a fixed N be? Too few samples and the true mode dies, too many waste
+raycasts. MCL keeps the SAME filter (local prior over the declared cell × full
 heading, bootstrap motion model, beam-likelihood weighting, weighted-mean readout)
 and adds ONE mechanism: at every resample-move step the sample count is not fixed —
 samples are drawn one at a time until their bin coverage statistically certifies
@@ -20,9 +20,8 @@ and the true belief, discretized — and Wilks' result gives 2·n·KL → χ²_{
 distribution (k = bins with support). So P(KL > ε) ≤ δ once n ≥ (1/2ε)·χ²_{k−1,1−δ};
 Wilson–Hilferty turns that quantile into the closed form below, whose z_q is
 core.stats.inv_norm_cdf(1 − δ). The filter does not know p — it treats the bins its
-OWN samples occupy as the support (Fox's own caveat: with the predictive belief
-standing in for the unknown posterior, divergence is possible when the bound is too
-loose; that honesty is part of the lesson).
+OWN samples occupy as the support. Fox uses the predictive belief as the estimate of the
+unknown posterior, so the bound holds for that distribution, not for the posterior itself.
 
     n_chi(k) = 0  (k ≤ 1 — degenerate: one bin needs no guarantee beyond n_min)
              = (ν / 2ε) · t³,  ν = k − 1, q₉ = 2/(9ν), t = (1 − q₉) + z_q·√q₉

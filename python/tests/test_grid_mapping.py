@@ -135,7 +135,7 @@ def test_update_events_are_row_major_sorted() -> None:
 def test_run_on_scenario_is_exact_and_honest() -> None:
     """The branch premise end-to-end: noiseless odometry anchored to the declared
     start pose reproduces ground truth bit-for-bit (pose[0] is exact, so ATE/RPE
-    read float-noise ~0), while the map keeps its honest ceiling — the sealed block
+    read float-noise ~0), while the map keeps its ceiling — the sealed block
     interiors keep prior 0.0 and IoU sits near but below 1."""
     sc = load_scenario(REPO_ROOT / "maps" / "scenarios" / "office01_tour.yaml")
     episode = build_episode(
@@ -157,6 +157,6 @@ def test_run_on_scenario_is_exact_and_honest() -> None:
     field = result.grid.log_odds
     # Sealed interiors (never reachable by any beam): prior stays EXACTLY 0.0.
     assert field[26][37] == 0.0 and field[9][7] == 0.0 and field[0][47] == 0.0
-    # Everything observable got occupied evidence: IoU lands in the honest band
+    # Everything observable got occupied evidence: IoU lands in the expected band
     # (structural blind spots + a handful of noise-flipped cells keep it below 1).
     assert 0.85 < metrics["map_iou"] < 0.95

@@ -1,14 +1,14 @@
-// ndt contract tests — the C++ mirror of python/tests/test_ndt.py. The same
-// contracts and bit-identical expectations: an empty side or a degenerate cluster
-// (n < 3, scatter determinant exactly 0.0) carries no field and returns the identity
-// twist exactly; one four-point cluster shifted by −0.25 does NOT return +0.25 — its
-// bumps sit closer together than the blob is wide, the score has several stationary
-// points, and Newton-with-backtracking slides to the nearest one (pinned to the last
-// bit: dx = 0.4000…, not 0.25) — NDT's capture basin, pinned like ICP pins its wrong
-// fixed point. The scenario run pins the branch story end-to-end on room02_diagonal:
-// t = 0 emits the DECLARED gauge pose exactly (1.75, 1.75, 0) and every later step
-// composes one recovered twist; Step.odom NEVER matters — rebuilding the episode with
-// sigma_xy = 5.0 changes not one bit of the result. ATE/RPE pinned to exact doubles.
+// ndt contract tests — the C++ mirror of python/tests/test_ndt.py. The same contracts
+// and bit-identical expectations: an empty side or a degenerate cluster (n < 3, scatter
+// determinant exactly 0.0) carries no field and returns the identity twist exactly; one
+// four-point cluster shifted by −0.25 does NOT return dx = +0.25. The solver brings the
+// source centroid onto the cluster mean, but the cluster is isotropic, so the score is
+// the same for every rotation about that centroid and the run ends at a rotated
+// solution (dx = 0.4000…, dθ = 0.0936…). The scenario run pins the whole run
+// on room02_diagonal: t = 0 emits the DECLARED start pose exactly (1.75,
+// 1.75, 0) and every later step composes one recovered twist; Step.odom NEVER matters —
+// rebuilding the episode with sigma_xy = 5.0 changes not one bit of the result. ATE/RPE
+// pinned to exact doubles.
 
 #include <cmath>
 #include <array>
@@ -87,7 +87,7 @@ std::vector<std::string> split_lines(const std::string& jsonl) {
 }  // namespace
 
 TEST(Ndt, ConfigDefaultsAndRangeValidation) {
-  // The gauge defaults are the scenario start pose — exact binary floats, θ = 0.
+  // The start-pose defaults equal the scenario start — exact binary floats, θ = 0.
   ParamSet params = ParamSet::from_yaml(slam::test::repo_path("configs/registration/ndt.yaml"));
   EXPECT_EQ(params.algorithm(), "ndt");
   EXPECT_EQ(params.section(), "registration");
@@ -137,13 +137,14 @@ TEST(Ndt, DegenerateInputsAreIdentity) {
 }
 
 TEST(Ndt, OneClusterIsACaptureBasinNotAnExactShift) {
-  // The honest limit, pinned. One cluster of four points (μ = (2.5, 1.5), sxy = 0
-  // exactly); the source is the same cross shifted −0.25 in x. A point-to-point rule
-  // would return +0.25 EXACTLY — NDT cannot: its score is a SUM of four Gaussian
-  // bumps whose centers (μ − q_i) sit at (0.5, 0), (0, 0) and (0.25, ±0.25), closer
-  // together than the blob is wide (σ_eff = √0.125 ≈ 0.354). The score has several
-  // stationary points; Newton-with-backtracking slides to the nearest one — pinned at
-  // dx = 0.4000…, NOT +0.25 — and even a single iteration already lands at 0.3933….
+  // One cluster does not determine the rotation. The target is four points with
+  // μ = (2.5, 1.5), sxx = syy = 0.125 and sxy = 0, so the scatter is isotropic; the
+  // source is the same cross shifted −0.25 in x. The four Gaussians overlap and the
+  // score is highest when the source centroid sits on μ. Rotating about that centroid
+  // changes no distance, so it does not change the score either. The first iteration
+  // overshoots to dx = 0.3933…, later ones add a rotation, and the solver stops at
+  // dx = 0.4000…, dy = −0.2037…, dθ = 0.0936…. That twist maps the source centroid
+  // (2.25, 1.5) onto μ, as the pure +0.25 shift does.
   const std::vector<Point> tgt{Point{2.25, 1.5}, Point{2.75, 1.5}, Point{2.5, 1.25},
                                Point{2.5, 1.75}};
   const std::vector<Point> src{Point{2.0, 1.5}, Point{2.5, 1.5}, Point{2.25, 1.25},
@@ -159,7 +160,7 @@ TEST(Ndt, OneClusterIsACaptureBasinNotAnExactShift) {
 }
 
 TEST(Ndt, UpdateEmitsGaugeThenPosesWithoutCov) {
-  // t = 0 adopts the declared gauge pose and emits it WITHOUT cov (NDT carries no
+  // t = 0 adopts the declared start pose and emits it WITHOUT cov (NDT carries no
   // uncertainty model); a scan-less step carries the estimate forward untouched.
   ParamSet params = ParamSet::from_yaml(slam::test::repo_path("configs/registration/ndt.yaml"));
   Ndt est(params);
@@ -182,7 +183,7 @@ TEST(Ndt, UpdateEmitsGaugeThenPosesWithoutCov) {
   ASSERT_EQ(names.size(), 2u);
   EXPECT_EQ(names[0], "pose_estimated");
   EXPECT_EQ(names[1], "pose_estimated");
-  // The declared gauge, bit-for-bit — and no cov field anywhere (no uncertainty model).
+  // The declared start pose, bit-for-bit — and no cov field anywhere (no uncertainty model).
   std::array<double, 3> p0 = parse_triple(lines[0], "\"pose\":");
   std::array<double, 3> p1 = parse_triple(lines[1], "\"pose\":");
   EXPECT_EQ(p0[0], 1.75);
@@ -196,8 +197,8 @@ TEST(Ndt, UpdateEmitsGaugeThenPosesWithoutCov) {
 }
 
 TEST(Ndt, RunOnScenarioIsRegistrationNotOdometry) {
-  // The branch story end-to-end on room02_diagonal (the demo's exact inputs — no
-  // sensor params are declared, so the demo injects NOTHING): the gauge pose is
+  // The whole run on room02_diagonal (the demo's exact inputs — no
+  // sensor params are declared, so the demo injects NOTHING): the start pose is
   // emitted verbatim at t = 0, every later step composes one recovered twist, and
   // Step.odom NEVER matters — rebuilding the episode with sigma_xy = 5.0 changes not
   // one bit of any estimate. ATE/RPE pinned to exact doubles (seed 42 pins them in
@@ -225,7 +226,7 @@ TEST(Ndt, RunOnScenarioIsRegistrationNotOdometry) {
   std::vector<std::string> lines = split_lines(jsonl);
   ASSERT_EQ(lines.size(), 10u);
 
-  // t = 0 is the declared gauge, bit-for-bit; odom arrives at t >= 1 (σ = 0 here —
+  // t = 0 is the declared start pose, bit-for-bit; odom arrives at t >= 1 (σ = 0 here —
   // the EXACT command, which the estimator never reads anyway).
   EXPECT_EQ(lines[0].find("\"odom\""), std::string::npos);
   std::array<double, 3> p0 = parse_triple(lines[1], "\"pose\":");

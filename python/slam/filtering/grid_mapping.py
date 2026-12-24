@@ -1,5 +1,6 @@
 """grid_mapping — log-odds occupancy mapping over GIVEN odometry (Thrun, Burgard &
-Fox 2005 ch. 9; the idea is Moravec 1988 / Elfes 1989 in log-odds form).
+Fox 2005 ch. 9; occupancy grids go back to Moravec & Elfes, ICRA 1985, and Elfes, IEEE
+Computer 1989).
 
 This is the OTHER half of the filtering branch: the histogram filter put its belief
 over the ROBOT on a given map; this puts a belief over the MAP on a given pose.
@@ -26,7 +27,7 @@ naive independence assumption IS the model) so each keeps one scalar log-odds:
   only σ_range noise on each endpoint landing inside or one cell short of a face.
 - WHY IoU < 1 ANYWAY: thick obstacles' interiors and fully enclosed corner cells
   are physically unobservable (a beam stops at the first occupied cell it enters),
-  so those cells keep their prior forever. unknown ≠ occupied is half the lesson.
+  so those cells keep their prior forever. unknown is not occupied.
 - RAY → CELLS (cells_along): the segment from the estimated pose point to the
   endpoint point, walked cell-by-cell in traversal order with the same DDA step
   rule as the simulator's raycast (tie takes Y; an axis whose delta is 0 never
@@ -49,10 +50,11 @@ import numpy as np
 from ..core.estimator import Capability, Estimator
 from ..core.geometry import pose_compose, robot_to_world
 from ..core.params import ParamSet
-from ..core.types import Cell, EstimateResult, LogOddsGrid, Point, Pose
+from ..core.trace import TraceRecorder
+from ..core.types import Cell, EstimateResult, LogOddsGrid, Point, Pose, ScanGrid, Step
 
 
-def cells_along(grid, from_pt: Point, to_pt: Point) -> list[Cell]:
+def cells_along(grid: ScanGrid, from_pt: Point, to_pt: Point) -> list[Cell]:
     """Cells entered along the CLOSED segment from_pt → to_pt, in traversal order —
     the last one is the endpoint's cell (the "hit"). Fixed DDA arithmetic mirrors
     core/sim.raycast's step rule on the raw segment vector (no angle roundtrip):
@@ -126,7 +128,7 @@ class GridMapping(Estimator):
 
     # --- update -------------------------------------------------------------
 
-    def update(self, step, recorder) -> None:
+    def update(self, step: Step, recorder: TraceRecorder | None) -> None:
         """Integrate odometry onto the anchor pose, push every scan point's segment
         into the log-odds field, then emit this step's events (pose first, map diff
         second — same event order as the filtering branch)."""
@@ -165,10 +167,10 @@ class GridMapping(Estimator):
                     step.t, [(r, c, float(field[r][c])) for (r, c) in sorted(touched)]
                 )
             return
-        if recorder is not None:  # no scan (impossible on beam scenarios, honest anyway)
+        if recorder is not None:  # no scan (impossible on beam scenarios, handled anyway)
             recorder.pose_estimated(step.t, pose)
 
-    def finalize(self, recorder) -> EstimateResult:
+    def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:
         episode = self.episode
         assert episode is not None and self._l is not None
         return EstimateResult(

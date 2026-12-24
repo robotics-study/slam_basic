@@ -66,89 +66,92 @@ const Registration = () => {
         <>
             <T
                 en={<p>
-                    Every branch above this one rides on odometry — wheels that slip, wheels that drift. This
-                    branch is the other way to move: take two scans of the same wall and solve for the rigid
-                    transform between them. No wheel anywhere in the chain. The LiDAR-inertial members of the
-                    filter_based branch run on exactly this underneath — their "odometry" <em>is</em> registration.
+                    The filtering branch relied on odometry, which slips and drifts. Registration measures motion in
+                    another way: take two scans of the same walls and solve for the rigid transform between them. No
+                    wheel measurement is involved. The LiDAR-inertial algorithms of the filter_based branch also depend
+                    on matching scans like this.
                 </p>}
                 ko={<p>
-                    이 갈래 위의 모든 갈래는 오도메트를 탄다 — 미끄러지고 드리프트하는 바퀴를. 이 갈래는
-                    움직이는 다른 방법이다: 같은 벽의 두 스캔을 받아 그 사이의 강체 변환을 푼다. 사슬 어디에도
-                    바퀴가 없다. filter_based 갈래의 라이다-관성 회원들이 속으로 바로 이것 위에 서 있다 —
-                    그들의 "오도메트리"는 곧 <em>등록</em>이다.
+                    filtering 갈래는 오도메트리에 의존했다. 바퀴는 미끄러지고 오차는 쌓인다. registration은 움직임을
+                    다른 방법으로 잰다. 같은 벽을 본 두 스캔을 놓고 둘 사이의 강체 변환을 푼다. 바퀴 측정은 쓰지
+                    않는다. filter_based 갈래의 LiDAR-관성 알고리즘도 이런 스캔 정합에 기반한다.
                 </p>}
             />
 
             <h2>{t("The Problem", "문제 정의")}</h2>
             <T
                 en={<p>
-                    Given a reference point cloud (the map, or the previous scan){" "}
-                    <InlineMath math="\mathcal{M}"/> and a moving scan <InlineMath math="\mathcal{S}"/>, find the
-                    rigid motion <InlineMath math="T \in SE(2)"/> that best aligns them — "best" being some sum of
-                    squared residuals over correspondences. The output is a pose difference, so this is odometry:
-                    feed it scan after scan and you integrate a trajectory with no wheel in sight.
+                    Given a reference point cloud <InlineMath math="\mathcal{M}"/> (the map or the previous scan) and a
+                    new scan <InlineMath math="\mathcal{S}"/>, find the rigid motion{" "}
+                    <InlineMath math="T \in SE(2)"/> that best aligns them. In ICP, "best" means the smallest sum of
+                    squared residuals over the correspondences. The result is a relative pose, so applying it to
+                    consecutive scans and composing the results gives a trajectory, just as odometry does.
                 </p>}
                 ko={<p>
-                    기준 점구름(지도, 또는 이전 스캔) <InlineMath math="\mathcal{M}"/>과 움직이는 스캔{" "}
-                    <InlineMath math="\mathcal{S}"/>이 주어지면 대응 위 잔차 제곱합을 최소화하는 강체 운동{" "}
-                    <InlineMath math="T \in SE(2)"/>를 찾는다. 출력이 자세 차이니 이건 오도메트리다: 스캔을
-                    계속 먹이면 바퀴 없이 궤적이 적분된다.
+                    기준 점구름 <InlineMath math="\mathcal{M}"/>(지도 또는 이전 스캔)과 새 스캔{" "}
+                    <InlineMath math="\mathcal{S}"/>이 주어졌을 때, 둘을 가장 잘 맞추는 강체 운동{" "}
+                    <InlineMath math="T \in SE(2)"/>를 찾는다. ICP에서는 대응점 사이의 잔차 제곱합이 가장 작은 변환이
+                    답이다. 결과가 상대 자세이므로, 연속된 스캔에 차례로 적용해 합성하면 오도메트리처럼 궤적을 얻는다.
                 </p>}
             />
 
-            <CanvasFigure label={"Registration = solve for the transform between point clouds"} tight>
+            <CanvasFigure label={t("Registration = solve for the transform between point clouds", "registration: 두 점구름 사이의 변환 구하기")} tight>
                 <AlignFigure/>
             </CanvasFigure>
 
             <h2>{t("Why Without Odometry", "왜 바퀴 없는 오도메트리인가")}</h2>
             <T
                 en={<p>
-                    Wheel odometry is a dead reckoning: every slip error integrates into the trajectory forever.
-                    A scanner that measures geometry doesn't drift like that — its estimate of "how far did I move"
-                    comes from the walls themselves, not from counting wheel revolutions. The cost is honest too:
-                    registration needs structure in the scene (a featureless corridor gives it nothing to lock on),
-                    and it degrades where geometry repeats.
+                    Wheel odometry is dead reckoning: every slip is integrated into the trajectory and never removed. A
+                    scanner measures displacement relative to the walls, so wheel slip does not affect it. Composing
+                    scan-to-scan estimates still accumulates error, but the error comes from the registration and not
+                    from the wheels. Registration also needs structure in the scene. In a featureless corridor the motion
+                    along the corridor cannot be determined, and repeated geometry can lead to a wrong match.
                 </p>}
                 ko={<p>
-                    바퀴 오도메트는 사산법이다: 미끄러짐 오차가 매 스텝 궤적에 영구히 적분된다. 형상을 재는
-                    스캐너는 그렇게 드리프트하지 않는다 — "얼마나 움직였나"의 추정이 바퀴 회전 수가 아니라 벽
-                    자체에서 나온다. 대가도 정직하다: 등록은 장면에 구조를 필요로 하고(구조 없는 통로는 고정할
-                    게 없다), 형상이 반복되는 곳에서 성능이 준다.
+                    바퀴 오도메트리는 dead reckoning이다. 미끄러짐으로 생긴 오차가 궤적에 적분되고, 스스로 없어지지
+                    않는다. 스캐너는 벽을 기준으로 이동량을 재므로 바퀴의 미끄러짐에 영향을 받지 않는다. 스캔 사이의
+                    추정을 이어 붙이면 여기서도 오차는 쌓이지만, 그 원인은 바퀴가 아니라 정합 오차다. registration에는
+                    장면의 구조가 필요하다. 특징 없는 복도에서는 복도 방향의 움직임을 정할 수 없고, 같은 형상이
+                    반복되는 곳에서는 엉뚱한 위치에 맞을 수 있다.
                 </p>}
             />
 
-            <h2>{t("Correspondence, then Alignment", "대응, 그리고 정렬")}</h2>
+            <h2>{t("Correspondence, then Alignment", "대응과 정렬")}</h2>
             <T
                 en={<p>
-                    Both members alternate the same two steps until convergence. Step one: given a pose guess, find
-                    correspondences — nearest point for ICP, containing cell for NDT. Step two: with correspondences
-                    fixed, the best rigid transform has a closed form (2D: centroid alignment plus a single rotation).
-                    The correspondence step is what makes it iterative and what makes the initial guess matter; the
-                    alignment step is why the answer is exact given its input.
+                    ICP alternates two steps until convergence. First, given a pose guess, it pairs each point with its
+                    nearest neighbor. Then, with the pairs fixed, it computes the best rigid transform in closed form (in
+                    2D, a centroid alignment plus one rotation). The alignment is optimal for the given pairs, but the
+                    pairs depend on the current guess, so the process has to be repeated and the initial guess matters.
+                    NDT replaces the pairing with a lookup: each point is scored by the distribution of the cell it falls
+                    in, and the pose is improved with Newton's method. It is iterative too, and it also needs a
+                    reasonable initial guess.
                 </p>}
                 ko={<p>
-                    두 회원 모두 같은 두 단계를 수렴까지 번갈아 돈다. 첫 단계: 자세 추측이 주어지면 대응을 찾는다 —
-                    ICP는 최근접 점, NDT는 점을 담는 셀. 두 번째 단계: 대응을 고정하면 최선의 강체 변환은 닫힌 형태가 있다
-                    (2D에서는 중심점 정렬에 회전 하나). 대응 단계가 이것을 반복적으로 만들고 초기 추측을 중요하게 만든다.
-                    정렬 단계가 입력이 주어졌을 때 답이 정확한 이유이고.
+                    ICP는 두 단계를 수렴할 때까지 번갈아 수행한다. 먼저 현재 자세 추정에서 각 점을 최근접 점과 짝짓는다.
+                    그다음 짝을 고정하고 최적의 강체 변환을 닫힌 해로 구한다(2D에서는 중심 정렬과 회전 하나). 정렬은
+                    주어진 짝에 대해 최적이지만, 짝 자체가 현재 추정에 의존한다. 그래서 반복이 필요하고 초기값이
+                    중요하다. NDT는 짝짓기를 셀 조회로 바꾼다. 각 점에 자기가 떨어진 셀의 분포로 점수를 매기고,
+                    Newton 법으로 자세를 개선한다. NDT 역시 반복법이며 적당한 초기값이 필요하다.
                 </p>}
             />
 
             <h2>{t("From Points to Distributions", "점에서 분포로")}</h2>
             <T
                 en={<ul>
-                    <li><strong>ICP</strong> (Besl &amp; McKay 1992) — point-to-point correspondence, closed-form
-                        rigid solve, iterate. The reference every later registration is measured against.</li>
-                    <li><strong>NDT</strong> (Biber &amp; Strasser 2003) — glue a Gaussian to each cell and score the
-                        scan against the distributions: the objective stops being nearest-neighbor spikes and becomes
-                        smooth in the pose, which is what makes it behave under sparse scans.</li>
+                    <li><strong>ICP</strong> (Besl &amp; McKay 1992) — point-to-point correspondence, a closed-form rigid
+                        solve, and iteration. Later registration methods are usually compared against it.</li>
+                    <li><strong>NDT</strong> (Biber &amp; Strasser 2003) — fits a Gaussian to each cell of the reference
+                        scan and scores the new scan against those distributions. Within a cell the objective is a smooth
+                        function of the pose, so its gradient and Hessian are available in closed form.</li>
                 </ul>}
                 ko={<ul>
-                    <li><strong>ICP</strong>(Besl &amp; McKay 1992) — 점-점 대응, 닫힌 형태의 강체 풀이, 반복. 모든
-                        후속 등록이 이것을 기준으로 측정되는 기준점.</li>
-                    <li><strong>NDT</strong>(Biber &amp; Strasser 2003) — 셀마다 Gaussian을 붙이고 스캔을 분포들에
-                            대해 채점한다: 목적함수가 최근접 점의 가시밭에서 자세에 매끄러운 곡선이 되고, 그래서
-                            드문드문한 스캔에서도 다룬다.</li>
+                    <li><strong>ICP</strong>(Besl &amp; McKay 1992) — 점-점 대응, 강체 변환의 닫힌 해, 반복으로
+                        이루어진다. 이후의 registration 방법은 대개 ICP와 비교해 평가한다.</li>
+                    <li><strong>NDT</strong>(Biber &amp; Strasser 2003) — 기준 스캔의 셀마다 Gaussian을 맞추고 새 스캔을
+                        그 분포들로 채점한다. 셀 안에서 목적함수가 자세에 대해 매끄러우므로 gradient와 Hessian을
+                        해석적으로 구할 수 있다.</li>
                 </ul>}
             />
         </>

@@ -152,7 +152,7 @@ void GridMapping::update(const Step& step, TraceRecorder* recorder) {
     }
     return;
   }
-  if (recorder != nullptr) {  // no scan (impossible on beam scenarios, honest anyway)
+  if (recorder != nullptr) {  // no scan (impossible on beam scenarios, handled anyway)
     recorder->pose_estimated(step.t, pose);
   }
 }

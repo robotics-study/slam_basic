@@ -6,9 +6,10 @@
 #include "slam/core/estimator.hpp"
 #include "slam/core/types.hpp"
 
-// grid_mapping — log-odds occupancy mapping over GIVEN odometry (Thrun, Burgard &
-// Fox 2005 ch. 9; the idea is Moravec 1988 / Elfes 1989 in log-odds form). The
-// C++ mirror of python/slam/filtering/grid_mapping.py, operation for operation.
+// grid_mapping — log-odds occupancy mapping over GIVEN odometry (Thrun, Burgard & Fox
+// 2005 ch. 9; occupancy grids go back to Moravec & Elfes, ICRA 1985, and Elfes, IEEE
+// Computer 1989). The C++ mirror of python/slam/filtering/grid_mapping.py, operation
+// for operation.
 //
 // This is the OTHER half of the filtering branch: the histogram filter put its
 // belief over the ROBOT on a given map; this puts a belief over the MAP on a

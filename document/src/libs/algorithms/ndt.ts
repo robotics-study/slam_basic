@@ -157,8 +157,8 @@ export function ndtStep(source: Point[], target: Point[], cellSize: number,
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 게이지(x0/y0/theta_deg)와 솔버 세 값만
-// 소비한다. t=0은 선언된 게이지 포즈를 그대로 방출하고(절대 좌표는 측정이 아니라 선언),
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 출발 자세(x0/y0/theta_deg)와 솔버 세 값만
+// 소비한다. t=0은 선언된 출발 자세를 그대로 방출하고(절대 좌표는 측정이 아니라 선언),
 // 이후 모든 스텝은 도착 스캔을 직전 스캔의 필드에 점수화해 복원한 twist를 합성한다.
 // odom은 절대 소비되지 않는다 — 그것이 이 갈래다.
 export function runNdt(grid: GridMap, scenario: ScenarioJson,
@@ -189,7 +189,7 @@ export function runNdt(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 게이지 포즈를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             prev = step.scan !== undefined ? step.scan : []
             hasPose = true

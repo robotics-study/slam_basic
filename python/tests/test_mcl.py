@@ -6,7 +6,7 @@ samples ONE AT A TIME — ancestor walk with strict `>` and guard i < n−1, thr
 pose_compose on the OLD pose — until n ≥ n_chi(k) AND n ≥ n_min, or the cap; and the
 readout is the particle_filter page's (weighted mean, circular heading, wrapped spread).
 
-The scenario run pins the branch story end-to-end on corridor03_drift: t = 0 draws the
+The scenario run pins the whole run on corridor03_drift: t = 0 draws the
 FULL prior budget (800 particles, all distinct — no resampling has happened yet; both
 east- and west-facing twins survive); at t = 1 the first KLD step samples from that
 weighted cloud until its bin count k justifies stopping (k = 41 → ceil(n_chi) = 319);
@@ -247,7 +247,7 @@ def test_readout_mean_circular_and_spread() -> None:
 
 
 def test_run_on_scenario_sample_count_is_uncertainty() -> None:
-    """The branch story end-to-end (the demo's exact inputs — the scenario seed and
+    """The whole run (the demo's exact inputs — the scenario seed and
     sensor injected through set(), epsilon/delta at their config defaults): t = 0 draws
     the FULL budget (800 particles, ALL distinct — nothing has resampled yet; both
     twins survive: 427 of them face east) and t = 1 is the first KLD step. From there
@@ -305,7 +305,7 @@ def test_run_on_scenario_sample_count_is_uncertainty() -> None:
         dx, dy = est_pose.x - step.gt.x, est_pose.y - step.gt.y
         total += dx * dx + dy * dy
     ate = math.sqrt(total / len(result.poses))
-    assert 0.01 < ate < 0.1  # measured ≈ 0.0516 — σ/√k honest floor, not a bug
+    assert 0.01 < ate < 0.1  # measured ≈ 0.0516 — the σ/√k floor, not a bug
     final, gt_final = result.poses[-1], episode.steps[-1].gt
     assert abs(final.x - gt_final.x) < 0.06 and abs(final.y - gt_final.y) < 0.06
     d_theta = final.theta - gt_final.theta

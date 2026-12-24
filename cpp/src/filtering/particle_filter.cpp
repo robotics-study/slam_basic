@@ -134,8 +134,8 @@ void ParticleFilter::weight(const std::vector<Point>& scan) {
 }
 
 void ParticleFilter::resample_if_effective() {
-  // Systematic resampling when ESS = 1/Σw² drops below N/2 (Thrun's pseudocode
-  // 2.8): ONE uniform draw scaled into [0, 1/N), then a walk of the cumulative
+  // Systematic resampling when ESS = 1/Σw² drops below N/2 (the low-variance
+  // sampler): ONE uniform draw scaled into [0, 1/N), then a walk of the cumulative
   // weights picking ancestors — strict `>` at every comparison, and the loop keeps
   // its final (unused) u += 1/N so all languages step alike.
   double ess_den = 0.0;

@@ -52,7 +52,7 @@ Mat matmul(const Mat& a, const Mat& b) {
 }
 
 // out[i][j] = Σ_k a[i][k]·h[j][k], k ASCENDING — product with the TRANSPOSED right
-// factor (ΣH in both branches, A Fᵀ in predict, −G B⁻ᵀ at birth).
+// factor (ΣH in both branches, A Fᵀ in predict, −G B⁻ᵀ in augmentation).
 Mat matmul_at_b(const Mat& a, const Mat& h) {
   const size_t n = a.size();
   const size_t m = h.size();
@@ -160,10 +160,10 @@ void EkfSlam::observe(int obs_id, double z_range, double z_bearing) {
 
   const size_t n0 = x_.size();
   if (slot < 0) {
-    // ---- BIRTH. Mean: the observation back-projected through the CURRENT pose —
+    // ---- AUGMENTATION. Mean: the observation back-projected through the CURRENT pose —
     // the exact inverse of the measurement model, so this observation's innovation
-    // is exactly 0 and no mean correction could exist anyway (that is what birth
-    // MEANS: an unknown landmark carries no information about the pose).
+    // is 0 and there is no mean correction (the first observation of an unknown
+    // landmark carries no information about the pose).
     const double zx = z_range * libm_cos(z_bearing);  // same-argument pair — libm
     const double zy = z_range * libm_sin(z_bearing);
     const Point w = slam::core::robot_to_world(Point{zx, zy}, Pose{px, py, th});
@@ -176,7 +176,7 @@ void EkfSlam::observe(int obs_id, double z_range, double z_bearing) {
     const double sb = libm_sin(beta);
     const size_t n = n0;
     // H at the current mean — rows 3.. are ZERO (this landmark is not in the state
-    // yet), which is exactly why birth cannot move the pose.
+    // yet), so augmentation cannot move the pose.
     Mat h(n, std::vector<double>(2, 0.0));
     h[0][0] = -cb;
     h[1][0] = -sb;
@@ -316,8 +316,8 @@ void EkfSlam::observe(int obs_id, double z_range, double z_bearing) {
 
 void EkfSlam::update(const Step& step, TraceRecorder* recorder) {
   if (poses_.empty()) {
-    // t = 0 adopts the declared gauge pose with an EXACTLY zero covariance —
-    // the gauge convention of this whole repo: the start pose IS known.
+    // t = 0 adopts the declared start pose with an EXACTLY zero covariance —
+    // this repo takes the start pose as known.
     x_ = {x0_, y0_, theta_deg_ * (kPi / 180.0)};  // math.radians, bit-identical
     p_ = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
   } else {

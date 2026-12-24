@@ -202,7 +202,7 @@ Ndt::Ndt(slam::core::ParamSet params)
 
 void Ndt::update(const Step& step, TraceRecorder* recorder) {
   if (!has_pose_) {
-    // t = 0 adopts the declared gauge pose. math.radians(theta_deg) is exactly
+    // t = 0 adopts the declared start pose. math.radians(theta_deg) is exactly
     // x * (pi / 180) — the same expression CPython evaluates, bit-for-bit.
     pose_ = Pose{x0_, y0_, theta_deg_ * (kPi / 180.0)};
     prev_ = step.has_scan ? step.scan : std::vector<Point>{};  // empty = documented case
