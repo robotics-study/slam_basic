@@ -1,20 +1,20 @@
 # slam_basic
 
-SLAM 알고리즘 구현체 + demo 모음 — 계보의 다섯 갈래(추정 기초, 스캔 매칭, 특징 추출, 필터 기반 SLAM, 그래프 기반 SLAM)를 C++ / Python 독립 이중 구현으로.
+SLAM 알고리즘 구현체와 demo 모음. 다섯 갈래(추정 기초, 스캔 매칭, 특징 추출, 필터 기반 SLAM, 그래프 기반 SLAM)를 C++과 Python으로 각각 구현한다.
 
 ## 프로젝트 개요
 
-**단일 로봇 SLAM/국소화** 알고리즘만 다룬다. 계획(planning)은 이 저장소의 범위가 아니다 — 단일 로봇 내비게이션 계획은 자매 저장소 [navigation_basic](https://github.com/robotics-study/navigation_basic), 다중 로봇 조율(MAPF)은 [mrmp_introduction](https://github.com/robotics-study/mrmp_introduction) 에서 다룬다. 여기서는 **상태 추정**만 다룬다: 센서 측정과 오도메트리 스트림을 받아 자세를 추정하고(국소화), 지도를 만들고(SLAM), 그 두 문제를 푸는 논문들의 계보를 따라간다.
+**단일 로봇 SLAM/국소화** 알고리즘만 다룬다. 계획(planning)은 이 저장소의 범위가 아니다. 단일 로봇 내비게이션 계획은 자매 저장소 [navigation_basic](https://github.com/robotics-study/navigation_basic), 다중 로봇 조율(MAPF)은 [mrmp_introduction](https://github.com/robotics-study/mrmp_introduction) 에서 다룬다. 여기서는 센서 측정과 오도메트리를 받아 자세를 추정하는 국소화와, 지도까지 함께 추정하는 SLAM을 원 논문의 계보 순서로 다룬다.
 
-네 갈래의 계보:
+다섯 갈래의 계보:
 
 | 섹션 (= 코드 디렉토리) | 알고리즘 (⏳ = planned) | 무엇을 가르치는 갈래 |
 |---|---|---|
-| `filtering` | histogram_filter ⏳, grid_mapping ⏳, particle_filter ⏳, mcl ⏳ | SLAM 의 두 절반을 분리해서 가르친다. 재귀 베이지 필터의 기초 — 이산 상태 histogram filter(Thrun et al. 2005 ch.4)와 셀별 독립 베이지 = log-odds occupancy grid mapping(Moravec/Elfes, log-odds 형식은 Thrun et al.), 그리고 연속 상태로 올라간 bootstrap 입자 필터(Gordon, Salmond & Smith 1993)를 로봇 자세에 적용한 Monte Carlo Localization(Fox et al. 1999; 적응 표본 수 KLD-sampling은 Pfaff et al. 2003) |
-| `registration` | icp ⏳, ndt ⏳ | 오도메트리 없이 측정만으로 자세를 구하는 등록(登錄) — 바퀴 없는 오도메트리. 점-점 ICP(Besl & McKay TPAMI 1992: 대응 + 강체 변환 폐형해)에서 정규 분포 변환 NDT(Biber & Strasser IROS 2003) |
-| `features` | dbscan ⏳ | 랜드마크는 어디서 오는가 — 날 스캔 점을 밀도 클러스터링으로 안정적인 랜드마크 후보로 깎는 단계(Ester et al. KDD 1996; 해설 논문 Kriegel, Schubert & Zimek WIREs DMKD 2017). 결정성 계약: 점 인덱스 순서로 확장 |
-| `filter_based` | ekf_slam ⏳, fastslam_1 ⏳, fastslam_2 ⏳, gmapping ⏳, fast_lio ⏳, fast_lio2 ⏳ | 추정기 안에 지도를 넣는다. 확장 상태 EKF-SLAM(Smith & Cheeseman 1986: 랜드마크를 상태에 증분) → Rao-Blackwell화: 궤적은 입자로 랜드마크 KF는 정확히 푸는 FastSLAM(Montemerlo et al. AAAI 2002)과 개선 제안(JAIR 2003) → 적응 리샘플링 + 입자별 격자 지도(finding 갈래의 log-odds)+ 증분 스무딩으로 완성된 GMapping(Grisetti, Stachniss & Burgard T-RO 2007). 라이다-관성 긴밀 결합(2D 교육화): 바퀴 오도메트리 없이 점 관측을 직접 반복 칼만 필터로 갱신하는 FAST-LIO(Xu et al. T-RO 2021: 키프레임 + iSAM2)와, 키프레임까지 지우고 증분 k-d 트리에 점을 직접 갱신하는 FAST-LIO2(RA-L 2022) |
-| `graph_based` | spa ⏳, graphslam ⏳, cartographer ⏳ | 계획을 밀어 넣는 게 아니라 측정을 제약으로 모은다. 같은 랜드마크 공가시 관측을 — 자세만 변수로 남기고 랜드마크를 소거한 희소 자세 조정 SPA(Konolige IROS 2001)와, 랜드마크까지 정보 형식의 변수로 묶는 완전 그래프 SLAM(Grisetti, Kümmerle, Stachniss & Burgard의 tutorial 계보). Cartographer(Hess et al. ICRA 2016): 서브맵 축적 + branch-and-bound 상관 루프 폐쇄 + 희소 자세 그래프 — gmapping 의 격자와 spa 의 그래프를 하나로 |
+| `filtering` | histogram_filter, grid_mapping, particle_filter, mcl | SLAM의 두 절반인 국소화와 지도 작성을 따로 다룬다. 이산 상태의 histogram filter(Thrun et al. 2005), 셀마다 독립으로 베이즈 갱신을 하는 log-odds occupancy grid mapping(Moravec & Elfes 1985, Elfes 1989), 연속 상태의 bootstrap 입자 필터(Gordon, Salmond & Smith 1993), 이를 로봇 자세에 적용한 Monte Carlo Localization(Fox et al. 1999, 표본 수를 조절하는 KLD-sampling은 Fox 2003) |
+| `registration` | icp, ndt | 연속한 두 스캔을 정합해 상대 자세를 구한다. 점-점 ICP(Besl & McKay, TPAMI 1992: 대응 찾기 + 강체 변환의 폐형해)와 정규 분포로 스캔을 표현하는 NDT(Biber & Straßer, IROS 2003) |
+| `features` | dbscan | 스캔 점을 밀도 기반으로 군집화해 랜드마크 후보를 뽑는다(Ester et al. KDD 1996, 해설 논문 Kriegel, Kröger, Sander & Zimek, WIREs DMKD 2011). 결정성을 위해 점 인덱스 순서로 확장한다 |
+| `filter_based` | ekf_slam, fastslam_1 ⏳, fastslam_2 ⏳, gmapping ⏳, fast_lio ⏳, fast_lio2 ⏳ | 지도를 필터의 상태에 넣는다. 랜드마크로 상태를 증강하는 EKF-SLAM(Smith, Self & Cheeseman 1987), 궤적은 입자로 랜드마크는 입자별 EKF로 추정하는 Rao-Blackwellized 필터 FastSLAM(Montemerlo et al. AAAI 2002)과 제안 분포를 개선한 FastSLAM 2.0(IJCAI 2003), 입자마다 격자 지도를 두고 적응 리샘플링을 하는 GMapping(Grisetti, Stachniss & Burgard, T-RO 2007). 라이다-관성 긴밀 결합은 2D로 단순화해 다룬다. 반복 칼만 필터를 쓰는 FAST-LIO(Xu & Zhang, RA-L 2021)와, 특징 추출 없이 원시 점을 증분 k-d 트리 지도에 정합하는 FAST-LIO2(Xu et al. T-RO 2022) |
+| `graph_based` | spa ⏳, graphslam ⏳, cartographer ⏳ | 측정을 제약으로 모아 한꺼번에 최적화한다. 자세만 변수로 두는 희소 자세 조정 SPA(Konolige et al. IROS 2010), 랜드마크까지 정보 형식으로 다루는 GraphSLAM(Thrun & Montemerlo, IJRR 2006), 서브맵과 branch-and-bound 루프 폐쇄에 희소 자세 조정을 결합한 Cartographer(Hess et al. ICRA 2016) |
 
 모든 알고리즘은 추상 클래스 기반으로 다음 세 가지가 자동으로 성립해야 한다:
 1. **Performance estimate** — 공통 metric(ATE RMSE, 매핑 계열은 map IoU와 landmark 오차)을 benchmark runner가 수집.

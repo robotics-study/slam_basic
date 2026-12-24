@@ -66,77 +66,81 @@ const GraphBased = () => {
         <>
             <T
                 en={<p>
-                    A filter commits: it folds each measurement into the state once and forgets the measurement.
-                    The graph branch refuses to forget — every pose visited stays a variable, every measurement
-                    becomes an edge, and at the end everything is solved together. This is smoothing where filtering
-                    was, and it changes what a loop closure <em>is</em>: not a lucky correction, an ordinary edge
-                    between two old variables.
+                    A filter folds each measurement into the current state and then discards it. Graph-based SLAM keeps
+                    the past. Every pose stays a variable, every measurement becomes an edge, and all of them are
+                    optimized together. This is smoothing rather than filtering. A loop closure is then handled like
+                    any other measurement: it is an edge between two poses that are far apart in time.
                 </p>}
                 ko={<p>
-                    필터는 약속한다: 관측을 상태에 한 번 접어 넣고 관측 자체는 잊는다. 그래프 갈래는 잊기를 거부한다 —
-                    지나간 모든 자세가 변수로 남고, 모든 관측이 간선이 되고, 마지막에 전부 함께 풀린다. 필터가 있던
-                    자리의 smoothing이고, 그래서 루프 클로저가 <em>무엇</em>인지도 바뀐다: 운 좋은 정정이 아니라, 오래된
-                    변수 둘 사이의 평범한 간선이다.
+                    필터는 관측을 현재 상태에 반영한 뒤 버린다. 그래프 기반 SLAM은 과거를 남겨 둔다. 지나온 자세가
+                    모두 변수로 남고, 관측은 간선이 되며, 전체를 함께 최적화한다. filtering 대신 smoothing을 하는
+                    것이다. 루프 클로저도 다른 관측과 똑같이 다룬다. 시간상 멀리 떨어진 두 자세를 잇는 간선일 뿐이다.
                 </p>}
             />
 
             <h2>{t("The Problem", "문제 정의")}</h2>
             <T
                 en={<p>
-                    Given odometry edges and re-observation constraints, find the trajectory that best satisfies all
-                    of them at once — a least-squares problem in information form:
+                    Given odometry edges and re-observation constraints, find the trajectory that best satisfies all of
+                    them at once. This is a nonlinear least-squares problem weighted by information matrices:
                 </p>}
                 ko={<p>
-                    odometry 간선과 재관측 제약이 주어지면, 그 전부를 동시에 가장 잘 만족하는 궤적을 찾는다 — 정보
-                    형식의 최소제곱 문제다:
+                    오도메트리 간선과 재관측 제약이 주어졌을 때, 이들을 동시에 가장 잘 만족하는 궤적을 찾는다. 정보
+                    행렬로 가중한 비선형 최소제곱 문제다.
                 </p>}
             />
             <BlockMath math="x^{*}=\arg\min_x \sum_{(i,j)\in E}\bigl\|z_{ij}-h(x_i,x_j)\bigr\|_{{\Omega}_{ij}}^{2}"/>
             <Terms items={[
-                ["x_i, x_j", "노드 — 각 스텝의 자세 변수."],
-                ["z_{ij}", "간선의 관측: 노드 i 프레임에서 재고정된 상대 자세."],
-                ["\\Omega_{ij}", "그 제약의 정보 행렬 — 신뢰가 강할수록 간선이 단단하다."],
+                ["x_i, x_j", t("nodes: the pose variables.", "노드. 각 시점의 자세 변수다.")],
+                ["z_{ij}", t("the measurement on an edge: the pose of node j measured in the frame of node i.",
+                    "간선의 관측값. 노드 i의 프레임에서 잰 노드 j의 상대 자세다.")],
+                ["\\Omega_{ij}", t("the information matrix of the constraint. The larger it is, the more the constraint is trusted.",
+                    "제약의 정보 행렬. 클수록 그 제약을 더 신뢰한다.")],
             ]}/>
 
-            <CanvasFigure label={"The graph: nodes are poses, edges are constraints"} tight>
+            <CanvasFigure label={t("The graph: nodes are poses, edges are constraints", "그래프: 노드는 자세, 간선은 제약")} tight>
                 <GraphFigure/>
             </CanvasFigure>
 
             <h2>{t("From Filter to Graph", "필터에서 그래프로")}</h2>
             <T
                 en={<p>
-                    An EKF-SLAM update is already a graph operation in disguise — the Kalman gain is one block-row of
-                    an information solve that keeps every past pose. The graph branch simply stops hiding it: keep all
-                    the pose variables, and either marginalize landmarks out into pose-pose constraints (Sparse Pose
-                    Adjustment — the landmark lives on only as a measurement subspace) or keep them as variables too
-                    (full graph SLAM). Sparsity is the payoff: each constraint touches two nodes, so the information
-                    matrix stays sparse and Cholesky does what the filter could not.
+                    EKF-SLAM marginalizes out the previous pose at every step. That correlates all the landmarks and
+                    makes the covariance dense. If the past poses are kept as variables instead, each constraint touches
+                    only two nodes, the information matrix stays sparse, and sparse Cholesky factorization solves the
+                    problem efficiently. There are two common forms. A pose graph contains only poses, linked by
+                    relative-pose constraints from odometry and scan matching; Sparse Pose Adjustment (Konolige et al.,
+                    2010) is an efficient solver for it. Full GraphSLAM (Thrun &amp; Montemerlo, 2006) also includes the
+                    landmarks. It eliminates them to solve for the trajectory and then recovers the map.
                 </p>}
                 ko={<p>
-                    EKF-SLAM의 갱신은 이미 변장한 그래프 연산이다 — Kalman gain은 과거 자세를 전부 보존하는 정보
-                    풀이의 행 하나일 뿐. 그래프 갈래는 그것을 그냥 숨기지 않는다: 모든 자세 변수를 그대로 두고,
-                    랜드마크를 pose-pose 제약으로 주변화하든(Sparse Pose Adjustment — 랜드마크는 측정 부분공간으로만
-                    남는다) 역시 변수로 둔다(완전 그래프 SLAM). 대가는 희소성이다: 각 제약이 노드 둘만 건드리니 정보
-                    행렬은 희소하고, 필터가 못 하던 것을 Cholesky가 해 낸다.
+                    EKF-SLAM은 스텝마다 직전 자세를 주변화한다. 그 결과 모든 랜드마크가 서로 상관되고 공분산이
+                    조밀해진다. 과거 자세를 변수로 남겨 두면 각 제약이 노드 두 개에만 걸리므로 정보 행렬이 희소하게
+                    유지되고, sparse Cholesky 분해로 효율적으로 풀 수 있다. 흔히 쓰는 형태는 둘이다. pose graph는
+                    자세만 변수로 두고 오도메트리와 스캔 매칭에서 얻은 상대 자세 제약으로 잇는다. Sparse Pose
+                    Adjustment(Konolige et al., 2010)는 이 문제를 빠르게 푸는 방법이다. full GraphSLAM(Thrun &amp;
+                    Montemerlo, 2006)은 랜드마크도 변수에 넣는다. 랜드마크를 소거해 궤적을 먼저 구한 다음 지도를
+                    복원한다.
                 </p>}
             />
 
-            <h2>{t("Loop Closure in Practice", "실제의 루프 클로저")}</h2>
+            <h2>{t("Loop Closure in Practice", "실제 시스템의 루프 클로저")}</h2>
             <T
                 en={<p>
-                    A graph is only as honest as its edges, and the edge that saves a trajectory from drift is the
-                    one that says "you are here again". Cartographer (Hess et al. 2016) is this branch assembled into
-                    a running system: scans accumulate into submaps, loop closure becomes branch-and-bound search over
-                    past submap poses — an exhaustive correlation with pruning — and every accepted match enters as
-                    exactly the constraint above. The registration branch's scan matching is the leaf of that tree;
-                    this page's machinery is the trunk.
+                    The result is only as good as the edges, and drift is corrected mainly by the edges that recognize a
+                    previously visited place. Cartographer (Hess et al., 2016) shows how a complete system produces
+                    them. Consecutive scans are accumulated into submaps. To find loop closures, it matches scans
+                    against past submaps, using branch-and-bound to search a window of poses without evaluating every
+                    candidate. Each accepted match becomes a constraint of the form above. The scan matching of the
+                    registration branch supplies the edges, and the optimization on this page solves for the poses.
                 </p>}
                 ko={<p>
-                    그래프는 간선만큼만 정직하고, 궤적을 드리프트에서 구하는 간선은 "너 여기 다시 왔어"라고 말하는
-                    간선이다. Cartographer(Hess et al. 2016)는 이 갈래가 실행 시스템으로 조립된 것이다: 스캔이 submap에
-                    쌓이고, 루프 클로저는 과거 submap 자세들에 대한 branch-and-bound 탐색 — 가지치기 있는 완전 상관 — 이
-                    되며, 승인된 일치마다 위와 똑같은 제약으로 들어간다. registration 갈래의 스캔 매칭이 그 트리의 잎이고,
-                    이 페이지의 기계가 줄기다.
+                    결과의 품질은 간선의 품질에 달려 있다. 드리프트는 주로 전에 지나간 장소를 알아본 간선이 바로잡는다.
+                    Cartographer(Hess et al., 2016)는 실제 시스템에서 이런 간선을 만드는 방법을 보여 준다. 연속된
+                    스캔을 submap에 쌓고, 루프 클로저를 찾을 때는 스캔을 과거 submap과 맞춰 본다. 이때
+                    branch-and-bound를 써서 모든 후보를 평가하지 않고도 탐색 창 안의 자세를 전부 검토한 것과 같은
+                    결과를 얻는다. 받아들인 매칭은 위와 같은 형태의 제약으로 그래프에 추가된다. registration 갈래의
+                    스캔 매칭이 간선을 만들고, 이 페이지의 최적화가 자세를 푼다.
                 </p>}
             />
         </>

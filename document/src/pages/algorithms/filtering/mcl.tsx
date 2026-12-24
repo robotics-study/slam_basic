@@ -26,241 +26,223 @@ const MclPage = () => {
         <>
             <T
                 en={<p>
-                    This is the filtering branch's fourth step, and it answers the question the previous page ended
-                    on. A fixed particle budget is a lottery: too few samples and the true mode dies before it is
-                    ever sampled; too many and every raycast of every step is wasted on a belief that collapsed to
-                    one ancestor three steps ago. The previous demo showed both failure faces — at{" "}
-                    <InlineMath math="t=0"/> the cloud straddles two headings, and once the first eastward move kills
-                    the west blob, hundreds of samples keep guarding a hypothesis nobody believes anymore.{" "}
-                    <strong>Monte Carlo Localization with KLD-sampling</strong> keeps the same filter — local prior
-                    over the declared cell × full heading, bootstrap motion model, beam-likelihood weighting,
-                    weighted-mean readout — and adds exactly one mechanism: at every resample-move step the sample
-                    count is not fixed. Samples are drawn <em>one at a time</em>, and each new sample's bin either
-                    widens the covered support (raising the required count) or doesn't; when the coverage{" "}
-                    <em>statistically certifies</em> that the cloud is dense enough, the step stops drawing. What
-                    adapts is the count, not the prior — this is still local localization.
+                    The previous page used a fixed number of particles. With too few, no sample may land near the true pose.
+                    With too many, raycasts are wasted once the belief has narrowed. The previous demo showed the second case:
+                    at <InlineMath math="t=0"/> the cloud covers two headings, but after the first eastward move hundreds of
+                    samples describe a single narrow cluster. <strong>Monte Carlo Localization with KLD-sampling</strong>{" "}
+                    keeps the same filter (uniform prior over the declared cell × full heading, bootstrap motion model, beam
+                    likelihood, weighted-mean readout) and changes one thing: the number of samples is decided at every step.
+                    Samples are drawn <em>one at a time</em>. When a sample falls in a bin that was empty, the required number
+                    goes up. Drawing stops once enough samples have been drawn to bound the approximation error{" "}
+                    <em>statistically</em>. Only the sample count adapts. The prior is the same as before, so this is still
+                    local localization.
                 </p>}
                 ko={<p>
-                    이것은 필터링 갈래의 네 번째 단계이고, 이전 페이지가 질문으로 끝낸 것에 답한다. 고정 입자 예산은
-                    경품 추첨이다: 표본이 너무 적으면 참된 모드가 그려지기도 전에 죽고, 너무 많으면 세 스텝 전 이미
-                    조상 하나로 붕괴한 믿음을 더 이상 아무도 믿지 않는 가설에 매 스텝 모든 레이캐스트를 낭비한다. 이전
-                    데모는 실패의 두 얼굴을 모두 보여줬다 — <InlineMath math="t=0"/>에 구름은 두 heading에 걸쳐 있고,
-                    첫 동쪽 이동이 서쪽 덩어리를 죽인 뒤에도 수백 표본은 아무도 믿지 않는 가설을 계속 지킨다.{" "}
-                    <strong>KLD-sampling MCL</strong>은 같은 필터를 유지한다 — 선언된 셀 × heading 전체의 지역 사전분포,
-                    부트스트랩 운동 모델, 빔 우도 가중, 가중 평균 판독 — 그리고 정확히 하나의 메커니즘을 더한다: 매
-                    resample-move 스텝에서 표본 수는 고정되지 않는다. 표본은 <em>하나씩</em> 그려지고, 새 표본의 빈이
-                    커버된 지지를 넓히면(필요 수를 올리고) 그렇지 않으면 그대로; 커버가 구름이 충분히 빽빹하다는 것을{" "}
-                    <em>통계적으로 보증</em>하면 그 스텝은 그리기를 멈춘다. 적응하는 것은 수가 아니라 — 여전히 지역
-                    국소화다.
+                    앞 페이지에서는 입자 수를 고정했다. 너무 적으면 참 자세 근처에 표본이 하나도 없을 수 있고, 너무 많으면
+                    belief가 좁아진 뒤에도 raycast를 낭비한다. 앞의 demo가 두 번째 경우였다. <InlineMath math="t=0"/>에는
+                    입자들이 두 heading에 걸쳐 있지만, 첫 동쪽 이동 뒤에는 수백 개의 표본이 좁은 무리 하나를 나타낼 뿐이다.{" "}
+                    <strong>KLD-sampling을 쓰는 Monte Carlo Localization</strong>은 같은 필터(선언된 셀 × 전체 heading의 균일
+                    사전분포, bootstrap 운동 모델, 빔 우도, 가중 평균)를 그대로 쓰고 한 가지만 바꾼다. 표본 수를 스텝마다
+                    정하는 것이다. 표본은 <em>하나씩</em> 뽑는다. 비어 있던 빈에 표본이 떨어지면 필요한 표본 수가 늘어난다.
+                    근사 오차를 <em>통계적으로</em> 보장할 만큼 표본이 모이면 멈춘다. 달라지는 것은 표본 수뿐이고 사전분포는
+                    앞과 같으므로, 여전히 local localization이다.
                 </p>}
             />
 
-            <h2>{t("How Many Samples Are Enough?", "표본은 얼마나 충분한가")}</h2>
+            <h2>{t("How Many Samples Are Enough?", "표본은 몇 개면 충분한가")}</h2>
             <T
                 en={<>
                     <p>
-                        A fixed <InlineMath math="N"/> forces you to guess the worst case at design time. But the
-                        belief's <em>complexity</em> changes every step: after the scan resolves the heading ambiguity
-                        it lives in a corner of the map, and 33 samples describe it as well as 800 would — the extra
-                        767 raycasts buy nothing. The trick is to turn "dense enough" into a statistic. Discretize
-                        pose space into boxes — here{" "}
-                        <InlineMath math="\text{bin}_{xy} \times \text{bin}_{xy} \times \text{bin}_\theta"/> cells of
-                        the world grid (0.5 m × 0.5 m × 10° in this repo's config, exactly the paper's experiment
-                        discretization) — and let <InlineMath math="p"/> be the true belief discretized over them. If{" "}
-                        <InlineMath math="n"/> samples are drawn i.i.d. from <InlineMath math="p"/>, they land in bins
-                        multinomially, and the empirical distribution{" "}
-                        <InlineMath math="\hat p"/> built from the counts is a consistent estimator of{" "}
-                        <InlineMath math="p"/>. The question becomes: how large must <InlineMath math="n"/> be so that{" "}
+                        A fixed <InlineMath math="N"/> has to be chosen for the worst case. The <em>complexity</em> of the
+                        belief, however, changes from step to step. Once the heading ambiguity is resolved, the belief occupies
+                        a small region that a few dozen samples describe well enough. To decide what "enough" means, discretize
+                        pose space into boxes of size{" "}
+                        <InlineMath math="\text{bin}_{xy} \times \text{bin}_{xy} \times \text{bin}_\theta"/> (0.5 m × 0.5 m ×
+                        10° here, the size used in Fox's experiments). Let <InlineMath math="p"/> be the true belief discretized
+                        over these bins. If <InlineMath math="n"/> samples are drawn i.i.d. from <InlineMath math="p"/>, the bin
+                        counts follow a multinomial distribution, and the empirical distribution{" "}
+                        <InlineMath math="\hat p"/> is a consistent estimator of <InlineMath math="p"/>. The question becomes:
+                        how large must <InlineMath math="n"/> be so that{" "}
                         <InlineMath math="\mathrm{KL}(\hat p \,\|\, p) \le \varepsilon"/> with probability{" "}
                         <InlineMath math="1 - \delta"/>?
                     </p>
                     <p>
-                        That question has a classical answer (next section). Its shape is worth seeing before the
-                        algebra: the required count grows like{" "}
-                        <InlineMath math="\propto 1/(2\varepsilon)"/> and with the number of occupied bins{" "}
-                        <InlineMath math="k"/> — so a belief concentrated in two bins needs tens of samples, a belief
-                        smeared over forty needs hundreds. The filter simply counts its own occupied bins and stops
-                        drawing when the bound is satisfied:
+                        The next section derives the answer. The required number is{" "}
+                        <InlineMath math="\propto 1/(2\varepsilon)"/> and grows with the number of occupied bins{" "}
+                        <InlineMath math="k"/>. A belief concentrated in two bins needs tens of samples, and one spread over
+                        forty needs hundreds. The filter counts the bins its samples occupy and stops drawing as follows:
                     </p>
                     <BlockMath math="\text{stop when } n \ge n_\chi(k) \;\text{and}\; n \ge n_{\min},\quad\text{or at the hard cap } N_{\max}"/>
                     <p>
-                        Two honest caveats, both from the paper itself. The filter never knows{" "}
-                        <InlineMath math="p"/> — it treats the bins its <em>own samples</em> occupy as the support,{" "}
-                        <InlineMath math="k"/> being the count of those; when the predictive belief stands in for an
-                        unknown posterior, a too-loose bound can certify coverage of the wrong support. And the bins
-                        are a world-coordinate grid: a cluster crossing the{" "}
-                        <InlineMath math="\pm\pi"/> heading seam splits into two bins and the count spikes — an
-                        artifact of the discretization, not of the theory. The demo below shows both honestly.
+                        Two limitations follow. First, the filter does not know <InlineMath math="p"/> or its support. It uses
+                        the number of bins its <em>own samples</em> occupy as <InlineMath math="k"/>, and those samples come
+                        from the predictive belief, not from the posterior. If the bound is loose, drawing can stop before all
+                        relevant bins have been found. Second, the bins are fixed in world coordinates. A cluster that crosses a
+                        bin boundary, or the <InlineMath math="\pm\pi"/> heading boundary, occupies more bins and the sample
+                        count rises even though the uncertainty did not. The demo shows the second effect.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                    고정 <InlineMath math="N"/>은 설계 시점에 최악의 경우를 추측하게 강요한다. 그런데 belief의{" "}
-                    <em>복잡도</em>는 스텝마다 바뀐다: 스캔이 heading 모호성을 풀면 믿음은 지도 구석에 살고, 33표본이
-                    800개와 똑같이 잘 묘사한다 — 나머지 767 레이캐스트는 아무것도 사지 못한다. 재주는 "충분히 빽빹"을
-                    통계량으로 바꾸는 것: 자세 공간을 박스로 이산화한다 — 여기선 세계 격자의{" "}
-                    <InlineMath math="\text{bin}_{xy} \times \text{bin}_{xy} \times \text{bin}_\theta"/> 셀(이 저장소
-                    설정에서 0.5 m × 0.5 m × 10°, 논문 실험의 이산화와 정확히 같음) — 그리고{" "}
-                    <InlineMath math="p"/>를 그 위에 이산화된 참된 belief라 하자. <InlineMath math="n"/>개 표본이{" "}
-                    <InlineMath math="p"/>에서 i.i.d.로 그려지면 빈에 다항분포로 착지하고, 세기로 만든 경험 분포{" "}
-                    <InlineMath math="\hat p"/>는 <InlineMath math="p"/>의 일관 추정량이 된다. 질문은 이렇다:{" "}
-                    <InlineMath math="\mathrm{KL}(\hat p \,\|\, p) \le \varepsilon"/>가 확률 <InlineMath math="1 - \delta"/>로
-                    성립하려면 <InlineMath math="n"/>은 얼마나 커야 하는가?
+                        <InlineMath math="N"/>을 고정하려면 최악의 경우에 맞춰야 한다. 그런데 belief의 <em>복잡도</em>는
+                        스텝마다 달라진다. heading의 모호성이 풀리면 belief는 좁은 영역에 모이고, 표본 수십 개로도 충분히 나타낼
+                        수 있다. "충분하다"의 기준을 정하기 위해 자세 공간을{" "}
+                        <InlineMath math="\text{bin}_{xy} \times \text{bin}_{xy} \times \text{bin}_\theta"/> 크기의 빈으로
+                        나눈다. 여기서는 0.5 m × 0.5 m × 10°이며 Fox의 실험에서 쓴 크기와 같다. 참 belief를 이 빈 위에서 이산화한
+                        분포를 <InlineMath math="p"/>라고 하자. <InlineMath math="p"/>에서 표본 <InlineMath math="n"/>개를
+                        i.i.d.로 뽑으면 빈별 개수는 다항분포를 따르고, 그 비율로 만든 경험 분포 <InlineMath math="\hat p"/>는{" "}
+                        <InlineMath math="p"/>의 일치 추정량이다. 이제 질문은 다음과 같다.{" "}
+                        <InlineMath math="\mathrm{KL}(\hat p \,\|\, p) \le \varepsilon"/>이 확률{" "}
+                        <InlineMath math="1 - \delta"/>로 성립하려면 <InlineMath math="n"/>이 얼마나 커야 하는가?
                     </p>
                     <p>
-                        이 질문은 고전적 답이 있다(다음 절). 대수 전에 모양을 보면 값지다: 필요 수는{" "}
-                        <InlineMath math="\propto 1/(2\varepsilon)"/>와 점유 빈 수 <InlineMath math="k"/>에 비례해
-                        커진다 — 두 빈에 집중된 믿음은 수십 표본, 사십 개 빈에 퍼진 믿음은 수백 표본이 필요하다. 필터는
-                        자기가 점유한 빈을 그냥 세고, 상한이 충족되면 그리기를 멈춘다:
+                        답은 다음 절에서 유도한다. 필요한 표본 수는 <InlineMath math="\propto 1/(2\varepsilon)"/>이고 점유된 빈의
+                        수 <InlineMath math="k"/>가 많을수록 커진다. belief가 빈 두 개에 모여 있으면 수십 개, 마흔 개에 퍼져 있으면
+                        수백 개가 필요하다. 필터는 표본이 점유한 빈을 세면서 다음 조건에서 멈춘다.
                     </p>
                     <BlockMath math="\text{stop when } n \ge n_\chi(k) \;\text{and}\; n \ge n_{\min},\quad\text{or at the hard cap } N_{\max}"/>
                     <p>
-                        정직한 주의 둘, 모두 논문 자신의 것. 필터는 <InlineMath math="p"/>를 결코 모른다 — 자기가{" "}
-                        <em>점유한</em> 빈들을 지지로 취급하고, <InlineMath math="k"/>는 그 개수다; 예측 belief가 알려지지
-                        않은 사후를 대신할 때 너무 느슨한 상한은 잘못된 지지의 커버를 보증할 수 있다. 그리고 빈은
-                        세계좌표 격자다: 클러스터가 <InlineMath math="\pm\pi"/> seam을 넘으면 두 빈으로 갈라지고 수가
-                        솟구친다 — 이론이 아니라 이산화의 아티팩트다. 아래 데모는 둘 다 정직하게 보여준다.
+                        이 방법에는 한계가 두 가지 있다. 첫째, 필터는 <InlineMath math="p"/>도, <InlineMath math="p"/>가 어느
+                        빈에 걸쳐 있는지도 모른다. 그래서 <em>자기 표본</em>이 점유한 빈의 수를 <InlineMath math="k"/>로 쓴다.
+                        그 표본도 사후분포가 아니라 예측 belief에서 나온 것이다. 기준이 느슨하면 필요한 빈을 다 찾기 전에 멈출 수
+                        있다. 둘째, 빈은 world 좌표에 고정되어 있다. 입자 무리가 빈 경계나 heading의{" "}
+                        <InlineMath math="\pm\pi"/> 경계에 걸치면, 불확실성이 그대로여도 점유 빈이 늘어 표본 수가 올라간다. 두 번째
+                        현상은 demo에서 볼 수 있다.
                     </p>
                 </>}
             />
 
-            <h2>{t("From Coverage to a Bound", "커버에서 상한으로")}</h2>
+            <h2>{t("From Coverage to a Bound", "표본 수의 하한 유도")}</h2>
             <T
                 en={<>
                     <p>
-                        Here is the whole statistical argument, which is a likelihood-ratio test in disguise. With{" "}
-                        <InlineMath math="k"/> occupied bins, counts <InlineMath math="x_1, \dots, x_k"/> and true
-                        discretized belief <InlineMath math="p = (p_1, \dots, p_k)"/>, the likelihood of observing
-                        those counts under <InlineMath math="p"/> is multinomial. The MLE over all distributions{" "}
-                        <InlineMath math="q"/> on these bins is the empirical one,{" "}
-                        <InlineMath math="\hat p_i = x_i/n"/>, so the generalized likelihood ratio is:
+                        The argument is a likelihood-ratio test. Take <InlineMath math="k"/> occupied bins, counts{" "}
+                        <InlineMath math="x_1, \dots, x_k"/> and the true discretized belief{" "}
+                        <InlineMath math="p = (p_1, \dots, p_k)"/>. The likelihood of the counts under{" "}
+                        <InlineMath math="p"/> is multinomial. Among all distributions <InlineMath math="q"/> on these bins,
+                        the maximum-likelihood estimate is the empirical one, <InlineMath math="\hat p_i = x_i/n"/>. The
+                        generalized likelihood ratio is therefore:
                     </p>
                     <BlockMath math="\lambda_n = \prod_{i=1}^{k} \left(\frac{\hat p_i}{p_i}\right)^{x_i}
                         \qquad\Longrightarrow\qquad
                         \log \lambda_n = \sum_i x_i \log \frac{\hat p_i}{p_i} = n\,\mathrm{KL}(\hat p \,\|\, p)"/>
                     <p>
-                        The last step is the definition of KL read backwards:{" "}
-                        <InlineMath math="\sum_i x_i \log(\hat p_i / p_i) = n \sum_i \hat p_i \log(\hat p_i / p_i)"/>.
-                        So "the samples came from <InlineMath math="p"/>" versus "they came from their own empirical
-                        distribution" is a test of{" "}
-                        <InlineMath math="\mathrm{KL}(\hat p \,\|\, p) = 0"/> — and Wilks' theorem says the log-likelihood-ratio
-                        statistic converges in distribution to chi-square on the model's free parameters. The simplex on{" "}
-                        <InlineMath math="k"/> bins has <InlineMath math="k - 1"/> of them:
+                        The last step uses <InlineMath math="x_i = n \hat p_i"/> and the definition of KL:{" "}
+                        <InlineMath math="\sum_i x_i \log(\hat p_i / p_i) = n \sum_i \hat p_i \log(\hat p_i / p_i)"/>. When
+                        the samples really come from <InlineMath math="p"/>, Wilks' theorem says that twice the log-likelihood
+                        ratio converges in distribution to a chi-square whose degrees of freedom equal the number of free
+                        parameters. A distribution over <InlineMath math="k"/> bins has <InlineMath math="k - 1"/> of them:
                     </p>
                     <BlockMath math="2 \log \lambda_n = 2 n\,\mathrm{KL}(\hat p \,\|\, p) \;\xrightarrow{\;d\;}\; \chi^2_{k-1}"/>
                     <p>
-                        Read the quantile backwards: if{" "}
-                        <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/> then{" "}
-                        <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>. That is
-                        the guarantee the filter enforces at every step — with{" "}
-                        <InlineMath math="\varepsilon = 0.1"/> and{" "}
-                        <InlineMath math="1 - \delta = 0.99"/> (the paper's own experiment settings), a belief spread
-                        over two bins needs about 33 samples, and the same belief smeared over forty bins needs about
-                        319. Sample count literally <em>is</em> uncertainty.
+                        Solving for <InlineMath math="n"/>: if{" "}
+                        <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/>, then approximately{" "}
+                        <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>. The filter
+                        applies this condition at every step. With <InlineMath math="\varepsilon = 0.1"/> and{" "}
+                        <InlineMath math="1 - \delta = 0.99"/>, a belief in two bins needs 33 samples and one in 41 bins needs
+                        319. Fox also used 0.99 for <InlineMath math="1 - \delta"/> and varied{" "}
+                        <InlineMath math="\varepsilon"/>.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                    여기 전체 통계 논증이 있다 — 사실은 변장한 우도비 검정이다. <InlineMath math="k"/>개의 점유된 빈,
-                    세기 <InlineMath math="x_1, \dots, x_k"/>, 참된 이산 belief <InlineMath math="p = (p_1, \dots, p_k)"/>에서{" "}
-                    <InlineMath math="p"/> 아래 그 세기가 관측될 우도는 다항분포다. 이 빈 위 모든 분포{" "}
-                    <InlineMath math="q"/>에 대한 MLE는 경험 분포 <InlineMath math="\hat p_i = x_i/n"/>이므로 일반화된
-                    우도비는 이렇게 된다:
+                        유도에는 우도비 검정을 쓴다. 점유된 빈이 <InlineMath math="k"/>개이고 빈별 개수가{" "}
+                        <InlineMath math="x_1, \dots, x_k"/>, 이산화한 참 belief가{" "}
+                        <InlineMath math="p = (p_1, \dots, p_k)"/>라고 하자. <InlineMath math="p"/> 아래에서 이 개수가 나올
+                        우도는 다항분포로 주어진다. 이 빈 위의 모든 분포 <InlineMath math="q"/> 가운데 우도를 최대로 하는 것은
+                        경험 분포 <InlineMath math="\hat p_i = x_i/n"/>이다. 따라서 일반화 우도비는 다음과 같다.
                     </p>
                     <BlockMath math="\lambda_n = \prod_{i=1}^{k} \left(\frac{\hat p_i}{p_i}\right)^{x_i}
                         \qquad\Longrightarrow\qquad
                         \log \lambda_n = \sum_i x_i \log \frac{\hat p_i}{p_i} = n\,\mathrm{KL}(\hat p \,\|\, p)"/>
                     <p>
-                        마지막 단계는 KL의 정의를 거꾸로 읽은 것이다:{" "}
-                        <InlineMath math="\sum_i x_i \log(\hat p_i / p_i) = n \sum_i \hat p_i \log(\hat p_i / p_i)"/>.
-                        즉 "표본이 <InlineMath math="p"/>에서 왔다" 대 "자기 경험 분포에서 왔다"는{" "}
-                        <InlineMath math="\mathrm{KL}(\hat p \,\|\, p) = 0"/>에 대한 검정이고 — Wilks 정리는 우도비
-                        통계량의 로그가 자유 매개변수 수의 카이제곱으로 분포 수렴한다고 말한다: <InlineMath math="k"/>개
-                        빈의 심플렉스는 자유도가 <InlineMath math="k - 1"/>이다.
+                        마지막 등식은 <InlineMath math="x_i = n \hat p_i"/>와 KL의 정의에서 나온다.{" "}
+                        <InlineMath math="\sum_i x_i \log(\hat p_i / p_i) = n \sum_i \hat p_i \log(\hat p_i / p_i)"/>이기
+                        때문이다. 표본이 실제로 <InlineMath math="p"/>에서 나왔다면, Wilks 정리에 따라 로그 우도비의 두 배는
+                        카이제곱 분포로 분포수렴한다. 자유도는 자유 매개변수의 수와 같고, 빈 <InlineMath math="k"/>개 위의
+                        분포에서는 <InlineMath math="k - 1"/>이다.
                     </p>
                     <BlockMath math="2 \log \lambda_n = 2 n\,\mathrm{KL}(\hat p \,\|\, p) \;\xrightarrow{\;d\;}\; \chi^2_{k-1}"/>
                     <p>
-                        양자화를 거꾸로 읽는다: <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/>이면{" "}
-                        <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>. 그리고
-                        필터는 매 스텝 바로 그 보증을 집행한다 — <InlineMath math="\varepsilon = 0.1"/>,{" "}
-                        <InlineMath math="1 - \delta = 0.99"/>(논문 실험 설정 그대로)로 두 빈에 퍼진 믿음은 표본 약 33개,
-                        같은 믿음이 마흔 개 빈에 퍼지면 약 319개가 필요하다. 표본 수가 문자 그대로 <em>그것이</em>{" "}
-                        불확실성이다.
+                        이를 <InlineMath math="n"/>에 대해 풀면,{" "}
+                        <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/>일 때 근사적으로{" "}
+                        <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>가 성립한다.
+                        필터는 스텝마다 이 조건을 적용한다. <InlineMath math="\varepsilon = 0.1"/>,{" "}
+                        <InlineMath math="1 - \delta = 0.99"/>이면 belief가 빈 두 개에 있을 때 33개, 41개에 있을 때 319개의 표본이
+                        필요하다. Fox의 실험도 <InlineMath math="1 - \delta"/>는 0.99로 두고{" "}
+                        <InlineMath math="\varepsilon"/>을 바꿔 가며 비교했다.
                     </p>
                 </>}
             />
 
-            <Proof title={t("Proposition (why the log-likelihood ratio is n·KL)", "명제 (왜 우도비의 로그가 n·KL인가)")}>
+            <Proof title={t("Proposition (why the log-likelihood ratio is n·KL)", "명제 (로그 우도비가 n·KL인 이유)")}>
                 <T
                     en={<p>
                         The multinomial likelihood of counts <InlineMath math="x"/> under{" "}
-                        <InlineMath math="q"/> is proportional to <InlineMath math="\prod_i q_i^{x_i}"/> (the factorial
-                        constant cancels in the ratio). Maximizing over all <InlineMath math="q"/> on the simplex gives{" "}
-                        <InlineMath math="\hat p"/> — plug <InlineMath math="q = \hat p"/> and{" "}
-                        <InlineMath math="q = p"/> into numerator and denominator:
+                        <InlineMath math="q"/> is proportional to <InlineMath math="\prod_i q_i^{x_i}"/>, and the factorial
+                        constant cancels in the ratio. The maximum over all <InlineMath math="q"/> on the simplex is attained at{" "}
+                        <InlineMath math="\hat p"/>. Substituting <InlineMath math="q = \hat p"/> in the numerator and{" "}
+                        <InlineMath math="q = p"/> in the denominator gives{" "}
                         <InlineMath math="\lambda_n = \prod_i (\hat p_i / p_i)^{x_i}"/>, so{" "}
                         <InlineMath math="\log \lambda_n = \sum_i x_i \log(\hat p_i/p_i) = n \sum_i (x_i/n) \log(\hat p_i / p_i) = n\,\mathrm{KL}(\hat p \,\|\, p)"/>.
-                        Wilks' theorem then applies with degrees of freedom equal to the simplex's free dimension,{" "}
-                        <InlineMath math="k - 1"/> — and because KL is non-negative (Gibbs), the one-sided event{" "}
-                        <InlineMath math="\{\mathrm{KL} > \varepsilon\}"/> has probability at most{" "}
+                        Wilks' theorem applies with degrees of freedom equal to the dimension of the simplex,{" "}
+                        <InlineMath math="k - 1"/>. For large <InlineMath math="n"/>, the event{" "}
+                        <InlineMath math="\{\mathrm{KL} > \varepsilon\}"/> therefore has probability at most about{" "}
                         <InlineMath math="\delta"/> once{" "}
                         <InlineMath math="2n\varepsilon \ge \chi^2_{k-1,\,1-\delta}"/>. <InlineMath math="\blacksquare"/>
                     </p>}
                     ko={<p>
-                        <InlineMath math="q"/> 아래 세기 <InlineMath math="x"/>의 다항 우도는{" "}
-                        <InlineMath math="\prod_i q_i^{x_i}"/>에 비례하고(계수상수는 비율에서 소거) 심플렉스 위 모든{" "}
-                        <InlineMath math="q"/>에 대한 최대화는 <InlineMath math="\hat p"/>를 준다 — 분모·분자에{" "}
-                        <InlineMath math="q = \hat p"/>, <InlineMath math="q = p"/>를 대입하면{" "}
-                        <InlineMath math="\lambda_n = \prod_i (\hat p_i / p_i)^{x_i}"/>이고 따라서{" "}
-                        <InlineMath math="\log \lambda_n = \sum_i x_i \log(\hat p_i/p_i) = n\,\mathrm{KL}(\hat p \,\|\, p)"/>.
-                        이후 Wilks 정리가 자유도 = 심플렉스의 자유 차수 <InlineMath math="k - 1"/>로 적용되고 — KL은
-                        비음(Gibbs)이므로 단측 사건 <InlineMath math="\{\mathrm{KL} > \varepsilon\}"/>는{" "}
-                        <InlineMath math="2n\varepsilon \ge \chi^2_{k-1,\,1-\delta}"/>부터 확률 <InlineMath math="\delta"/> 이하.{" "}
-                        <InlineMath math="\blacksquare"/>
+                        <InlineMath math="q"/> 아래에서 개수 <InlineMath math="x"/>의 다항 우도는{" "}
+                        <InlineMath math="\prod_i q_i^{x_i}"/>에 비례하고, 팩토리얼 상수는 비를 취할 때 약분된다. 심플렉스 위의
+                        모든 <InlineMath math="q"/> 가운데 우도를 최대로 하는 것은 <InlineMath math="\hat p"/>다. 분자에{" "}
+                        <InlineMath math="q = \hat p"/>를, 분모에 <InlineMath math="q = p"/>를 넣으면{" "}
+                        <InlineMath math="\lambda_n = \prod_i (\hat p_i / p_i)^{x_i}"/>이고, 따라서{" "}
+                        <InlineMath math="\log \lambda_n = \sum_i x_i \log(\hat p_i/p_i) = n \sum_i (x_i/n) \log(\hat p_i / p_i) = n\,\mathrm{KL}(\hat p \,\|\, p)"/>이다.
+                        여기에 Wilks 정리를 적용한다. 자유도는 심플렉스의 차원인 <InlineMath math="k - 1"/>이다. 그러므로{" "}
+                        <InlineMath math="n"/>이 충분히 크고{" "}
+                        <InlineMath math="2n\varepsilon \ge \chi^2_{k-1,\,1-\delta}"/>이면 사건{" "}
+                        <InlineMath math="\{\mathrm{KL} > \varepsilon\}"/>의 확률은 근사적으로 <InlineMath math="\delta"/>{" "}
+                        이하다. <InlineMath math="\blacksquare"/>
                     </p>}
                 />
             </Proof>
 
-            <h2>{t("The Quantile in Closed Form", "폐형이 된 양자화")}</h2>
+            <h2>{t("The Quantile in Closed Form", "분위수의 닫힌 형태 근사")}</h2>
             <T
                 en={<>
                     <p>
-                        A chi-square quantile has no closed form — but Wilson &amp; Hilferty's 1931 cube-root
-                        approximation is excellent even at tiny degrees of freedom, and that is what the implementation
-                        actually computes:
+                        The chi-square quantile has no closed form in general. The implementation uses the cube-root
+                        approximation of Wilson &amp; Hilferty (1931), which is accurate enough even for few degrees of
+                        freedom:
                     </p>
                     <BlockMath math="n_\chi(k) = \frac{\nu}{2\varepsilon} \left[ \left(1 - \frac{2}{9\nu}\right) + z_q \sqrt{\frac{2}{9\nu}} \right]^{3},\qquad \nu = k - 1,\quad q = 1-\delta"/>
                     <p>
-                        with <InlineMath math="z_q = \Phi^{-1}(1-\delta)"/> the standard-normal quantile — computed once
-                        per configuration by Acklam's rational approximation (relative error below{" "}
-                        <InlineMath math="1.15 \times 10^{-9}"/>: a rational function of{" "}
-                        <InlineMath math="\sqrt{-2\log p}"/> in the tails, of <InlineMath math="q = p - 0.5"/> in the
-                        center). The degenerate case is part of the contract: for <InlineMath math="k \le 1"/> the
-                        bound is defined to be 0 — a belief living in one bin needs no coverage guarantee beyond{" "}
-                        <InlineMath math="n_{\min}"/> — and since the bound scales as{" "}
-                        <InlineMath math="\nu / 2\varepsilon"/>, halving <InlineMath math="\varepsilon"/> doubles every
-                        count. The bound is evaluated with the <em>current</em>{" "}
-                        <InlineMath math="k"/> after every single sample: a first-seen bin raises{" "}
-                        <InlineMath math="k"/>, which recomputes{" "}
-                        <InlineMath math="n_\chi"/> — that feedback loop is the whole algorithm.
+                        Here <InlineMath math="z_q = \Phi^{-1}(1-\delta)"/> is the standard-normal quantile. It is computed once
+                        per configuration with Acklam's rational approximation, whose relative error is below{" "}
+                        <InlineMath math="1.15 \times 10^{-9}"/>. The approximation is a rational function of{" "}
+                        <InlineMath math="\sqrt{-2\log p}"/> in the tails and of <InlineMath math="q = p - 0.5"/> in the
+                        center. For <InlineMath math="k \le 1"/> the bound is defined as 0, so a belief in a single bin only
+                        has to reach <InlineMath math="n_{\min}"/>. Since the bound is proportional to{" "}
+                        <InlineMath math="1/\varepsilon"/>, halving <InlineMath math="\varepsilon"/> doubles it. The bound uses
+                        the <em>current</em> <InlineMath math="k"/> and is evaluated after every sample. Whenever a sample
+                        enters a new bin, <InlineMath math="k"/> increases and <InlineMath math="n_\chi"/> goes up with it.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                    카이제곱 양자화에 폐형은 없다 — 그러나 Wilson &amp; Hilferty의 1931년 세제곱근 근사는 자유도가 아주
-                    작아도 훌륭하고, 구현이 실제로 계산하는 것이 그것이다:
+                        카이제곱 분위수는 일반적으로 닫힌 형태로 쓸 수 없다. 구현에서는 Wilson &amp; Hilferty(1931)의 세제곱근
+                        근사를 쓴다. 자유도가 작아도 충분히 정확하다.
                     </p>
                     <BlockMath math="n_\chi(k) = \frac{\nu}{2\varepsilon} \left[ \left(1 - \frac{2}{9\nu}\right) + z_q \sqrt{\frac{2}{9\nu}} \right]^{3},\qquad \nu = k - 1,\quad q = 1-\delta"/>
                     <p>
-                        여기서 <InlineMath math="z_q = \Phi^{-1}(1-\delta)"/>는 표준정규 양자화 — 설정당 한 번, Acklam의
-                        유리식 근사로 계산한다(상대 오차 <InlineMath math="1.15 \times 10^{-9}"/> 미만: 꼬리에{" "}
-                        <InlineMath math="\sqrt{-2\log p}"/>의 유리식, 중앙에서 <InlineMath math="q = p - 0.5"/>의
-                        유리식). 퇴화 케이스가 계약의 일부다: <InlineMath math="k \le 1"/>에서 상한은 0으로 정의된다 —
-                        한 빈에 사는 믿음은 <InlineMath math="n_{\min}"/> 밖의 커버 보장이 필요 없다 — 그리고 상한은{" "}
-                        <InlineMath math="\nu / 2\varepsilon"/>로 커지므로 <InlineMath math="\varepsilon"/>을 반으로
-                        줄이면 모든 수가 두 배가 된다. 상한은 표본 하나마다 <em>현재</em>{" "}
-                        <InlineMath math="k"/>로 평가된다: 처음 밟은 빈이 <InlineMath math="k"/>를 올리고, 그게{" "}
-                        <InlineMath math="n_\chi"/>를 재계산한다 — 그 피드백 루프가 알고리즘 전체다.
+                        <InlineMath math="z_q = \Phi^{-1}(1-\delta)"/>는 표준정규분포의 분위수다. 설정마다 한 번, Acklam의 유리식
+                        근사로 계산하며 상대 오차는 <InlineMath math="1.15 \times 10^{-9}"/> 미만이다. 이 근사는 꼬리에서는{" "}
+                        <InlineMath math="\sqrt{-2\log p}"/>의 유리식, 가운데에서는 <InlineMath math="q = p - 0.5"/>의 유리식을
+                        쓴다. <InlineMath math="k \le 1"/>이면 필요한 표본 수를 0으로 정의한다. belief가 빈 하나에 모여 있으면{" "}
+                        <InlineMath math="n_{\min}"/>만 채우면 된다는 뜻이다. 필요한 표본 수는{" "}
+                        <InlineMath math="1/\varepsilon"/>에 비례하므로 <InlineMath math="\varepsilon"/>을 반으로 줄이면 두
+                        배가 된다. 이 값은 표본을 뽑을 때마다 <em>현재</em> <InlineMath math="k"/>로 계산한다. 표본이 새로운 빈에
+                        들어가면 <InlineMath math="k"/>가 커지고 <InlineMath math="n_\chi"/>도 함께 커진다.
                     </p>
                 </>}
             />
@@ -268,74 +250,66 @@ const MclPage = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The loop below is the whole estimator, with the same fixed operation order as every page in this
-                    branch — ascending draws, scan-order likelihood, max-shifted exps — pinned so three languages
-                    reproduce it bit for bit. Note what did <em>not</em> change: motion model, likelihood, readout are
-                    byte-identical to the previous page; only the resample step grew a stopping rule.
+                    The motion model, the likelihood and the readout are the same as on the previous page. The difference is that
+                    resampling, moving and weighting happen inside one loop that draws samples until the stopping rule holds.
                 </p>}
                 ko={<p>
-                    아래 루프가 추정기 전체이고, 이 갈래의 모든 페이지와 같은 고정 연산 순서를 지킨다 — 오름차순 드로,
-                    스캔 순서 우도, max-shifted exp — 세 언어가 비트 단위로 재현하도록 못 박혀 있다. 바뀌지{" "}
-                    <em>않은</em> 것에 주목하라: 운동 모델, 우도, 판독은 이전 페이지와 문자 그대로 동일하고, 리샘플
-                    단계에 정지 규칙이 자라난 것뿐이다.
+                    운동 모델, 우도, 추정값 계산은 앞 페이지와 같다. 다른 점은 리샘플링, 이동, 가중치 계산을 루프 하나 안에서
+                    표본 단위로 수행하고, 정지 조건을 만족할 때까지 표본을 뽑는다는 것이다.
                 </p>}
             />
-            <Pseudocode code={`init(t = 0): for i = 1..N_max (ascending draws):
+            <Pseudocode code={`init(t = 0): for i = 1..N_max:
       x^i ← ox + (col₀ + u₁)·res          # the declared start cell, uniform inside it
       y^i ← oy + (h − 1 − row₀ + u₂)·res
       θ^i ← u₃·2π − π                      # heading: everything from −π to π
-      w^i ← 1/N_max                        # the PRIOR is fixed-size — adaptivity starts at t = 1
+      w^i ← 1/N_max                        # fixed size here; the count adapts from t = 1
 
 kld_update(u, z₁ … z_K):                   # every step after the first
     points ← (r, β) per scan point, in order; k ← 0; n ← 0; seen ← ∅; n_chi ← +∞
     loop one sample at a time:
-        u₁ ~ U(0,1); walk old weights with strict > → ancestor x_old   # plain multinomial resampling
+        u₁ ~ U(0,1); walk the old cumulative weights → ancestor x_old  # multinomial resampling
         ε ~ N(0, diag(σ_xy², σ_θ²));  x_new ← x_old ⊕ (u + ε)          # same motion model as before
-        ll ← Σ_beams −½·((r − raycast(x_new, θ+β)) / σ_r)²             # miss → sentinel; max-shifted exps
-        key ← (⌊x/bin_xy⌋, ⌊y/bin_xy⌋, ⌊θ/bin_θ⌋);  key ∉ seen → k ← k + 1
+        ll ← Σ_beams −½·((r − raycast(x_new, θ+β)) / σ_r)²             # miss → sentinel
+        key ← (⌊x/bin_xy⌋, ⌊y/bin_xy⌋, ⌊θ/bin_θ⌋);  key ∉ seen → add it, k ← k + 1
         n ← n + 1
-        if n ≥ n_min: n_chi ← (k−1)/(2ε) · ((1 − 2/(9(k−1))) + z_q·√(2/(9(k−1))))³   # z_q = Φ⁻¹(1−δ), once
+        if n ≥ n_min: n_chi ← (k−1)/(2ε) · ((1 − 2/(9(k−1))) + z_q·√(2/(9(k−1))))³   # 0 if k ≤ 1
         stop when (n ≥ n_chi and n ≥ n_min) or n ≥ N_max
-    w^i ← exp(ll^i − m)/Σ;  the old weights already acted — they drove the walk
+    w^i ← exp(ll^i − m)/Σ                  # old weights were used up by the ancestor draw
 
 readout: unchanged from the particle_filter page (weighted mean, circular heading, population std)`}/>
             <T
                 en={<ol>
-                    <li><strong>The prior is still fixed-size.</strong> At{" "}
-                        <InlineMath math="t=0"/> all <InlineMath math="N_{\max}"/> particles are drawn uniformly over
-                        the declared cell × full heading — adaptivity starts at the first KLD step, and the fixed
-                        budget only ever applies to the prior.</li>
-                    <li><strong>Sampling one at a time is not cosmetic:</strong> each sample's bin key{" "}
+                    <li><strong>The prior has a fixed size.</strong> At{" "}
+                        <InlineMath math="t=0"/>, <InlineMath math="N_{\max}"/> particles are drawn uniformly over the declared
+                        cell × full heading. The count starts to adapt at the next step.</li>
+                    <li><strong>Samples are drawn one at a time.</strong> The bin key{" "}
                         <InlineMath math="(\lfloor x/\text{bin}_{xy}\rfloor, \lfloor y/\text{bin}_{xy}\rfloor, \lfloor \theta/\text{bin}_\theta\rfloor)"/>
-                        {" "}can raise <InlineMath math="k"/>, which raises the bar the loop is trying to clear. The
-                        ancestor walk itself stays plain multinomial resampling (one uniform draw, strict{" "}
-                        <InlineMath math="\gt;"/> over cumulative weights) — KLD changes <em>when</em> it stops, not{" "}
-                        <em>how</em> it picks.</li>
-                    <li><strong>The stop rule has two floors and a ceiling:</strong> the bound only applies once{" "}
-                        <InlineMath math="n \ge n_{\min}"/> (default 10, the paper's own floor), and{" "}
-                        <InlineMath math="N_{\max}"/> caps the loop — when the bound exceeds the cap, the guarantee is
-                        silently violated. That is honest: the cap is a real-time budget, and the demo shows what
-                        violating it looks like.</li>
-                    <li><strong>Emission</strong>: pose_estimated (pose + diagonal stds) first, particles_updated
-                        ([x, y, θ, w] per particle, ascending) second — at the same t. The cloud payload is where you
-                        literally watch <InlineMath math="n(t)"/> breathe.</li>
+                        {" "}of each sample can raise <InlineMath math="k"/> and with it the required number, so the count cannot
+                        be fixed in advance. Ancestors are chosen by ordinary multinomial resampling (one uniform draw against
+                        the cumulative weights, advancing while it is <InlineMath math="\gt;"/> the running sum). KLD-sampling
+                        only decides <em>when</em> to stop.</li>
+                    <li><strong>The stopping rule has a lower and an upper limit.</strong> At least{" "}
+                        <InlineMath math="n \ge n_{\min}"/> samples are drawn (default 10), and never more than{" "}
+                        <InlineMath math="N_{\max}"/>. When the required number exceeds{" "}
+                        <InlineMath math="N_{\max}"/>, computation time takes priority and the error bound no longer holds.</li>
+                    <li><strong>Output.</strong> The pose with its standard deviations, followed by the particles{" "}
+                        ([x, y, θ, w] each) of the same step. The length of that list is{" "}
+                        <InlineMath math="n(t)"/>.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>사전분포는 여전히 고정 크기다.</strong> <InlineMath math="t=0"/>에서{" "}
-                        <InlineMath math="N_{\max}"/>개를 선언된 셀 × heading 전체 위에서 균일하게 그린다 — 적응성은 첫
-                        KLD 스텝에서 시작하고, 고정 예산은 사전분포에만 실제로 적용된다.</li>
-                    <li><strong>하나씩 그리는 것은 장식이다:</strong> 각 표본의 빈 키{" "}
+                    <li><strong>사전분포의 표본 수는 고정이다.</strong> <InlineMath math="t=0"/>에서는{" "}
+                        <InlineMath math="N_{\max}"/>개를 선언된 셀 × 전체 heading에서 균일하게 뽑는다. 표본 수는 다음 스텝부터
+                        조절된다.</li>
+                    <li><strong>표본은 하나씩 뽑는다.</strong> 각 표본의 빈 키{" "}
                         <InlineMath math="(\lfloor x/\text{bin}_{xy}\rfloor, \lfloor y/\text{bin}_{xy}\rfloor, \lfloor \theta/\text{bin}_\theta\rfloor)"/>가{" "}
-                        <InlineMath math="k"/>를 올릴 수 있고, 그게 루프가 넘으려는 문턱을 올린다. 조상 워크 자체는
-                        평범한 multinomial 리샘플 그대로다(균일 드로 하나, 누적 가중치 위 strict{" "}
-                        <InlineMath math="\gt;"/>) — KLD는 <em>언제</em> 멈추는가만 바꾸고 <em>어떻게</em> 고르는지가
-                        아니다.</li>
-                    <li><strong>정지 규칙에 바닥 둘과 천장 하나:</strong> 상한은 <InlineMath math="n \ge n_{\min}"/>부터
-                        적용되고(기본 10, 논문 자신의 바닥), <InlineMath math="N_{\max}"/>이 루프를 깎는다 — 상한이 예산을
-                        넘으면 보증은 조용히 위반된다. 정직하다: 천장은 실시간 예산이고, 데모는 위반의 모습을 보여준다.</li>
-                    <li><strong>방출</strong>: pose_estimated(자세 + 대각 표준편차)이 먼저, particles_updated(입자마다
-                        [x, y, θ, w], 오름차순)가 나중 — 같은 t에서. 구름 페이로드가 바로 <InlineMath math="n(t)"/>가
-                        숨쉬는 것을 문자로 지켜보는 곳이다.</li>
+                        <InlineMath math="k"/>를 올리면 필요한 표본 수도 늘어나므로, 개수를 미리 정할 수 없다. 조상은 보통의
+                        multinomial 리샘플링으로 고른다. 균일 난수 하나가 누적합보다 크면(<InlineMath math="\gt;"/>) 다음 입자로
+                        넘어가는 방식이다. KLD-sampling은 <em>언제</em> 멈출지만 정한다.</li>
+                    <li><strong>표본 수에는 하한과 상한이 있다.</strong> 최소한 <InlineMath math="n \ge n_{\min}"/>이 될 때까지
+                        뽑고(기본값 10), <InlineMath math="N_{\max}"/>을 넘지는 않는다. 필요한 수가{" "}
+                        <InlineMath math="N_{\max}"/>보다 크면 계산 시간을 우선하는 셈이며, 이때 오차 보장은 성립하지 않는다.</li>
+                    <li><strong>출력.</strong> 자세와 표준편차를 먼저 내보내고, 같은 스텝의 입자 목록(입자마다{" "}
+                        [x, y, θ, w])을 이어서 내보낸다. 이 목록의 길이가 <InlineMath math="n(t)"/>다.</li>
                 </ol>}
             />
 
@@ -343,51 +317,46 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
             <T
                 en={<>
                     <p>
-                        The sandbox runs this exact estimator live — same operation order as the repository's Python
-                        and C++ (parity checked to <InlineMath math="10^{-9}"/>). Watch{" "}
-                        <InlineMath math="n(t)"/>, the cloud size, which is now a signal in its own right: at{" "}
-                        <InlineMath math="t=0"/> it is the full budget 800 (all distinct — nothing has resampled yet;
-                        both twins survive, 427 of them facing east). At <InlineMath math="t=1"/> the first KLD step
-                        samples until <InlineMath math="k=41"/> bins justify 319. Then the west blob dies,{" "}
-                        <InlineMath math="k"/> collapses to 2 and every later step draws exactly{" "}
-                        <InlineMath math="\lceil n_\chi(2)\rceil = 33"/> samples — 4% of the budget for the same job.
-                        When the U-turn drags the cluster across position bins and the <InlineMath math="\pm\pi"/>
-                        seam, <InlineMath math="k"/> spikes to 4/5/3 and the count jumps to 57, 67, 47 before settling
-                        back. That breathing is the algorithm thinking.
+                        The sandbox below runs the estimator in your browser. Watch the number of particles,{" "}
+                        <InlineMath math="n(t)"/>. At <InlineMath math="t=0"/> it is the full 800, with both headings present
+                        (427 particles face east). At <InlineMath math="t=1"/> the samples occupy{" "}
+                        <InlineMath math="k=41"/> bins and drawing stops at 319. The west-facing group then disappears,{" "}
+                        <InlineMath math="k"/> falls to 2, and most later steps use{" "}
+                        <InlineMath math="\lceil n_\chi(2)\rceil = 33"/> samples, about 4% of the maximum. During the U-turn the
+                        cluster crosses position bins and the <InlineMath math="\pm\pi"/> boundary. In three of those steps{" "}
+                        <InlineMath math="k"/> rises to 4, 5 and 3, and the count goes to 57, 67 and 47 before returning to 33.
                     </p>
                     <p>
-                        The honesty check: <code>ate_rmse</code> ≈ 0.052 here versus ≈ 0.057 for the fixed-500 particle
-                        filter on the same scenario — KLD-sampling bought a ~15× sample saving at{" "}
-                        <em>equal</em> accuracy, because accuracy was never what the samples were buying (the blunt{" "}
-                        <InlineMath math="\sigma_r"/> likelihood floors it near <InlineMath math="\sigma_r/\sqrt{k}"/>;
-                        the large <code>rpe_rmse</code> ≈ 1.05 is still the heading jump when the surviving hypothesis
-                        gets decided). KLD saves samples, not accuracy. Cycle the <code>epsilon</code> chip: at{" "}
-                        <InlineMath math="\varepsilon = 0.01"/> every bound grows tenfold (33 → 330 for{" "}
-                        <InlineMath math="k=2"/>) — and with <code>max_particles</code> at 200 the cap silently
-                        overrides the guarantee. That is what violating a budget looks like.
+                        <code>ate_rmse</code> is about 0.052 here and about 0.057 for the particle filter with 500 particles on
+                        the same scenario. The accuracy is similar with roughly 15 times fewer samples in most steps, because in
+                        this scenario the broad <InlineMath math="\sigma_r"/> limits the accuracy (on the order of{" "}
+                        <InlineMath math="\sigma_r/\sqrt{m}"/> for <InlineMath math="m"/> informative beams), not the number of
+                        samples. The large <code>rpe_rmse</code> ≈ 1.05 again comes from the heading jump when the west-facing
+                        group disappears. Try the <code>epsilon</code> chip. At <InlineMath math="\varepsilon = 0.01"/> every
+                        bound becomes ten times larger (33 → 330 for <InlineMath math="k=2"/>). If <code>max_particles</code> is
+                        also set to 200, nearly every step stops at the cap and the error bound does not hold.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                    아래 sandbox는 이 추정기를 브라우저에서 라이브로 돌린다 — 저장소의 Python/C++과 같은 연산 순서이고
-                    (패리티를 <InlineMath math="10^{-9}"/>까지 검사). 이제 그 자체가 신호가 된 것,{" "}
-                    <InlineMath math="n(t)"/>, 구름 크기를 지켜봐라: <InlineMath math="t=0"/>에 고정 예산 800이고(전부
-                    distinct — 아직 아무것도 리샘플되지 않았고, 쌍둥이가 둘 다 살아 동쪽이 427), <InlineMath math="t=1"/>의
-                    첫 KLD 스텝은 <InlineMath math="k=41"/> 빈이 319를 정당화할 때까지 그린다. 그러자 서쪽 덩어리가 죽고{" "}
-                    <InlineMath math="k"/>가 2로 붕괴해 이후 모든 스텝은 정확히{" "}
-                    <InlineMath math="\lceil n_\chi(2)\rceil = 33"/>개를 그린다 — 같은 일을 예산의 4%로. U-turn이
-                    클러스터를 위치 빈과 <InlineMath math="\pm\pi"/> seam 너머로 끌면 <InlineMath math="k"/>가 4/5/3으로
-                    솟구쳐 수가 57, 67, 47 뛰었다가 돌아온다. 그 호흡이 알고리즘이 생각하는 모습이다.
+                        아래 sandbox는 이 추정기를 브라우저에서 실행한다. 입자 수 <InlineMath math="n(t)"/>의 변화를 보자.{" "}
+                        <InlineMath math="t=0"/>에는 최대치인 800개이고 두 방향이 모두 남아 있다(동쪽을 보는 입자가 427개).{" "}
+                        <InlineMath math="t=1"/>에서는 표본이 <InlineMath math="k=41"/>개의 빈을 점유해 319개에서 멈춘다. 이후
+                        서쪽을 보는 무리가 사라지면 <InlineMath math="k"/>가 2로 줄고, 대부분의 스텝에서{" "}
+                        <InlineMath math="\lceil n_\chi(2)\rceil = 33"/>개만 뽑는다. 최대치의 약 4%다. U턴하는 동안에는 입자
+                        무리가 위치 빈의 경계와 <InlineMath math="\pm\pi"/> 경계를 지난다. 그중 세 스텝에서{" "}
+                        <InlineMath math="k"/>가 4, 5, 3으로 늘어 표본 수도 57, 67, 47이 되었다가 다시 33으로 돌아온다.
                     </p>
                     <p>
-                        정직성 확인: 같은 시나리오에서 고정-500 입자 필터의 ≈ 0.057 대비 여기{" "}
-                        <code>ate_rmse</code> ≈ 0.052 — KLD-sampling은 <em>같은</em> 정확도에서 표본 약 15배를 절약했다.
-                        정확도는 애초에 표본이 사던 것이 아니었으니까(뭉툭한 <InlineMath math="\sigma_r"/> 우도가{" "}
-                        <InlineMath math="\sigma_r/\sqrt{k}"/> 근처에 바닥을 깔고; 큰 <code>rpe_rmse</code> ≈ 1.05는 여전히
-                        생존 가설이 결정되는 순간의 헤딩 점프다). KLD는 표본을 절약하지 정확도를 만들지 않는다.{" "}
-                        <code>epsilon</code> 칩을 돌려라: <InlineMath math="\varepsilon = 0.01"/>이면 모든 상한이 열 배로
-                        자란다(<InlineMath math="k=2"/>에 33 → 330) — 그리고 <code>max_particles</code>를 200으로 놓으면
-                        천장이 보증을 조용히 덮어쓴다. 예산 위반의 모습이 저렇다.
+                        <code>ate_rmse</code>는 약 0.052다. 같은 시나리오에서 입자 500개를 쓴 particle filter는 약 0.057이었다.
+                        대부분의 스텝에서 표본을 약 15분의 1만 쓰고도 정확도가 비슷하다. 이 시나리오에서 정확도를 제한하는 것은
+                        표본 수가 아니라 넓게 잡은 <InlineMath math="\sigma_r"/>이기 때문이다(유효한 빔이{" "}
+                        <InlineMath math="m"/>개일 때 대략 <InlineMath math="\sigma_r/\sqrt{m}"/> 수준).{" "}
+                        <code>rpe_rmse</code>가 ≈ 1.05로 큰 것은 앞 페이지와 마찬가지로 서쪽을 보는 무리가 사라질 때 추정
+                        heading이 크게 바뀌기 때문이다. <code>epsilon</code> 칩을 <InlineMath math="\varepsilon = 0.01"/>로 바꾸면
+                        필요한 표본 수가 모두 열 배가 된다(<InlineMath math="k=2"/>에서 33 → 330). 여기에{" "}
+                        <code>max_particles</code>까지 200으로 낮추면 거의 모든 스텝이 상한에서 멈추고, 오차 보장은 성립하지
+                        않는다.
                     </p>
                 </>}
             />
@@ -397,30 +366,25 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
                 params={{x0: 4.25, y0: 1.75, epsilon: 0.1, delta: 0.01, bin_xy: 0.5, bin_theta: 0.17453292519943295, n_min: 10, max_particles: 800, range_max: 2.5, sigma_range: 0.3, sigma_xy: 0.05, sigma_theta: 0.05, seed: 42}}
                 chips={[{key: "epsilon", values: [0.1, 0.01]}, {key: "max_particles", values: [800, 200]}]}
                 label={t(
-                    "mcl live — the cloud size n(t) IS uncertainty: watch it collapse to 33 and spike at the U-turn seam",
-                    "mcl 라이브 — 구름 크기 n(t) 그 자체가 불확실성이다: 33으로 붕괴하고 U-turn seam에서 솟구치는 것을 보라",
+                    "MCL with KLD-sampling: the number of particles drops to 33 once the heading is resolved and rises briefly during the U-turn.",
+                    "KLD-sampling MCL: 방향이 정해지면 입자 수가 33개로 줄고, U턴하는 동안 잠시 늘어난다.",
                 )}
             />
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The two implementations below are the real sources, not excerpts. They mirror each other operation
-                    for operation: ascending draws from the splitmix64 stream, the strict-<code>&gt;</code> ancestor
-                    walk, scan-order likelihood with max-shifted exps, floor-binned keys, scalar libm sin/cos/atan2/exp
-                    on both sides — and the browser engine replays that contract with identical metrics. The bound's
-                    quantile is Acklam's rational approximation with its branch structure pinned as part of the
-                    contract (central branch symmetric bit-identically; tails via <code>sqrt(−2 log p)</code>). The
-                    scenario's seed enters the algorithm as a declared param; sim noise and algorithm streams share the
-                    value but stay independent streams.
+                    These are the repository's Python and C++ sources. Both draw random numbers in the same order from the same
+                    generator, so the same seed gives the same samples and the same counts. The sandbox above runs a TypeScript
+                    version of the same algorithm. The normal quantile <InlineMath math="z_q"/> is computed in{" "}
+                    <code>stats.py</code>. The seed comes from the scenario. The simulator and the filter use the same value but
+                    separate random streams.
                 </p>}
                 ko={<p>
-                    아래 두 구현은 발췌가 아니라 실제 소스 그대로다. 연산 단위로 서로를 미러링한다: splitmix64 스트림의
-                    오름차순 드로, strict <code>&gt;</code> 조상 워크, max-shifted exp와 스캔 순서 우도, floor 빈 키,
-                    양쪽 모두 스칼라 libm sin/cos/atan2/exp — 그리고 브라우저 엔진은 그 계약을 같은 지표로 재생한다.
-                    상한의 양자화는 Acklam 유리식이고 분기 구조 자체가 계약의 일부로 못 박혀 있다(중앙 분기는 비트 단위로
-                    대칭, 꼬리는 <code>sqrt(−2 log p)</code> 경유). 시나리오의 seed는 선언된 파라미터로 알고리즘에
-                    들어가고; 시뮬레이터 노이즈와 알고리즘 스트림은 값만 공유하고 독립 스트림으로 남는다.
+                    저장소의 Python·C++ 소스다. 두 구현은 같은 난수 생성기에서 같은 순서로 난수를 뽑으므로, 시드가 같으면 표본과
+                    표본 수도 같다. 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 정규분포 분위수{" "}
+                    <InlineMath math="z_q"/>는 <code>stats.py</code>에서 계산한다. 시드는 시나리오에서 가져온다. 시뮬레이터와 필터는
+                    시드 값만 공유하고 난수 스트림은 따로 쓴다.
                 </p>}
             />
             <CodeTabs
@@ -459,8 +423,8 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
                     },
                 ]}
                 caption={t(
-                    "The estimator sources, embedded from the repository — the demo driver and trace contract live in demos/ and core/",
-                    "저장소에서 그대로 embed 한 추정기 소스 — demo 드라이버와 trace 계약은 demos/와 core/에 있다",
+                    "Estimator sources from the repository. The demo driver and the trace format are in demos/ and core/.",
+                    "저장소의 추정기 소스. 데모 드라이버와 trace 형식은 demos/와 core/에 있다.",
                 )}
             />
 
@@ -472,8 +436,7 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
                        target="_blank" rel="noopener noreferrer">
                         <em>Monte Carlo Localization: Efficient Position Estimation for Mobile Robots</em>
                     </a>,
-                    Proc. AAAI, 1999 — the particle filter as robot localization; the sampling/importance-resampling
-                    skeleton this page's filter still is.
+                    Proc. AAAI, 1999 — the particle filter applied to robot localization.
                 </li>
                 <li>
                     D. Fox,{" "}
@@ -481,25 +444,24 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
                        rel="noopener noreferrer">
                         <em>Adapting the Sample Size in Particle Filters Through KLD-Sampling</em>
                     </a>,
-                    Int. J. Robotics Research 22(12):985–1003, 2003 — the likelihood-ratio-to-KL argument, the{" "}
-                    <InlineMath math="\chi^2_{k-1}"/> bound, and the experiment discretization (50 cm × 50 cm × 10°)
-                    this repo's config copies.
+                    Int. J. Robotics Research 22(12):985–1003, 2003 — the likelihood-ratio argument, the{" "}
+                    <InlineMath math="\chi^2_{k-1}"/> bound, and the bin size (50 cm × 50 cm × 10°) used on this page.
                 </li>
                 <li>
                     E. B. Wilson, M. M. Hilferty,{" "}
                     <a href="https://www.pnas.org/doi/10.1073/pnas.17.12.684" target="_blank" rel="noopener noreferrer">
                         <em>The distribution of chi-square</em>
                     </a>,
-                    Proc. National Academy of Sciences 17(12):684–688, 1931 — the cube-root approximation whose closed
-                    form every implementation here evaluates literally.
+                    Proc. National Academy of Sciences 17(12):684–688, 1931 — the cube-root approximation of the chi-square
+                    distribution.
                 </li>
                 <li>
-                    G. W. Acklam,{" "}
+                    P. J. Acklam,{" "}
                     <a href="https://web.archive.org/web/20151030215612/http://home.online.no/~pjacklam/notes/invnorm/"
                        target="_blank" rel="noopener noreferrer">
-                        <em>Approximations of the inverse normal distribution function</em>
+                        <em>An algorithm for computing the inverse normal cumulative distribution function</em>
                     </a>
-                    (archived) — the rational approximation behind{" "}
+                    {" "}(archived) — the rational approximation used for{" "}
                     <InlineMath math="z_q = \Phi^{-1}(1-\delta)"/>.
                 </li>
                 <li>
@@ -508,7 +470,7 @@ readout: unchanged from the particle_filter page (weighted mean, circular headin
                        rel="noopener noreferrer">
                         <em>Probabilistic Robotics</em>
                     </a>,
-                    MIT Press, 2005 — Ch. 4: the KLD-sampling pseudocode this page mirrors, including{" "}
+                    MIT Press, 2005 — Ch. 8: KLD-sampling MCL, including{" "}
                     <InlineMath math="n_{\min}"/> and the Wilson–Hilferty form of the bound.
                 </li>
             </ol>

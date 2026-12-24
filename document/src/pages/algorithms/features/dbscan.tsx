@@ -16,28 +16,23 @@ const DbscanPage = () => {
         <>
             <T
                 en={<p>
-                    This is the features branch's first member, and it answers a question every earlier page on this site
-                    quietly assumed away. The landmark-based branches (filter_based: EKF-SLAM, FastSLAM) consume{" "}
-                    <InlineMath math="(id, bearing, range)"/> observations with association <em>given</em> — but the id list has to
-                    come from somewhere. Here is where an id is BORN: raw beam-scan points are density-clustered into stable
-                    candidates, each candidate's id its discovery order, its position the mean of its members. Like the
-                    registration branch before it, this estimator measures <strong>no motion</strong>: the pose that lifts scan
-                    points into world frame is the declared gauge composed with the scenario's odometry (
-                    <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>, so the integrated pose equals ground truth bit-for-bit).
-                    ATE and RPE read exactly 0 by construction — that is the lesson, not a defect: feature-based SLAM stands on
-                    odometry it does not question, and this page shows what sits under the assumption. The only real number here
-                    is <InlineMath math="\text{landmark\_rmse}"/> over ids present on both sides.
+                    The landmark-based algorithms of the filter_based branch (EKF-SLAM, FastSLAM) take{" "}
+                    <InlineMath math="(id, bearing, range)"/> observations and treat the association as <em>given</em>. This page shows one way
+                    to obtain those ids. Raw scan points are clustered by density, and each cluster becomes a landmark candidate. Its id is the
+                    order in which it was found, and its position is the mean of its points. The estimator{" "}
+                    <strong>does not estimate motion</strong>. Scan points are moved to the world frame with the declared start pose composed with
+                    the scenario's odometry. That odometry is noiseless (<InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>), so ATE and RPE are
+                    0 by construction and say nothing about the method. The meaningful metric is{" "}
+                    <InlineMath math="\text{landmark\_rmse}"/>, computed over the ids that exist in both the estimate and the ground truth.
                 </p>}
                 ko={<p>
-                    이것은 features 갈래의 첫 회원이고, 이 사이트의 모든 이전 페이지가 조용히 가정해 넘긴 질문에 답한다.
-                    랜드마크 계열(filter_based: EKF-SLAM, FastSLAM)은 <InlineMath math="(id, bearing, range)"/> 관측을
-                    association이 <em>주어진 것</em>으로 소비하지만 — 그 id 목록은 어딘가에서 와야 한다. 여기가 그 태어난 자리다:
-                    날 빔 스캔 점을 밀도 클러스터로 묶어 안정적인 후보를 만들고, 후보마다 id는 발견 순서, 위치는 멤버의 평균이다.
-                    앞선 registration 갈래처럼 이 추정기도 <strong>운동을 측정하지 않는다</strong>: 스캔 점을 world로 올리는 자세는
-                    선언된 게이지에 시나리오 오도메트리를 합친 것(<InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>이라 적분한
-                    포즈가 정본과 비트 단위로 같다)이고, ATE와 RPE는 구성상 정확히 0이다 — 이것은 교훈이지 결함이 아니다:
-                    feature 기반 SLAM은 자신이 묻지 않는 오도메트리 위에 서 있고, 이 페이지는 그 가정 아래에 무엇이 있는지 보여준다.
-                    여기서 유일한 실수 값은 양쪽에 있는 id에 대한 <InlineMath math="\text{landmark\_rmse}"/> 하나다.
+                    filter_based 갈래의 랜드마크 기반 알고리즘(EKF-SLAM, FastSLAM)은 <InlineMath math="(id, bearing, range)"/> 관측을 입력으로
+                    받고 association은 <em>주어졌다</em>고 본다. 이 페이지에서는 그 id를 만드는 방법 하나를 다룬다. 스캔 점들을 밀도에 따라
+                    클러스터로 묶고, 각 클러스터를 랜드마크 후보로 삼는다. id는 발견된 순서이고 위치는 속한 점들의 평균이다. 이 추정기는{" "}
+                    <strong>움직임을 추정하지 않는다</strong>. 스캔 점을 world로 옮길 때는 선언된 출발 자세에 시나리오의 오도메트리를 합성한 자세를
+                    쓴다. 오도메트리에 노이즈가 없으므로(<InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>) ATE와 RPE는 당연히 0이고, 방법의
+                    성능을 말해 주지 않는다. 의미 있는 지표는 추정과 ground truth에 모두 있는 id로 계산한{" "}
+                    <InlineMath math="\text{landmark\_rmse}"/>다.
                 </p>}
             />
 
@@ -45,90 +40,81 @@ const DbscanPage = () => {
             <T
                 en={<>
                     <p>
-                        The scenario is a wall-less field of three single-cell blobs at (4.75, 1.25), (6.25, 1.75) and (4.75, 2.25);
-                        the ground-truth landmark list is written in bearing order from the start pose (A at −7.1°, B at 0°, C at +7.1°),
-                        so <em>ground-truth id order equals scan-index order</em> and an id can be earned by being discovered first. The
-                        robot walks straight east along{" "}
-                        <InlineMath math="y = 1.75"/> in 0.25 m steps, and every step's beam hits (misses are no points at all) are lifted
-                        into world frame with the pose and appended to one accumulating point list — step-major, beam-minor. Every step
-                        re-clusters <em>all</em> accumulated points: a cluster seeded by an early index keeps its id forever, and a blob
-                        whose cloud is still too sparse has no id at all until density crosses the threshold. That is what “stable
-                        candidates” honestly means here — not a tracker, just order.
+                        The scenario is an open field with three blobs, each one cell in size, at (4.75, 1.25), (6.25, 1.75) and (4.75, 2.25). The
+                        ground-truth landmarks are listed by bearing from the start pose (A at −7.1°, B at 0°, C at +7.1°). Beams are also ordered
+                        by angle, so clusters found in <em>scan order</em> receive the same ids as the ground truth. The robot drives straight east
+                        along <InlineMath math="y = 1.75"/> in steps of 0.25 m. At every step the hit points are transformed to the world frame and
+                        appended to one growing list, and <em>all</em> accumulated points are clustered again. A blob gets an id only once its
+                        points are dense enough. There is no tracking between steps. If a cluster that starts at an earlier index appears later,
+                        the ids after it shift.
                     </p>
                     <p>
-                        Measured with the default parameters: all three blobs are already core at step 0 (the fan's angular spacing at
-                        ~4–5 m range is{" "}
-                        <InlineMath math="r \cdot \Delta\theta \approx 0.07\,\text{m}"/> , comfortably chained by{" "}
-                        <InlineMath math="\varepsilon = 0.2"/>), so ids 0, 1, 2 exist from the first frame in GT order, and the final centroids
-                        sit on the blobs' <em>faces</em>: B's estimate lands at x = 5.9999 against the cell <em>center</em> 6.25 — a beam stops
-                        at the face it hits, so half a cell of bias is baked into every landmark this branch will ever know. That half-cell
-                        plus range noise is exactly what the pinned{" "}
-                        <InlineMath math="\text{landmark\_rmse} = 0.2389"/> measures.
+                        With the default parameters all three blobs are dense enough at step 0. At a range of 4–5 m, neighboring points are{" "}
+                        <InlineMath math="r \cdot \Delta\theta \approx 0.07\,\text{m}"/> apart, well within{" "}
+                        <InlineMath math="\varepsilon = 0.2"/>. The ids 0, 1 and 2 therefore match the ground truth from the first step. The final
+                        cluster centers lie near the <em>faces</em> of the blobs and not at their centers: B is estimated at x = 5.9999, while the
+                        cell <em>center</em> is at 6.25. A beam stops at the surface it hits, so the estimate is biased by about half a cell. That
+                        bias accounts for most of <InlineMath math="\text{landmark\_rmse} = 0.2389"/>.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        시나리오는 벽 없는 블롭 세 개의 필드 — (4.75, 1.25), (6.25, 1.75), (4.75, 2.25)의 셀 하나짜리 블롭들이고, 정본
-                        랜드마크 목록은 출발 자세 기준 방위각 순서(A −7.1°, B 0°, C +7.1°)로 적혀 있어 <em>정본 id 순서가 스캔 인덱스
-                        순서와 같다</em>. 그래서 id는 먼저 발견되어 얻을 수 있다. 로봇이 <InlineMath math="y = 1.75"/> 를 따라 동쪽으로
-                        0.25 m씩 직진하고, 스텝마다의 빔 반사점(미스는 점조차 안 낸다)을 포즈로 world에 올려 하나의 누적 점 목록에
-                        붙인다 — 스테프 우선, 빔 오름차순. 스텝마다 <em>누적된 모든</em> 점을 다시 군집한다: 이른 인덱스가 씨앗인
-                        클러스터는 id를 영구히 지키고, 아직 드문 블롭은 밀도가 문턱을 넘는 순간까지 id가 아예 없다. “안정적인 후보”가
-                        정직하게 뜻하는 것이 이것 — 트래커가 아니라 순서다.
+                        시나리오는 벽이 없는 공간에 셀 하나 크기의 블롭 세 개가 (4.75, 1.25), (6.25, 1.75), (4.75, 2.25)에 놓인 것이다. ground truth
+                        랜드마크는 출발 자세에서 본 방위각 순서로 적혀 있다(A −7.1°, B 0°, C +7.1°). 빔도 각도 순서이므로{" "}
+                        <em>스캔 순서</em>대로 발견한 클러스터의 id는 ground truth의 id와 같아진다. 로봇은{" "}
+                        <InlineMath math="y = 1.75"/>를 따라 동쪽으로 0.25 m씩 직진한다. 스텝마다 빔이 맞은 점을 world로 옮겨 목록 하나에 계속
+                        쌓고, <em>쌓인 점 전부</em>를 다시 클러스터링한다. 블롭은 점이 충분히 조밀해진 뒤에야 id를 얻는다. 스텝 사이에 추적은 하지
+                        않는다. 그래서 더 앞선 인덱스에서 시작하는 클러스터가 나중에 생기면 그 뒤의 id가 하나씩 밀린다.
                     </p>
                     <p>
-                        기본 파라미터로 실측: 세 블롭 모두 스텝 0에서 이미 core 이다(4–5 m 거리에서 부채꼴 각간격{" "}
-                        <InlineMath math="r \cdot \Delta\theta \approx 0.07\,\text{m}"/>를 <InlineMath math="\varepsilon = 0.2"/>가 여유로이
-                        체인한다), 그래서 id 0, 1, 2가 첫 프레임부터 정본 순서로 존재하고, 최종 중심점들은 블롭의 <em>면</em> 위에 앉는다:
-                        B의 추정은 셀 <em>중심</em> 6.25 앞에서 x = 5.9999 에 닿는다 — 빔은 맞은 면에서 멈추므로 반 셀 치우침이 이 갈래가
-                        알게 될 랜드마크 전부에 굽혀 있다. 그 반 셀과 거리 노이즈가 못 박힌 <InlineMath math="\text{landmark\_rmse} = 0.2389"/>가
-                        재는 것이다.
+                        기본 파라미터에서는 세 블롭 모두 스텝 0부터 충분히 조밀하다. 4–5 m 거리에서 이웃한 점의 간격은{" "}
+                        <InlineMath math="r \cdot \Delta\theta \approx 0.07\,\text{m}"/>로 <InlineMath math="\varepsilon = 0.2"/>보다 훨씬 작다.
+                        따라서 id 0, 1, 2가 첫 스텝부터 ground truth와 일치한다. 최종 중심점은 블롭의 중심이 아니라 <em>표면</em> 근처에 놓인다. B의
+                        추정값은 x = 5.9999이고 셀의 <em>중심</em>은 6.25다. 빔이 표면에서 멈추므로 추정이 반 셀쯤 치우친다.{" "}
+                        <InlineMath math="\text{landmark\_rmse} = 0.2389"/>의 대부분은 이 치우침에서 온다.
                     </p>
                 </>}
             />
 
-            <h2>{t("Density, Not Distance", "거리가 아니라 밀도")}</h2>
+            <h2>{t("Density, Not Distance", "밀도로 정의한 클러스터")}</h2>
             <T
                 en={<>
                     <p>
-                        DBSCAN (Ester, Kriegel, Sander &amp; Xu, KDD 1996) asks no distance-to-a-center question. A point is{" "}
-                        <em>core</em> iff its closed ball — the implementation compares squared distances,{" "}
-                        <InlineMath math="dx^2 + dy^2 \le \varepsilon^2"/>; a sqrt appears nowhere in this module — holds at least{" "}
-                        <InlineMath math="\text{min\_pts}"/> points <em>including itself</em>. A core point seeds a cluster and expands it: every
-                        unvisited point reached joins the cluster, but only a reached point whose own neighborhood also reaches the threshold
-                        extends the frontier. Border points join without expanding; points sparse at their visit moment are labeled noise,{" "}
-                        <em>and noise is sticky</em>.
+                        DBSCAN (Ester, Kriegel, Sander &amp; Xu, KDD 1996) defines clusters by density and not by the distance to a center. A point is
+                        a <em>core</em> point if the closed ball of radius <InlineMath math="\varepsilon"/> around it (
+                        <InlineMath math="dx^2 + dy^2 \le \varepsilon^2"/>) holds at least <InlineMath math="\text{min\_pts}"/> points,{" "}
+                        <em>including itself</em>. A cluster starts from a core point and takes in every point within reach. If a point it takes in is
+                        also a core point, the cluster grows on from there. If not, the point is a border point: it belongs to the cluster but does
+                        not extend it. A point visited while its neighborhood is too sparse is labeled noise.
                     </p>
                     <BlockMath math="N_\varepsilon(p) = \{q : dx^2 + dy^2 \le \varepsilon^2\}, \qquad \text{core} \iff |N_\varepsilon(p)| \ge \text{min\_pts}, \qquad c_k = \frac{1}{n}\sum_{j \in C_k} x_j"/>
                     <p>
-                        Stickiness is not an implementation accident — on static data, re-querying a noise point returns the same sub-threshold
-                        neighborhood, so sticky-noise-by-visit-order equals the paper's pseudocode exactly. What the visit order does change is
-                        membership itself, and the unit tests pin that arbitrariness rather than hide it: four collinear points one unit apart at{" "}
-                        <InlineMath math="\varepsilon = 1.0, \text{min\_pts} = 3"/> in order ((0,0),(1,0),(2,0),(3,0)) give one cluster{" "}
-                        [(1,0),(2,0),(3,0)] — (0,0) saw only two points at its visit and is noise forever. Reorder the same four points to
-                        ((5,0),(0,0),(1,0),(2,0)) and now (0,0) <em>is</em> a member: order was the only difference. Cluster ids are the ascending
-                        index of each cluster's first core point — not any spatial order — which is why they stay identical across all three
-                        language implementations and stable across steps as points accumulate.
+                        This implementation differs from the paper in one respect. In the paper, a point labeled noise can later be added to a cluster
+                        as a border point when a core point reaches it. Here <em>a noise label is final</em>, so membership of border points depends on
+                        the visiting order. Take four collinear points one unit apart with{" "}
+                        <InlineMath math="\varepsilon = 1.0, \text{min\_pts} = 3"/>. In the order ((0,0),(1,0),(2,0),(3,0)) the result is one cluster
+                        [(1,0),(2,0),(3,0)]. The point (0,0) has only two points in its neighborhood when it is visited, so it stays noise. In the
+                        reverse order, (0,0) is a member and (3,0) is noise. The algorithm of the paper would include all four points in both cases.
+                        Cluster ids follow the index of the first core point of each cluster, not its position in space.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        DBSCAN(Ester, Kriegel, Sander &amp; Xu, KDD 1996)은 중심까지 거리 질문을 하지 않는다. 한 점이 <em>core</em>인 조건은
-                        닫힌 공이 — 구현은 제곱 거리를 비교한다, <InlineMath math="dx^2 + dy^2 \le \varepsilon^2"/>; sqrt는 이 모듈 어디에도
-                        없다 — 자기 자신을 포함해 <InlineMath math="\text{min\_pts}"/> 개 이상을 담는 것이다. core 점은 클러스터의 씨앗이 되어
-                        확장한다: 도달한 미방문 점은 모두 클러스터에 합류하지만, 자기 근방이 역시 문턱을 넘는 점(core)만 전선을 밀고 나간다.
-                        경계 점은 확장 없이 합류하고, 방문 순간에 드물었던 점은 노이즈로 라벨되고,{" "}
-                        <em>그리고 노이즈는 sticky하다</em>.
+                        DBSCAN(Ester, Kriegel, Sander &amp; Xu, KDD 1996)은 중심까지의 거리가 아니라 밀도로 클러스터를 정의한다. 어떤 점을 중심으로
+                        반지름 <InlineMath math="\varepsilon"/>인 닫힌 원(<InlineMath math="dx^2 + dy^2 \le \varepsilon^2"/>) 안에{" "}
+                        <em>자기 자신을 포함해</em> <InlineMath math="\text{min\_pts}"/>개 이상의 점이 있으면 그 점은 <em>core</em> 점이다.
+                        클러스터는 core 점 하나에서 시작해 닿는 점을 모두 받아들인다. 받아들인 점도 core이면 거기서 다시 뻗어 나간다. core가 아니면
+                        경계(border) 점이다. 경계 점은 클러스터에 속하지만 클러스터를 넓히지는 않는다. 방문했을 때 주변이 성긴 점은 노이즈로
+                        표시한다.
                     </p>
                     <BlockMath math="N_\varepsilon(p) = \{q : dx^2 + dy^2 \le \varepsilon^2\}, \qquad \text{core} \iff |N_\varepsilon(p)| \ge \text{min\_pts}, \qquad c_k = \frac{1}{n}\sum_{j \in C_k} x_j"/>
                     <p>
-                        Sticky는 구현 사고가 아니다 — 정적 데이터에서 노이즈 점을 다시 조회하면 같은 문턱 아래 근방이 돌아오므로, 방문 순서
-                        sticky 노이즈는 논문의 의사코드와 정확히 같다. 방문 순서가 실제로 바꾸는 것은 멤버십 자체이고, 단위 테스트는 그 자의성을
-                        숨기지 않고 못 박는다: 간격 1인 공선 네 점을 순서 ((0,0),(1,0),(2,0),(3,0)),{" "}
-                        <InlineMath math="\varepsilon = 1.0, \text{min\_pts} = 3"/> 으로 하면 클러스터 하나 [(1,0),(2,0),(3,0)] — (0,0)은 방문 때
-                        둘밖에 못 봐 영원히 노이즈다. 같은 네 점을 ((5,0),(0,0),(1,0),(2,0))로 순서만 바꾸면 이번엔 (0,0)이 멤버다: 차이는 순서뿐이었다.
-                        클러스터 id는 각 클러스터 첫 core 점의 오름차순 인덱스 — 공간 순서가 아니다 — 그래서 세 언어 구현 전부에서 동일하고 점이
-                        쌓이며 스텝이 지나도 안정적이다.
+                        이 구현은 논문과 한 가지가 다르다. 논문에서는 노이즈로 표시된 점도 나중에 core 점에서 닿으면 경계 점으로 클러스터에 들어간다.
+                        여기서는 <em>한번 노이즈로 표시하면 바꾸지 않는다</em>. 그래서 경계 점의 소속이 방문 순서에 따라 달라진다. 간격이 1인 일직선 위의
+                        네 점을 <InlineMath math="\varepsilon = 1.0, \text{min\_pts} = 3"/>으로 묶어 보자. ((0,0),(1,0),(2,0),(3,0)) 순서로 넣으면
+                        클러스터 하나 [(1,0),(2,0),(3,0)]이 나온다. (0,0)은 방문할 때 근방에 점이 둘뿐이라 노이즈로 남는다. 순서를 거꾸로 하면 (0,0)이
+                        클러스터에 들어가고 (3,0)이 노이즈가 된다. 논문의 알고리즘이라면 두 경우 모두 네 점이 전부 포함된다. 클러스터 id는 공간상의
+                        위치가 아니라 각 클러스터에서 처음 방문한 core 점의 인덱스 순서를 따른다.
                     </p>
                 </>}
             />
@@ -136,68 +122,61 @@ const DbscanPage = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The loop below is the whole estimator, with the same fixed operation order as every page in this repo — ascending-index visit
-                    order (the accumulation order), squared-distance compares only, the growing member list walked by index pointer, centroids summed
-                    with explicit <InlineMath math="+="/> loops in append order — pinned so Python, C++ and TypeScript reproduce identical values (the web
-                    engine within parity tolerance). Note what is absent again: no noise model, no covariance on the output —{" "}
-                    <InlineMath math="s_x/s_y"/> are simply not emitted. An id with an uncertainty attached is what filter_based adds on top of this.
+                    Points are visited in index order, which is the order in which they were accumulated. The neighbor list of a cluster grows while it
+                    is being traversed. The output has no uncertainty: <InlineMath math="s_x/s_y"/> are not reported. Attaching a covariance to each
+                    landmark is the job of the filter_based branch.
                 </p>}
                 ko={<p>
-                    아래 루프가 추정기 전체이고, 이 저장소의 모든 페이지와 같은 고정 연산 순서를 지킨다 — 오름차순 인덱스 방문(= 누적 순서), 제곱
-                    거리 비교만, 인덱스 포인터로 걷는 성장 멤버 목록, append 순서대로 명시적 <InlineMath math="+="/> 루프로 더하는 중심점 — Python·C++·TypeScript가
-                    같은 값을 재현하도록 못 박혀 있다(웹 엔진은 패리티 허용 오차 안에서). 없는 것에 다시 주목하라: 노이즈 모델 없고 출력에 공분산 없다 —{" "}
-                    <InlineMath math="s_x/s_y"/>는 그냥 방출되지 않는다. id에 불확실성을 얹는 것이 filter_based 갈래가 이 위에 더하는 일이다.
+                    점은 인덱스 순서, 즉 쌓인 순서대로 방문한다. 클러스터의 이웃 목록은 순회하는 도중에 늘어난다. 출력에는 불확실성이 없고{" "}
+                    <InlineMath math="s_x/s_y"/>도 내보내지 않는다. 랜드마크마다 공분산을 추정하는 일은 filter_based 갈래에서 한다.
                 </p>}
             />
-            <Pseudocode code={`cluster(points, eps, min_pts):                                   # Ester's Algorithm 1 — fixed operation order
-    labels ← UNVISITED for all points                              # visit = ascending index (= accumulation order)
+            <Pseudocode code={`cluster(points, eps, min_pts):                                   # after Ester et al.; noise labels are final here
+    labels ← UNVISITED for all points
     for i ascending:
-        if labels[i] ≠ UNVISITED: continue                         # already a member or already sticky noise
-        N ← {j : dx² + dy² ≤ eps²}                                 # closed ball — no sqrt anywhere; self counts
-        if |N| < min_pts: labels[i] ← NOISE; continue              # sparse at visit time → forever (sticky)
-        k ← next id; members ← [p_i]; labels[i] ← k                # discovery order IS the id (seed first)
-        j ← 0                                                      # ExpandCluster — growing list, index pointer
-        while j < |N|:
+        if labels[i] ≠ UNVISITED: continue                         # already a member or noise
+        N ← {j : dx² + dy² ≤ eps²}                                 # closed ball; the point counts itself
+        if |N| < min_pts: labels[i] ← NOISE; continue
+        k ← next id; members ← [p_i]; labels[i] ← k                # id = order of discovery
+        j ← 0
+        while j < |N|:                                             # N grows during the loop
             q ← N[j]; j ← j + 1
-            if labels[q] ≠ UNVISITED: continue                     # member already (possibly twice) or sticky noise
+            if labels[q] ≠ UNVISITED: continue                     # the paper would add a NOISE point here
             N_q ← neighborhood(q)
-            if |N_q| ≥ min_pts:                                    # only a core point extends the frontier
+            if |N_q| ≥ min_pts:                                    # only a core point extends the cluster
                 append every still-UNVISITED m ∈ N_q to N, ascending
-            labels[q] ← k; members.append(p_q)                     # border points join without expanding
-    return clusters                                                # NOISE points appear nowhere
+            labels[q] ← k; members.append(p_q)                     # core or border point joins
+    return clusters                                                # noise points are left out
 
 run(step):
-    t = 0: pose ← gauge (x₀, y₀, θ₀)                               # the absolute frame is a declaration …
-    t ≥ 1: pose ← pose ⊕ odom_t                                    # … and this branch CONSUMES odometry — the opposite of registration
+    t = 0: pose ← declared start pose (x₀, y₀, θ₀)
+    t ≥ 1: pose ← pose ⊕ odom_t                                    # the pose comes from odometry
     for each scan point z in beam order: points.append(robotToWorld(z, pose))
-    clusters ← cluster(points, eps, min_pts)                        # re-cluster ALL accumulated points, every step
-    landmark k ← (Σx/n, Σy/n) over members in append order          # explicit += sums — no compensated sum anywhere
-    emit pose_estimated(t, pose); emit landmarks_updated(t, landmarks)   # sx/sy: none — no uncertainty model here`}
+    clusters ← cluster(points, eps, min_pts)                        # all accumulated points, every step
+    landmark k ← (Σx/n, Σy/n) over its members
+    emit pose_estimated(t, pose); emit landmarks_updated(t, landmarks)   # no sx/sy`}
             />
             <T
                 en={<ol>
-                    <li><strong>Association is born here.</strong> The id a landmark branch consumes is the cluster's discovery order (ascending seed
-                        index), and its position is the member mean. Everything upstream of an (id, bearing, range) observation lives on this page.</li>
-                    <li><strong>Closed ball, self-counting threshold:</strong> <InlineMath math="\ge"/> not <InlineMath math="&gt;"/> — a point exactly{" "}
-                        <InlineMath math="\varepsilon"/> away IS a neighbor, and the center counts itself toward min_pts. Both are pinned by unit tests.</li>
-                    <li><strong>This branch measures no motion:</strong> pose = declared gauge ⊕ scenario odometry, so with σ = 0 every estimated pose is
-                        ground truth bit-for-bit and ATE/RPE are exactly 0. The contrast that proves the dependency: rebuild the same episode with{" "}
-                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/> and the world-frame accumulation shatters — 33 scattered clusters instead of three,
-                        ATE 12.878, landmark_rmse 0.2514. Registration never reads odom; this branch lives on it.</li>
-                    <li><strong>Emission</strong>: pose_estimated first, landmarks_updated second — no cov field, no sx/sy, an honest trace of a method that
-                        carries no uncertainty model.</li>
+                    <li><strong>Id and position.</strong> The id is the order of discovery (ascending index of the first core point), and the position is
+                        the mean of the members.</li>
+                    <li><strong>Neighborhood.</strong> The comparisons are <InlineMath math="\le \varepsilon"/> and{" "}
+                        <InlineMath math="\ge \text{min\_pts}"/>. A point at distance exactly <InlineMath math="\varepsilon"/> is a neighbor, and the
+                        center counts toward min_pts.</li>
+                    <li><strong>Pose.</strong> It is the start pose composed with odometry, so the result depends on the odometry. Rebuilding the episode
+                        with <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/> scatters the accumulated points into 33 clusters instead of three. ATE
+                        becomes 12.878. The landmark_rmse of 0.2514 looks harmless only because it is computed over matching ids.</li>
+                    <li><strong>Output.</strong> The pose, followed by the landmark list, both without uncertainty.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>association은 여기서 태어난다.</strong> 랜드마크 계열이 소비하는 id는 클러스터의 발견 순서(씨앗 인덱스 오름차순)이고 위치는
-                        멤버 평균이다. (id, bearing, range) 관측의 상류 전부가 이 페이지에 있다.</li>
-                    <li><strong>닫힌 공, 자기 자신을 세는 문턱:</strong> <InlineMath math="\ge"/>이지 <InlineMath math="&gt;"/>가 아니다 — 정확히{" "}
-                        <InlineMath math="\varepsilon"/>만큼 떨어진 점은 이웃이고, 중심은 min_pts에 자기를 센다. 둘 다 단위 테스트로 못 박혀 있다.</li>
-                    <li><strong>이 갈래는 운동을 측정하지 않는다:</strong> 포즈 = 선언된 게이지 ⊕ 시나리오 오도메트리, 그래서 σ = 0이면 추정 포즈 전부가
-                        정본과 비트 단위로 같고 ATE/RPE는 정확히 0. 의존을 증명하는 대조 실측: 같은 에피소드를{" "}
-                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/>로 다시 만들면 world 좌표 누적은 산산이 부서진다 — 세 개 대신 흩어진 클러스터 33개,
-                        ATE 12.878, landmark_rmse 0.2514. registration은 odom을 전혀 읽지 않고, 이 갈래는 그것 위에 살아 있다.</li>
-                    <li><strong>방출</strong>: pose_estimated 먼저, landmarks_updated 나중 — cov 필드 없음, sx/sy 없음 — 불확실성 모델을 싣지 않는 방법의
-                        정직한 trace다.</li>
+                    <li><strong>id와 위치.</strong> id는 발견 순서(첫 core 점의 인덱스 오름차순)이고, 위치는 속한 점들의 평균이다.</li>
+                    <li><strong>근방.</strong> 거리는 <InlineMath math="\le \varepsilon"/>, 개수는{" "}
+                        <InlineMath math="\ge \text{min\_pts}"/>로 비교한다. 거리가 꼭 <InlineMath math="\varepsilon"/>인 점도 이웃이고, 중심점 자신도
+                        min_pts에 포함해 센다.</li>
+                    <li><strong>자세.</strong> 출발 자세에 오도메트리를 합성한 값이므로 결과가 오도메트리에 의존한다. 같은 에피소드를{" "}
+                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/>로 다시 만들면 쌓인 점들이 흩어져 클러스터가 세 개가 아니라 33개가 되고 ATE는
+                        12.878이 된다. landmark_rmse가 0.2514로 멀쩡해 보이는 것은 id가 일치하는 랜드마크로만 계산하기 때문이다.</li>
+                    <li><strong>출력.</strong> 자세를 먼저, 랜드마크 목록을 다음에 내보낸다. 둘 다 불확실성은 없다.</li>
                 </ol>}
             />
 
@@ -205,32 +184,30 @@ run(step):
             <T
                 en={<>
                     <p>
-                        The sandbox runs this exact estimator live — same operation order as the repository's Python and C++ (parity checked to{" "}
-                        <InlineMath math="10^{-9}"/>). On blobs01_line with the defaults, all three clusters exist at step 0 in GT id order, the centroids
-                        converge onto the blob faces (B at x = 5.9999 against center 6.25), and the summary reads ATE = RPE = exactly 0 with{" "}
-                        <InlineMath math="\text{landmark\_rmse} \approx 0.2389"/> — the half-cell face bias plus σ_range, nothing else.
+                        The sandbox below runs the estimator in your browser on blobs01_line. With the default values the three clusters exist from step 0
+                        with the same ids as the ground truth, and their centers settle on the blob faces (B at x = 5.9999, center 6.25). ATE and RPE are 0,
+                        and <InlineMath math="\text{landmark\_rmse} \approx 0.2389"/>, mostly the half-cell offset between face and center.
                     </p>
                     <p>
-                        Cycle the chips to see what actually does the work: at <code>eps</code> 0.2 → 0.75 the two blobs 1 m apart in y chain into ONE cluster —
-                        its merged centroid sits at (4.518, 1.75), estimated id 0 now means “A∪C”, B slides to id 1, GT's C has no estimate at all, and{" "}
-                        <InlineMath math="\text{landmark\_rmse}"/> jumps to 0.4279: the density threshold IS identity here. At <code>min_pts</code> 4 → 16 nothing is
-                        core at step 0 — ids are born late (steps 2, 2 and 3 as the robot closes distance) — yet the final landmarks barely move (rmse 0.2404):
-                        the threshold decides when a candidate exists, not what it converges to.
+                        Setting <code>eps</code> from 0.2 to 0.75 merges the two blobs that are 1 m apart in y into one cluster with its center at (4.518,
+                        1.75). Id 0 now stands for A and C together, B becomes id 1, and there is no estimate with C's id. As a result{" "}
+                        <InlineMath math="\text{landmark\_rmse}"/> rises to 0.4279. Setting <code>min_pts</code> from 4 to 16 leaves no core point at step
+                        0. As the robot approaches, A and C appear at step 2 and B at step 3. B then takes id 1, and C moves from id 1 to id 2. The final
+                        landmarks hardly change (rmse 0.2404).
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        아래 sandbox가 이 추정기를 브라우저에서 라이브로 돌린다 — 저장소의 Python/C++과 같은 연산 순서(패리티{" "}
-                        <InlineMath math="10^{-9}"/>까지 검사). blobs01_line 기본값에서 세 클러스터 모두 스텝 0에 정본 id 순서로 존재하고, 중심점들은 블롭의
-                        면으로 수렴하며(B가 중심 6.25 앞에 x = 5.9999), 요약은 ATE = RPE 정확히 0에 <InlineMath math="\text{landmark\_rmse} \approx 0.2389"/> —
-                        반 셀 면 편향에 σ_range를 더한 것, 그 이상도 이하도 아니다.
+                        아래 sandbox는 blobs01_line에서 이 추정기를 브라우저로 실행한다. 기본값에서는 세 클러스터가 스텝 0부터 ground truth와 같은 id로
+                        존재하고, 중심점은 블롭의 표면에 자리 잡는다(B는 x = 5.9999, 셀 중심은 6.25). ATE와 RPE는 0이고{" "}
+                        <InlineMath math="\text{landmark\_rmse} \approx 0.2389"/>이다. 대부분은 표면과 중심 사이의 반 셀 차이다.
                     </p>
                     <p>
-                        칩을 돌려 실제로 일이 일어나는 곳을 봐라: <code>eps</code> 0.2 → 0.75에서 y로 1 m 떨어진 두 블롭이 하나의 클러스터로 체인된다 — 합쳐진
-                        중심점은 (4.518, 1.75)에 앉고 추정 id 0은 이제 “A∪C”를 뜻하며 B는 id 1로 밀리고 정본 C엔 추정이 아예 없어{" "}
-                        <InlineMath math="\text{landmark\_rmse}"/>는 0.4279로 뛴다: 여기서 밀도 문턱이 곧 정체성이다. <code>min_pts</code> 4 → 16에서는 스텝 0에
-                        core가 아무것도 없다 — id는 늦게 태어나고(로봇이 거리를 좁히며 스텝 2, 2, 3) 그래도 최종 랜드마크는 거의 안 움직인다(rmse 0.2404):
-                        문턱은 후보가 언제 존재하게 되는지를 결정하지, 무엇이로 수렴하는지는 아니다.
+                        <code>eps</code>를 0.2에서 0.75로 키우면 y로 1 m 떨어진 두 블롭이 하나의 클러스터로 합쳐지고, 중심은 (4.518, 1.75)가 된다. 이제
+                        id 0은 A와 C를 함께 나타내고 B는 id 1이 되며, C의 id에 해당하는 추정은 없다. 그 결과{" "}
+                        <InlineMath math="\text{landmark\_rmse}"/>가 0.4279로 커진다. <code>min_pts</code>를 4에서 16으로 올리면 스텝 0에는 core 점이
+                        없다. 로봇이 다가가면서 A와 C가 스텝 2에, B가 스텝 3에 나타난다. 이때 B가 id 1을 차지하고 C는 id 1에서 2로 밀린다. 최종 랜드마크
+                        위치는 거의 변하지 않는다(rmse 0.2404).
                     </p>
                 </>}
             />
@@ -240,28 +217,21 @@ run(step):
                 params={{x0: 0.75, y0: 1.75, theta_deg: 0, eps: 0.2, min_pts: 4}}
                 chips={[{key: "eps", values: [0.2, 0.75]}, {key: "min_pts", values: [4, 16]}]}
                 label={t(
-                    "dbscan live — density clustering on the blob field: widen eps to 0.75 and A∪C chain into one cluster (id misalignment, rmse 0.2389 → 0.4279), raise min_pts to 16 and every id is born late (rmse 0.2404)",
-                    "dbscan 라이브 — 블롭 필드에서 밀도 군집: eps를 0.75로 넓히면 A∪C가 한 클러스터로 체인되고(id 어긋남, rmse 0.2389 → 0.4279), min_pts를 16으로 올리면 모든 id가 늦게 태어난다(rmse 0.2404)",
+                    "DBSCAN on three blobs. With eps = 0.75, A and C merge and rmse rises from 0.2389 to 0.4279. With min_pts = 16, the ids appear later.",
+                    "블롭 세 개의 DBSCAN. eps를 0.75로 키우면 A와 C가 합쳐져 rmse가 0.2389에서 0.4279로 커지고, min_pts를 16으로 올리면 id가 늦게 생긴다.",
                 )}
             />
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The two implementations below are the real sources, not excerpts. They mirror each other operation for operation: ascending-index visit
-                    order over the accumulated point list (step-major, beam-minor), squared-distance compares with no sqrt anywhere, the growing member list
-                    walked by index pointer with the label set only after the append loop (so a core q re-appends itself and the duplicate is skipped — pinned in
-                    both languages), centroids summed with plain left-to-right <InlineMath math="+="/>. The Python side deliberately avoids the builtin sum(): from
-                    CPython 3.12 (gh-100425) that is Neumaier compensated summation, a different arithmetic expression than the loops the C++ mirror runs — and
-                    unlike every branch before it this module needs no libm probes at all: its own arithmetic is four operations; cos/sin live only in the shared
-                    geometry helpers. The scenario's seed enters the simulator only — the algorithm itself reads no parameters but the gauge and the two clustering knobs.
+                    These are the repository's Python and C++ sources. Both visit the points in the same order, so they produce the same clusters and ids.
+                    The sandbox above runs a TypeScript version of the same algorithm. Besides the start pose, the algorithm has two parameters:{" "}
+                    <code>eps</code> and <code>min_pts</code>.
                 </p>}
                 ko={<p>
-                    아래 두 구현은 발췌가 아니라 실제 소스 그대로다. 연산 단위로 서로를 미러링한다: 누적 점 목록(스테프 우선, 빔 오름차순) 위의 오름차순 인덱스
-                    방문, sqrt가 어디에도 없는 제곱 거리 비교, append 루프 뒤에야 라벨을 찍는 인덱스 포인터 성장 목록(그래서 core인 q가 자기를 다시 append 하고
-                    중복은 건너뛴다 — 양 언어에 못 박혀 있다), plain 좌결합 <InlineMath math="+="/>로 더하는 중심점. python 쪽은 내장 sum()을 일부러 피한다: CPython 3.12(gh-100425)부터
-                    그건 Neumaier 보정 합이고, C++ 미러가 도는 루프와 다른 산술 표현이다 — 그리고 앞의 모든 갈래와 달리 이 모듈은 libm 프로브 자체가 필요 없다: 자체 산술은
-                    네 연산이고 cos/sin은 공유 기하 헬퍼 안에만 산다. 시나리오의 seed는 시뮬레이터에만 들어가고 — 알고리즘 자체는 게이지와 군집 노브 두 개 외의 파라미터를 읽지 않는다.
+                    저장소의 Python·C++ 소스다. 두 구현은 점을 같은 순서로 방문하므로 클러스터와 id가 같다. 위 sandbox는 같은 알고리즘을 TypeScript로
+                    옮긴 것이다. 출발 자세를 빼면 파라미터는 <code>eps</code>와 <code>min_pts</code> 두 개다.
                 </p>}
             />
             <CodeTabs
@@ -295,8 +265,8 @@ run(step):
                     },
                 ]}
                 caption={t(
-                    "저장소에서 그대로 embed 한 추정기 소스 — demo 드라이버와 trace 계약은 demos/ 와 core/ 에 있다",
-                    "The estimator sources, embedded from the repository — the demo driver and trace contract live in demos/ and core/",
+                    "Estimator sources from the repository. The demo driver and the trace format are in demos/ and core/.",
+                    "저장소의 추정기 소스. 데모 드라이버와 trace 형식은 demos/와 core/에 있다.",
                 )}
             />
 
@@ -307,18 +277,15 @@ run(step):
                     <a href="https://cdn.aaai.org/KDD/1996/KDD96-037.pdf" target="_blank" rel="noopener noreferrer">
                         <em>A density-based algorithm for discovering clusters in large spatial databases with noise</em>
                     </a>,
-                    Proc. 2nd International Conference on Knowledge Discovery and Data Mining (KDD), 226–231, 1996 — the algorithm itself:
-                    eps-neighborhoods, core/border/noise, density-reachability, and the pseudocode whose visit-order arbitrariness this repo
-                    pins instead of hiding.
+                    Proc. 2nd International Conference on Knowledge Discovery and Data Mining (KDD), 226–231, 1996 — the original algorithm: core points,
+                    border points, noise and density-reachability.
                 </li>
                 <li>
                     H.-P. Kriegel, P. Kröger, J. Sander, A. Zimek,{" "}
                     <a href="https://doi.org/10.1002/widm.30" target="_blank" rel="noopener noreferrer">
                         <em>Density-based clustering</em>
                     </a>,
-                    WIREs Data Mining and Knowledge Discovery 1(3):231–240, 2011 — the family's own survey: why density-connectivity (not
-                    distance-to-a-center) is the definition, and what stickiness, ordering and parameter sensitivity cost; exactly the questions this page
-                    answers with pinned numbers instead of adjectives.
+                    WIREs Data Mining and Knowledge Discovery 1(3):231–240, 2011 — a survey of density-based clustering.
                 </li>
             </ol>
         </>

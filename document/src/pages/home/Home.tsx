@@ -70,17 +70,12 @@ const Home = () => {
                 <h1>slam<span className="wm-dim"> study</span></h1>
                 <p className="sub">
                     {t(
-                        "A study of single-robot SLAM and state estimation along its genealogy — the " +
-                        "recursive Bayes filter that starts everything, scan registration without " +
-                        "wheels, feature extraction, filter-based SLAM from EKF to Rao-Blackwellized " +
-                        "grids to tightly-coupled LiDAR-inertial odometry, and graph-based SLAM — " +
-                        "each algorithm derived, proven, and shown as the real C++ and Python source " +
-                        "that implements it.",
-                        "계보를 따라 읽는 단일 로봇 SLAM·상태 추정 — 모든 것의 출발점인 재귀 Bayes " +
-                        "필터에서, 바퀴 없는 오도메트리(스캔 등록), 특징 추출, EKF에서 Rao-Blackwellized " +
-                        "격자와 긴밀 결합 라이다-관성까지 이어지는 필터 기반 SLAM, 그리고 그래프 기반 " +
-                        "SLAM까지. 알고리즘마다 유도하고 증명하고, 그것을 구현한 실제 C++·Python " +
-                        "소스까지 함께 읽는다.",
+                        "Study notes on single-robot SLAM and state estimation: recursive Bayes filters, " +
+                        "scan registration, feature extraction, filter-based SLAM and graph-based SLAM. " +
+                        "Each implemented algorithm comes with its derivation, proofs, and C++ and Python source.",
+                        "단일 로봇 SLAM과 상태 추정 학습 노트. 재귀 Bayes 필터에서 시작해 스캔 정합, 특징 추출, " +
+                        "필터 기반 SLAM, 그래프 기반 SLAM 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
+                        "C++·Python 소스를 함께 싣는다.",
                     )}
                 </p>
                 <div className="lander-chips">

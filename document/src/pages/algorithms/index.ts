@@ -7,9 +7,9 @@ import {IAlgoData} from "../../../types/global";
 // 일치해야 사이드바/TOC/검색 앵커(slug)가 맞는다.
 // 배열 순서가 사이드바·pager의 학습 순서다 — 섹션별로 계보순: filtering 은 이산 belief →
 // 격자 매핑 → 입자 → MCL(적응 표본 수까지), registration 은 점-점 → 분포, filter_based 는
-// 증분 상태 EKF → Rao-Blackwell(FastSLAM) → 격자를 입자에 건 GMapping → 관성 긴밀 결합
-// (FAST-LIO → ikd-tree FAST-LIO2), graph_based 는 랜드마크 소거(SPA) → 완전 그래프 →
-// 서브맵 상관을 그 위에 얹은 Cartographer.
+// 증강 상태 EKF → Rao-Blackwell(FastSLAM) → 격자를 입자에 건 GMapping → 관성 긴밀 결합
+// (FAST-LIO → ikd-tree FAST-LIO2), graph_based 는 pose graph 최적화(SPA) →
+// 랜드마크까지 변수로 두는 GraphSLAM → submap 매칭으로 루프를 닫는 Cartographer.
 const data: IAlgoData[] = [
     // filtering — SLAM 의 두 절반을 분리해 가르치는 뿌리.
     {
@@ -20,10 +20,10 @@ const data: IAlgoData[] = [
         contents: lazy(() => import("./filtering/histogram_filter")),
         sections: [
             {en: "From the Recursion to a Table", ko: "재귀에서 표로"},
-            {en: "A Beam Scan as a Likelihood", ko: "빔 스캔을 우도로"},
+            {en: "A Beam Scan as a Likelihood", ko: "빔 스캔의 우도"},
             {en: "Properties and Complexity", ko: "성질과 복잡도"},
             {en: "The Algorithm", ko: "알고리즘"},
-            {en: "Exact by Construction", ko: "구성으로 정확하다"},
+            {en: "Exact by Construction", ko: "이산 모델 안에서 정확한 이유"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
             {en: "References", ko: "References"},
@@ -36,10 +36,10 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/grid_mapping")),
         sections: [
-            {en: "From Bayes per Cell to Log-Odds", ko: "셀별 Bayes 에서 log-odds 로"},
-            {en: "A Beam Point Is Two Updates", ko: "빔 점은 두 개의 갱신이다"},
-            {en: "The Ray Walks the Grid", ko: "광선은 격자를 걸어간다"},
-            {en: "What No Beam Can Reach", ko: "어떤 빔도 닿을 수 없는 곳"},
+            {en: "From Bayes per Cell to Log-Odds", ko: "셀별 Bayes에서 log-odds로"},
+            {en: "A Beam Point Is Two Updates", ko: "빔 점 하나가 만드는 두 가지 갱신"},
+            {en: "The Ray Walks the Grid", ko: "광선이 지나는 셀 찾기"},
+            {en: "What No Beam Can Reach", ko: "빔이 닿지 않는 셀"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -54,9 +54,9 @@ const data: IAlgoData[] = [
         contents: lazy(() => import("./filtering/particle_filter")),
         sections: [
             {en: "From a Table to Samples", ko: "표에서 표본으로"},
-            {en: "The Bootstrap Recursion", ko: "부트스트랩 재귀"},
-            {en: "Systematic Resampling", ko: "체계적 리샘플링"},
-            {en: "Why σ Is Blunt Here", ko: "왜 여기서 σ는 뭉툭한가"},
+            {en: "The Bootstrap Recursion", ko: "Bootstrap 재귀"},
+            {en: "Systematic Resampling", ko: "Systematic Resampling"},
+            {en: "Why σ Is Blunt Here", ko: "σ를 크게 잡은 이유"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -70,9 +70,9 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/mcl")),
         sections: [
-            {en: "How Many Samples Are Enough?", ko: "표본은 얼마나 충분한가"},
-            {en: "From Coverage to a Bound", ko: "커버에서 상한으로"},
-            {en: "The Quantile in Closed Form", ko: "폐형이 된 양자화"},
+            {en: "How Many Samples Are Enough?", ko: "표본은 몇 개면 충분한가"},
+            {en: "From Coverage to a Bound", ko: "표본 수의 하한 유도"},
+            {en: "The Quantile in Closed Form", ko: "분위수의 닫힌 형태 근사"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -88,8 +88,8 @@ const data: IAlgoData[] = [
         contents: lazy(() => import("./registration/icp")),
         sections: [
             {en: "Odometry Without Wheels", ko: "바퀴 없는 오도메트리"},
-            {en: "The Closed Form in 2D", ko: "2D 에서 폐형으로"},
-            {en: "Truncation, Aliasing, and the Capture Basin", ko: "절단, 알리아싱, 그리고 포획 영역"},
+            {en: "The Closed Form in 2D", ko: "2D에서의 닫힌 해"},
+            {en: "Truncation, Aliasing, and the Capture Basin", ko: "대응 절단, aliasing, 수렴 영역"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -103,9 +103,9 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./registration/ndt")),
         sections: [
-            {en: "Correspondence, Dissolved Into a Field", ko: "대응을 필드 속으로 녹이다"},
-            {en: "Newton on a Score Surface", ko: "점수 표면 위의 뉴턴"},
-            {en: "Why the Scenario Is a Staircase", ko: "왜 시나리오가 계단인가"},
+            {en: "Correspondence, Dissolved Into a Field", ko: "대응 대신 분포 필드"},
+            {en: "Newton on a Score Surface", ko: "Newton 법으로 score 최대화"},
+            {en: "Why the Scenario Is a Staircase", ko: "시나리오가 계단형인 이유"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -121,7 +121,7 @@ const data: IAlgoData[] = [
         contents: lazy(() => import("./features/dbscan")),
         sections: [
             {en: "Where Landmarks Come From", ko: "랜드마크는 어디서 오는가"},
-            {en: "Density, Not Distance", ko: "거리가 아니라 밀도"},
+            {en: "Density, Not Distance", ko: "밀도로 정의한 클러스터"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -136,8 +136,8 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filter_based/ekf_slam")),
         sections: [
-            {en: "The Map Lives Inside the Filter", ko: "지도가 필터 안에 산다"},
-            {en: "Birth Is Not an Update", ko: "출생은 갱신이 아니다"},
+            {en: "The Map Lives Inside the Filter", ko: "지도를 상태에 넣기"},
+            {en: "Birth Is Not an Update", ko: "새 랜드마크의 상태 증강"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},

@@ -25,288 +25,290 @@ const NdtPage = () => {
         <>
             <T
                 en={<p>
-                    This is the registration branch's second member, and it takes the branch's other half of the idea.
-                    ICP matched point to point — a correspondence per source point, truncated when no twin exists. The
-                    Normal Distributions Transform (Biber &amp; Strasser, 2003) <strong>never matches anything at
-                    all</strong>. The reference scan is compiled into a field: every grid cell that caught enough points
-                    stores one probability distribution — a mean and a scatter matrix — and the arriving scan is scored
-                    against that field directly. Correspondence is not computed with a nearest-neighbor rule; it dissolves
-                    into the field itself: a source point contributes a Gaussian bump centered on whatever cluster its
-                    transformed position lands in, and the alignment is wherever the sum of bumps peaks. Like ICP, this
-                    estimator reads no odometry — step 0 adopts the declared gauge pose and every later step composes one
-                    recovered SE(2) element onto the running estimate.
+                    ICP pairs every source point with a target point. The Normal Distributions Transform (Biber &amp; Strasser, 2003){" "}
+                    <strong>does not pair points</strong>. The reference scan is divided into grid cells, and every cell with enough points
+                    stores a normal distribution, given by a mean and a scatter matrix. The new scan is scored against these distributions:
+                    each transformed point looks up the cell it falls in and adds the value of that cell's Gaussian. The alignment is the
+                    pose with the highest total score. As in ICP, odometry is not used. Step 0 takes the declared start pose, and every
+                    later step composes one recovered SE(2) motion.
                 </p>}
                 ko={<p>
-                    이것은 registration 갈래의 두 번째 회원이고, 갈래의 다른 절반의 생각을 가져간다. ICP 는 점-점 대응을
-                    만들었다 — 소스 점마다 대응 하나, 쌍둥이가 없으면 잘라 버린다. Normal Distributions Transform(Biber &amp;
-                    Strasser, 2003)은 <strong>아무것도 짝짓지 않는다</strong>. 기준 스캔이 필드로 컴파일된다 — 점을 충분히
-                    담은 격자 셀마다 확률 분포 하나, 평균과 산포 행렬을 저장하고, 도착한 스캔을 그 필드에 그대로 점수화한다.
-                    대응은 최근접 규칙으로 계산되지 않고 필드 자체 속으로 녹아 들어간다: 소스 점은 변환된 위치가 닿는 클러스터의
-                    가우스 bump 를 기여하고, 정렬은 bump들의 합이 피크를 이루는 자리다. ICP 처럼 이 추정기도 오도메트리를 읽지
-                    않는다 — 스텝 0 은 선언된 게이지 포즈를 채택하고 이후 모든 스텝은 복원된 SE(2) 원소 하나를 추정 위에 합성한다.
+                    ICP는 source의 점마다 target의 점을 하나씩 짝지었다. Normal Distributions Transform(Biber &amp; Strasser, 2003)은{" "}
+                    <strong>점을 짝짓지 않는다</strong>. 기준 스캔을 격자 셀로 나누고, 점이 충분히 들어 있는 셀마다 정규분포 하나를
+                    저장한다. 분포는 평균과 산포 행렬로 나타낸다. 새 스캔은 이 분포들로 채점한다. 변환된 점마다 자기가 떨어진 셀을 찾아 그
+                    셀의 Gaussian 값을 더한다. 총점이 가장 높은 자세가 정렬 결과다. ICP처럼 오도메트리는 쓰지 않는다. 스텝 0에서는 선언된
+                    출발 자세를 쓰고, 이후에는 스텝마다 구한 SE(2) 움직임을 합성한다.
                 </p>}
             />
 
-            <h2>{t("Correspondence, Dissolved Into a Field", "대응을 필드 속으로 녹이다")}</h2>
+            <h2>{t("Correspondence, Dissolved Into a Field", "대응 대신 분포 필드")}</h2>
             <T
                 en={<>
                     <p>
-                        The field is built once per step from the target scan: points bucket into cells keyed by{" "}
-                        <InlineMath math="(⌊x/c\rfloor, ⌊y/c\rfloor)"/> in scan order, a cell with fewer than three points carries
-                        no distribution at all (a two-point cluster cannot span the plane), and one whose scatter determinant is
-                        exactly zero — points perfectly collinear on an axis — carries none either. Every remaining cell{" "}
+                        The field is built once per step from the target scan. Points are grouped into cells by the key{" "}
+                        <InlineMath math="(\lfloor x/c\rfloor, \lfloor y/c\rfloor)"/>. A cell with fewer than three points stores no
+                        distribution, because two points cannot define a spread in the plane. A cell whose scatter determinant is exactly
+                        zero, such as points lying exactly on an axis-parallel line, stores none either. Every other cell{" "}
                         <InlineMath math="k"/> stores
                     </p>
-                    <BlockMath math="\mu_k = \frac{1}{n}\sum_j x_j, \qquad S_k = \sum_j (x_j - \mu_k)(x_j - \mu_k)^{\mathsf T} \quad\text{(raw — deliberately not } S_k/n\text{)}"/>
-                    <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(a)\,x_i + a - \mu_{k(i)}"/>
+                    <BlockMath math="\mu_k = \frac{1}{n}\sum_j x_j, \qquad S_k = \sum_j (x_j - \mu_k)(x_j - \mu_k)^{\mathsf T} \quad\text{(not divided by } n\text{)}"/>
                     <p>
-                        The paper normalizes the scatter (<InlineMath math="\Sigma = S/n"/>); this repo does not, and that is an
-                        honest design choice, not an oversight: <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/> sharpens every bump by
-                        the cluster's own point count, so a blob is as wide as the cluster that made it. Running the same scenario
-                        with the normalized kernel measures worse — ATE 0.078 against 0.052, and step 2 overshoots to +0.365 against
-                        a true +0.25. The scatter-scaled kernel is what captures a 0.25 m step cleanly. And note what the capture
-                        range is here: not ICP's <InlineMath math="d_{\max}"/> cutoff — there is no cutoff at all, a point in an
-                        empty cell simply contributes 0 — but the blob width itself. That makes the sensor noise constitutive:
-                        re-run the scenario with <InlineMath math="\sigma_r = 0"/> and ATE gets <em>worse</em> (0.149 against
-                        0.052), because points lying exactly on a face are perfectly collinear, their determinant is exactly zero,
-                        and those cells carry nothing at all. The range noise σ is what gives every cluster its normal-direction
-                        thickness — here it is part of the algorithm's input, not just a floor under its error.
+                        and a pose <InlineMath math="a = (t, \varphi)"/> is scored as
+                    </p>
+                    <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(\varphi)\,x_i + t - \mu_{k(i)}"/>
+                    <p>
+                        The paper uses the normalized covariance <InlineMath math="\Sigma = S/n"/>. This implementation uses{" "}
+                        <InlineMath math="S"/> itself. Since <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>, the bumps are{" "}
+                        <InlineMath math="\sqrt{n}"/> times wider than the normalized ones, which helps them cover a displacement of 0.25 m.
+                        With the normalized covariance the same scenario gave a larger error: ATE 0.078 instead of 0.052, and step 2
+                        recovered +0.365 where the true motion is +0.25.
+                    </p>
+                    <p>
+                        NDT has no distance cutoff like ICP's <InlineMath math="d_{\max}"/>. How far away it can converge from depends on the
+                        width of the bumps. This is why the sensor noise matters here. With{" "}
+                        <InlineMath math="\sigma_r = 0"/> ATE gets <em>worse</em> (0.149 instead of 0.052). Points measured without noise lie
+                        exactly on the wall face, the scatter determinant is zero, and those cells store no distribution. Range noise gives a
+                        cluster its thickness in the direction normal to the wall.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        필드는 스텝마다 target 스캔에서 한 번 만들어진다: 점은 스캔 순서로 <InlineMath math="(⌊x/c\rfloor, ⌊y/c\rfloor)"/>
-                        키 버킷에 담기고, 점 3개 미만인 셀은 분포를 전혀 갖지 않고(점 두 개로는 평면을 못 잰다), 산포 행렬식이 정확히
-                        0 — 축에 완벽히 공선인 점들 — 인 셀도 갖지 않는다. 남은 각 셀 <InlineMath math="k"/>는 이것을 저장한다:
+                        분포 필드는 스텝마다 target 스캔에서 한 번 만든다. 점을{" "}
+                        <InlineMath math="(\lfloor x/c\rfloor, \lfloor y/c\rfloor)"/> 키에 따라 셀로 묶는다. 점이 세 개보다 적은 셀에는
+                        분포를 두지 않는다. 점 두 개로는 평면에서의 퍼짐을 정할 수 없기 때문이다. 산포 행렬식이 0인 셀, 예를 들어 점들이 축에
+                        평행한 직선 위에 놓인 셀에도 분포를 두지 않는다. 나머지 셀 <InlineMath math="k"/>에는 다음 값을 저장한다.
                     </p>
-                    <BlockMath math="\mu_k = \frac{1}{n}\sum_j x_j, \qquad S_k = \sum_j (x_j - \mu_k)(x_j - \mu_k)^{\mathsf T} \quad\text{(raw — deliberately not } S_k/n\text{)}"/>
-                    <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(a)\,x_i + a - \mu_{k(i)}"/>
+                    <BlockMath math="\mu_k = \frac{1}{n}\sum_j x_j, \qquad S_k = \sum_j (x_j - \mu_k)(x_j - \mu_k)^{\mathsf T} \quad\text{(not divided by } n\text{)}"/>
                     <p>
-                        논문은 산포를 정규화한다(<InlineMath math="\Sigma = S/n"/>); 이 저장소는 하지 않고, 그리고 그것은 정직한 설계
-                        선택이지 실수가 아니다: <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>는 bump 전부를 클러스터 자신의 점 개수만큼
-                        날카롭게 해서, blob 은 그것을 만든 클러스터만큼 넓어진다. 정규화된 커널로 같은 시나리오를 돌리면 실측은 더
-                        나빠진다 — ATE 0.078 대 0.052, 스텝 2 는 참값 +0.25 에 대해 +0.365 로 오버슈트한다. 산포 스케일 커널이
-                        0.25 m 스텝을 깔끔하게 잡는 것이다. 그리고 여기서 포획 범위가 무엇인지 주목하라: ICP 의
-                        <InlineMath math="d_{\max}"/> 절단이 아니다 — 절단 자체는 전혀 없고, 빈 셀에 닿은 점은 그냥 0 을 기여할 뿐 —
-                        blob 폭 그 자체다. 그래서 센서 노이즈가 구성 요소가 된다: 시나리오를 <InlineMath math="\sigma_r = 0"/>으로
-                        다시 돌리면 ATE 는 오히려 <em>나빠진다</em>(0.149 대 0.052), 정확히 면 위에 놓인 점은 완벽히 공선이고 행렬식은
-                        정확히 0 이고 그 셀들은 아무것도 담지 않으니까. 거리 노이즈 σ 가 모든 클러스터에 법선 방향 두께를 준다 —
-                        여기서 그것은 알고리즘 입력의 일부이지, 단순한 오차 바닥이 아니다.
+                        자세 <InlineMath math="a = (t, \varphi)"/>의 score는 다음과 같이 계산한다.
+                    </p>
+                    <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(\varphi)\,x_i + t - \mu_{k(i)}"/>
+                    <p>
+                        논문은 정규화한 공분산 <InlineMath math="\Sigma = S/n"/>을 쓰지만 이 구현은 <InlineMath math="S"/>를 그대로 쓴다.{" "}
+                        <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>이므로 Gaussian의 폭은 정규화했을 때보다{" "}
+                        <InlineMath math="\sqrt{n}"/>배 넓고, 0.25 m의 변위도 덮기 쉽다. 같은 시나리오에서 정규화한 공분산을 쓰면 오차가 더
+                        컸다. ATE는 0.052 대신 0.078이었고, 스텝 2의 움직임은 참값 +0.25 대신 +0.365로 나왔다.
+                    </p>
+                    <p>
+                        NDT에는 ICP의 <InlineMath math="d_{\max}"/> 같은 거리 제한이 없다. 얼마나 먼 초기값에서 수렴할 수 있는지는
+                        Gaussian의 폭에 달려 있다. 센서 노이즈가 중요한 것도 이 때문이다. <InlineMath math="\sigma_r = 0"/>으로 두면 ATE가
+                        오히려 <em>나빠진다</em>(0.052 대신 0.149). 노이즈가 없으면 점들이 벽면 위에 일직선으로 놓여 산포 행렬식이 0이 되고,
+                        그 셀에는 분포가 저장되지 않는다. 거리 노이즈가 있어야 벽에 수직인 방향으로 두께가 생긴다.
                     </p>
                 </>}
             />
             <T
                 en={<p>
-                    A source point whose transformed position lands in an empty cell contributes exactly 0 — that is the whole
-                    correspondence story now: no nearest neighbor, no truncation radius, just whether a bump exists where the point
-                    landed. The score is smooth everywhere except where cells switch, and its peak is what the solver climbs to.
+                    A source point that lands in a cell without a distribution contributes 0. There is no nearest-neighbor search and no
+                    truncation radius. The score is smooth in the pose except where a point moves from one cell to another.
                 </p>}
                 ko={<p>
-                    소스 점이 분포 없는 셀에 닿으면 기여는 정확히 0 — 대응의 전부가 이제 이것이다: 최근접도, 절단 반경도 없고, 오직
-                    점이 착지한 자리에 bump 가 있는지뿐이다. 점수는 셀이 갈리는 자리를 빼면 어디든 매끄럽고, 그 피크로 솔버가 기어오른다.
+                    분포가 없는 셀에 떨어진 source 점은 0을 더한다. 최근접 점 탐색도 절단 반경도 없다. score는 점이 한 셀에서 다른 셀로 넘어가는
+                    곳을 빼면 자세에 대해 매끄럽다.
                 </p>}
             />
 
-            <h2>{t("Newton on a Score Surface", "점수 표면 위의 뉴턴")}</h2>
+            <h2>{t("Newton on a Score Surface", "Newton 법으로 score 최대화")}</h2>
             <T
                 en={<>
                     <p>
-                        Maximizing the score is minimizing <InlineMath math="f = -\operatorname{score}"/>, and this repo solves it
-                        with damped Newton — no line search borrowed from a library, every operation in fixed order so all three
-                        languages reproduce the same bits. With <InlineMath math="E = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/> and{" "}
-                        <InlineMath math="u_j = (S^{-1}q)\cdot J_j"/> for <InlineMath math="J_1 = e_1"/>, <InlineMath math="J_2 = e_2"/>,{" "}
-                        <InlineMath math="J_3 = \partial R(\varphi)x/\partial\varphi"/>, the gradient and Hessian accumulate in scan order:
+                        Maximizing the score means minimizing <InlineMath math="f = -\operatorname{score}"/>, which is done with a damped
+                        Newton method. With <InlineMath math="E = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/> and{" "}
+                        <InlineMath math="u_j = (S^{-1}q)\cdot J_j"/>, where <InlineMath math="J_1 = e_1"/>,{" "}
+                        <InlineMath math="J_2 = e_2"/> and <InlineMath math="J_3 = \partial R(\varphi)x/\partial\varphi"/>, the gradient and
+                        the Hessian are sums over the source points:
                     </p>
                     <BlockMath math="g_j = \sum_i E_i\,u_j^{(i)}, \qquad H_{jk} = \sum_i E_i\left(-u_j u_k + W_{jk}\right)"/>
                     <p>
-                        Far from a peak the surface is flat along the aliased axis and <InlineMath math="H"/> goes strongly indefinite —
-                        measured at step 1's second iteration on the demo: eigenvalues <InlineMath math="-859"/> and{" "}
-                        <InlineMath math="+70675"/>. The damping <InlineMath math="\lambda"/> starts at{" "}
-                        <InlineMath math="\lambda_0 = 10^{-6}"/> and doubles while any Sylvester leading principal minor of{" "}
-                        <InlineMath math="H + \lambda I"/> is ≤ 0 — measured: ×30 doublings to ≈ 1.07×10³ before the solve proceeds. That
-                        is what this score surface actually looks like, and it is why the solver is damped Newton rather than plain
-                        Newton. The step then passes a backtracking line search: Δ is accepted only on <em>strict</em> improvement,{" "}
-                        <InlineMath math="f(a+\Delta) < f(a)"/>; otherwise it halves (exact in binary, so halving costs no rounding) until
-                        it does — and if <InlineMath math="\max(\lvert\Delta dx\rvert,\lvert\Delta dy\rvert,\lvert\Delta d\theta\rvert) \le \varepsilon"/>
-                        without any strict improvement, the solver returns the current estimate unchanged. Convergence here means a fixed
-                        point of &quot;Newton then backtrack&quot;, not a guarantee — measured at 8/13/6/11 iterations per step in the demo,
-                        never near the cap of 64.
+                        Away from the maximum, <InlineMath math="H"/> is often indefinite, and a plain Newton step could then go in the wrong
+                        direction. In the second iteration of step 1 in the demo, for example, it has eigenvalues{" "}
+                        <InlineMath math="-859"/> and <InlineMath math="+70675"/>. The solver therefore adds a damping term. Starting at{" "}
+                        <InlineMath math="\lambda_0 = 10^{-6}"/>, <InlineMath math="\lambda"/> is doubled until{" "}
+                        <InlineMath math="H + \lambda I"/> is positive definite, which is checked with the leading principal minors
+                        (Sylvester's criterion). In the example this takes 30 doublings and ends at about 1.07×10³. A backtracking line search
+                        follows. The step Δ is accepted only if <InlineMath math="f(a+\Delta) < f(a)"/>, and is halved otherwise. When{" "}
+                        <InlineMath math="\max(\lvert\Delta dx\rvert,\lvert\Delta dy\rvert,\lvert\Delta d\theta\rvert) \le \varepsilon"/>, the
+                        solver stops. The point it reaches is a local solution and need not be the true motion. The four steps of the demo take
+                        8, 13, 6 and 11 iterations, well below the limit of 64.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        점수 최대화는 <InlineMath math="f = -\operatorname{score}"/> 최소화이고, 이 저장소는 이를 감쇠 뉴턴으로 푼다 — 라이브러리
-                       에서 빌려온 선 탐색 없이, 모든 연산이 고정 순서로, 그래서 세 언어가 같은 비트를 재현한다.{" "}
-                        <InlineMath math="E = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>와 <InlineMath math="u_j = (S^{-1}q)\cdot J_j"/>, 여기서{" "}
-                        <InlineMath math="J_1 = e_1"/>, <InlineMath math="J_2 = e_2"/>, <InlineMath math="J_3 = \partial R(\varphi)x/\partial\varphi"/> —
-                        기울기와 헤시안은 스캔 순서로 축적된다:
+                        score의 최대화는 <InlineMath math="f = -\operatorname{score}"/>의 최소화와 같으며, damped Newton 법으로 푼다.{" "}
+                        <InlineMath math="E = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>, <InlineMath math="u_j = (S^{-1}q)\cdot J_j"/>라고 하고{" "}
+                        <InlineMath math="J_1 = e_1"/>, <InlineMath math="J_2 = e_2"/>,{" "}
+                        <InlineMath math="J_3 = \partial R(\varphi)x/\partial\varphi"/>라고 하면, gradient와 Hessian은 source 점들에 대한
+                        합으로 나온다.
                     </p>
                     <BlockMath math="g_j = \sum_i E_i\,u_j^{(i)}, \qquad H_{jk} = \sum_i E_i\left(-u_j u_k + W_{jk}\right)"/>
                     <p>
-                        피크에서 멀리 떨어진 곳에서 표면은 알리아싱된 축를 따라 평평해지고 <InlineMath math="H"/>는 강하게 부정정이 된다 —
-                        실측: 데모의 스텝 1 두 번째 반복에서 고윳값 <InlineMath math="-859"/> 와 <InlineMath math="+70675"/>. 감쇠
-                        <InlineMath math="\lambda"/>는 <InlineMath math="\lambda_0 = 10^{-6}"/>에서 시작해 <InlineMath math="H + \lambda I"/>의
-                        실베스터 선행 주 소행렬식 하나가 ≤ 0 인 동안 배가된다 — 실측: ×30 배가로 ≈ 1.07×10³ 까지 간 뒤에야 솔버가 진행한다.
-                        이것이 이 점수 표면의 실제 모습이고, 그래서 솔버이 평범한 뉴턴이 아니라 감쇠 뉴턴이다. 단계는 그다음 백트래킹 선
-                        탐색을 지난다: Δ는 <em>엄격한</em> 개선 <InlineMath math="f(a+\Delta) < f(a)"/> 일 때만 수용되고, 아니면 그럴 때까지
-                        절반 난다(이진에서 정확해서 절반 나누기에 반올림 비용 없음); 그리고 어떤 엄격한 개선도 없이
-                        <InlineMath math="\max(\lvert\Delta dx\rvert,\lvert\Delta dy\rvert,\lvert\Delta d\theta\rvert) \le \varepsilon"/> 이면
-                        솔버는 현재 추정을 그대로 돌려준다. 여기서 수렴은 &quot;뉴턴 다음 백트래킹&quot;의 고정점이고 보장이 아니다 — 실측:
-                        데모에서 스텝마다 8/13/6/11 반복, 상한 64 에는 전혀 근접하지 않는다.
+                        최댓값에서 떨어진 곳에서는 <InlineMath math="H"/>가 부정부호(indefinite)인 경우가 많고, 이때 Newton 스텝을 그대로
+                        쓰면 엉뚱한 방향으로 갈 수 있다. 예를 들어 demo의 스텝 1, 두 번째 반복에서는 고윳값이{" "}
+                        <InlineMath math="-859"/>와 <InlineMath math="+70675"/>다. 그래서 감쇠항을 더한다.{" "}
+                        <InlineMath math="\lambda"/>를 <InlineMath math="\lambda_0 = 10^{-6}"/>에서 시작해{" "}
+                        <InlineMath math="H + \lambda I"/>가 양의 정부호가 될 때까지 두 배씩 키운다. 판정에는 선행 주소행렬식(Sylvester
+                        판정법)을 쓴다. 위의 예에서는 30번 키워 약 1.07×10³이 된다. 이어서 backtracking line search를 한다.{" "}
+                        <InlineMath math="f(a+\Delta) < f(a)"/>일 때만 스텝 Δ를 받아들이고, 아니면 절반으로 줄인다.{" "}
+                        <InlineMath math="\max(\lvert\Delta dx\rvert,\lvert\Delta dy\rvert,\lvert\Delta d\theta\rvert) \le \varepsilon"/>이면
+                        멈춘다. 이렇게 도달한 점은 지역해이며 참 움직임이라는 보장은 없다. demo의 네 스텝은 각각 8, 13, 6, 11번 만에 끝나
+                        상한 64에 한참 못 미친다.
                     </p>
                 </>}
             />
-            <Proof title={t("Proposition (why the gradient is Σ E·u)", "명제 (왜 기울기가 Σ E·u 인가)")}>
+            <Proof title={t("Proposition (why the gradient is Σ E·u)", "명제 (gradient가 Σ E·u인 이유)")}>
                 <T
                     en={<p>
-                        One bump is <InlineMath math="E(q) = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/> with{" "}
-                        <InlineMath math="q(a) = R(a)x + a - \mu"/>. Since <InlineMath math="S^{-1}"/> is symmetric,{" "}
-                        <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/> and the chain rule gives{" "}
-                        <InlineMath math="\nabla_a f_i = -E_i\,u_j \cdot(-1)"/> — collecting the sign into the definition,{" "}
-                        <InlineMath math="g_j = \sum E_i u_j"/> is exactly <InlineMath math="\nabla f"/>. The Hessian is one more product
-                        rule: <InlineMath math="\partial_k(E\,u_j) = (\partial_k E)u_j + E\,\partial_k u_j = -E\,u_k u_j + E\,W_{jk}"/> with{" "}
-                        <InlineMath math="W_{jk} = J_k^{\mathsf T} S^{-1} J_j + (S^{-1}q)\cdot\partial J_j/\partial a_k"/> evaluated at the same
-                        fixed point. Every sum runs in scan order, so the accumulation order is pinned like everything else.
+                        One point contributes <InlineMath math="f_i = -E(q)"/> with{" "}
+                        <InlineMath math="E(q) = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/> and{" "}
+                        <InlineMath math="q(a) = R(\varphi)x + t - \mu"/>, where <InlineMath math="\partial q/\partial a_j = J_j"/>. Since{" "}
+                        <InlineMath math="S^{-1}"/> is symmetric,{" "}
+                        <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/>, and the chain rule gives{" "}
+                        <InlineMath math="\partial E/\partial a_j = -E\,u_j"/>. Hence{" "}
+                        <InlineMath math="\partial f_i/\partial a_j = E_i\,u_j"/>, and summing over the points gives{" "}
+                        <InlineMath math="g_j = \sum E_i u_j"/>. For the Hessian, apply the product rule once more:{" "}
+                        <InlineMath math="\partial_k(E\,u_j) = (\partial_k E)u_j + E\,\partial_k u_j = -E\,u_k u_j + E\,W_{jk}"/> with{" "}
+                        <InlineMath math="W_{jk} = J_k^{\mathsf T} S^{-1} J_j + (S^{-1}q)\cdot\partial J_j/\partial a_k"/>, evaluated at the
+                        same <InlineMath math="a"/>. <InlineMath math="\blacksquare"/>
                     </p>}
                     ko={<p>
-                        bump 하나는 <InlineMath math="E(q) = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>이고 <InlineMath math="q(a) = R(a)x + a - \mu"/>.{" "}
-                        <InlineMath math="S^{-1}"/>는 대칭이므로 <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/>이고 연쇄법칙이{" "}
-                        <InlineMath math="\nabla_a f_i"/>를 준다 — 부호를 정의에 흡수하면 <InlineMath math="g_j = \sum E_i u_j"/>가 정확히{" "}
-                        <InlineMath math="\nabla f"/>. 헤시안은 곱의 미분을 한 번 더: <InlineMath math="\partial_k(E\,u_j) = -E\,u_k u_j + E\,W_{jk}"/>,
-                        여기서 <InlineMath math="W_{jk}"/>는 위와 같은 고정점에서 평가된다. 모든 합은 스캔 순서로 돌고, 그래서 축적 순서도 다른 전부처럼 못 박혀 있다.
+                        점 하나의 기여는 <InlineMath math="f_i = -E(q)"/>이다. 여기서{" "}
+                        <InlineMath math="E(q) = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>,{" "}
+                        <InlineMath math="q(a) = R(\varphi)x + t - \mu"/>이고 <InlineMath math="\partial q/\partial a_j = J_j"/>다.{" "}
+                        <InlineMath math="S^{-1}"/>가 대칭이므로{" "}
+                        <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/>이고, 연쇄법칙에서{" "}
+                        <InlineMath math="\partial E/\partial a_j = -E\,u_j"/>를 얻는다. 따라서{" "}
+                        <InlineMath math="\partial f_i/\partial a_j = E_i\,u_j"/>이고, 모든 점에 대해 더하면{" "}
+                        <InlineMath math="g_j = \sum E_i u_j"/>가 된다. Hessian은 곱의 미분을 한 번 더 적용한다.{" "}
+                        <InlineMath math="\partial_k(E\,u_j) = (\partial_k E)u_j + E\,\partial_k u_j = -E\,u_k u_j + E\,W_{jk}"/>이고,{" "}
+                        <InlineMath math="W_{jk} = J_k^{\mathsf T} S^{-1} J_j + (S^{-1}q)\cdot\partial J_j/\partial a_k"/>는 같은{" "}
+                        <InlineMath math="a"/>에서 계산한 값이다. <InlineMath math="\blacksquare"/>
                     </p>}
                 />
             </Proof>
             <T
-                en={<>
-                    <p>
-                        What is a capture basin without correspondence? The unit tests pin the honest answer. One cluster of four points —
-                        a cross with <InlineMath math="\sigma_{\text{eff}} = \sqrt{0.125} \approx 0.354"/> — and the source is that cross shifted
-                        by −0.25 in x. A point-to-point rule would return +0.25 exactly. NDT cannot: its score is a sum of four bumps whose
-                        centers sit closer together than the blob is wide, so the surface has several stationary points and Newton-with-backtracking
-                        slides to the nearest one — pinned at dx = 0.4000…, not +0.25; even a single iteration already lands at 0.3933…. Soft capture,
-                        honestly wrong when the geometry is degenerate, exactly like ICP's aliased lattice pairs.
-                    </p>
-                </>}
+                en={<p>
+                    The maximum of the score is not always unique. Take a single cluster of four points in a cross shape, and let the source be
+                    the same cross shifted by −0.25 in x. The scatter of this cross is isotropic (
+                    <InlineMath math="\sigma_{\text{eff}} = \sqrt{0.125} \approx 0.354"/> in every direction), so rotating the source about its
+                    center does not change the score. The solver ends at dx = 0.4000, dy = −0.2037 and a rotation of 0.0936 rad. This moves the
+                    center of the cross by +0.25 as it should, but the rotation is arbitrary. Its score equals that of the pure translation. One
+                    round cluster fixes the position and not the heading; several cells, or elongated ones, are needed for that.
+                </p>}
                 ko={<p>
-                    대응이 없는데 포획 영역은 무엇인가? 단위 테스트가 정직한 답을 못 박는다. 점 네 개로 된 클러스터 하나 — σ_eff = √0.125 ≈ 0.354 인
-                    십자 — 그리고 소스는 그 십자를 x 로 −0.25 밀어 만든 것. 점-점 규칙이면 +0.25 를 정확히 돌려준다. NDT 는 그럴 수 없다: 점수는 중심들이
-                    blob 폭보다 가깝게 몰린 bump 네 개의 합이고, 그래서 표면엔 정류점이 여럿이며 뉴턴+백트래킹은 가장 가까운 하나로 미끄러진다 — dx = 0.4000… 에
-                    못 박혀 있고 +0.25 가 아니다; 반복 한 번만 해도 이미 0.3933…. 기하가 퇴화할 때 조용히 틀리는 부드러운 포획 — ICP 의 알리아싱된 격자 쌍과
-                    정확히 같은 정직함이다.
+                    score의 최댓값이 항상 한 곳에만 있는 것은 아니다. 점 네 개가 십자 모양을 이루는 클러스터 하나가 있고, source는 그 십자를 x로
+                    −0.25 옮긴 것이라고 하자. 이 십자의 산포는 모든 방향으로 같다(
+                    <InlineMath math="\sigma_{\text{eff}} = \sqrt{0.125} \approx 0.354"/>). 그래서 source를 중심점 둘레로 돌려도 score가
+                    변하지 않는다. solver는 dx = 0.4000, dy = −0.2037, 회전 0.0936 rad에서 멈춘다. 십자의 중심은 +0.25만큼 옮겨져 제자리에
+                    오지만 회전은 임의로 정해진 값이고, score는 순수 병진과 같다. 둥근 클러스터 하나는 위치만 정할 수 있고 방향은 정하지 못한다.
+                    방향까지 정하려면 셀이 여러 개 있거나 분포가 길쭉해야 한다.
                 </p>}
             />
 
-            <h2>{t("Why the Scenario Is a Staircase", "왜 시나리오가 계단인가")}</h2>
+            <h2>{t("Why the Scenario Is a Staircase", "시나리오가 계단형인 이유")}</h2>
             <T
                 en={<>
                     <p>
-                        Run this estimator on room01_straight — ICP's home map, walls parallel to the axes — and it honestly fails: 6 of
-                        the 8 steps recover but step 2 collapses to identity (dx = −0.0011 against a true +0.25). The measured gradient at
-                        that step says why: <InlineMath math="\lvert\partial\text{score}/\partial x\rvert = 0.037"/> against{" "}
-                        <InlineMath math="\lvert\partial\text{score}/\partial y\rvert = 169"/> and 220 on the heading — the x signal literally
-                        vanishes. A wall's points spread along its whole visible length, so their clusters are translation-invariant{" "}
-                        <em>along</em> the wall: score carries no signal in that direction, and whether a step recovers at all hangs on coverage-edge
-                        accidents. ATE lands at 0.334 where ICP gets 0.021 on the same map.
+                        On room01_straight, the map used for ICP, all walls are parallel to the axes and this estimator performs poorly. Six of
+                        the eight steps are recovered, but at step 2 the result is close to the identity (dx = −0.0011 where the truth is
+                        +0.25). The gradient at that step shows why: <InlineMath math="\lvert\partial\text{score}/\partial x\rvert = 0.037"/>{" "}
+                        against <InlineMath math="\lvert\partial\text{score}/\partial y\rvert = 169"/> and 220 for the heading. The points of a
+                        long wall fill the cells along its length, so sliding the scan <em>along</em> the wall barely changes the score. Whether
+                        a step is recovered depends on what happens at the ends of the visible part. ATE is 0.334, compared with 0.021 for ICP on
+                        the same map.
                     </p>
                     <p>
-                        The staircase is therefore not decoration — it is the minimum structure that makes this algorithm honest: every riser spans
-                        exactly one row height, so each cluster is bounded on <em>both</em> axes and both axes carry signal. Inside, the estimator tracks
-                        each 0.25 m step to centimeters (the demo pins dx = +0.2439/+0.2211/+0.2377/+0.2593 per step). The path stops at x = 2.75 because
-                        free space on the path row ends at the face x = 3.5; extending it to x = 3.25 is measured too — no collapse, but the last step's
-                        y/θ error grows (twist +0.2498/+0.0498/+0.0103, ATE 0.054 against 0.052) as the head-on riser crowds the treads out of the fan.
+                        In the staircase room every riser is only one row high, so the clusters are bounded in <em>both</em> directions and the
+                        score constrains both x and y. The estimator recovers dx = +0.2439, +0.2211, +0.2377 and +0.2593 for the four steps of
+                        0.25 m. The path ends at x = 2.75 because the free space in that row ends at the face x = 3.5. Extending it to x = 3.25
+                        still works, but the last step has larger errors in y and θ (twist +0.2498/+0.0498/+0.0103, ATE 0.054 instead of 0.052),
+                        because the riser straight ahead fills most of the view and hides the treads.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        이 추정기를 room01_straight — ICP 의 본진 지도, 축에 평행한 벽들 — 에서 돌리면 정직하게 실패한다: 8 스텝 중 6 개는 복원되지만
-                        스텝 2 는 정체로 붕괴하고(dx = −0.0011, 참값은 +0.25) 그 스텝의 실측 기울기가 이유를 말한다: |∂score/∂x| = 0.037 대 |∂score/∂y| = 169,
-                        heading 에게는 220 — x 신호는 문자 그대로 소멸한다. 벽의 점은 보이는 길이 전체로 퍼져 있으니 클러스터가 벽 방향을 따라 병진 불변이고,
-                        score 는 그 축 신호를 잃으며 스텝이 복원되느냐는 커버리지 가장자리 우연에 매달리게 된다. ATE 는 0.334 에 닿고 같은 지도에서 ICP 는 0.021 이다.
+                        ICP에서 쓴 지도 room01_straight에서는 모든 벽이 축에 평행하고, 이 추정기의 성능이 좋지 않다. 여덟 스텝 중 여섯은
+                        복원되지만 스텝 2의 결과는 항등 변환에 가깝다(참값 +0.25에 대해 dx = −0.0011). 그 스텝의 gradient를 보면 이유를 알 수
+                        있다. heading 쪽 gradient는 220이고 <InlineMath math="\lvert\partial\text{score}/\partial y\rvert = 169"/>인데{" "}
+                        <InlineMath math="\lvert\partial\text{score}/\partial x\rvert = 0.037"/>에 불과하다. 긴 벽의 점들은 벽을 따라 셀을
+                        채우므로, 스캔을 벽 <em>방향으로</em> 밀어도 score가 거의 변하지 않는다. 스텝이 복원되는지는 보이는 구간의 양 끝이 어떻게
+                        걸리느냐에 좌우된다. ATE는 0.334이고, 같은 지도에서 ICP는 0.021이다.
                     </p>
                     <p>
-                        그래서 계단은 장식이 아니다 — 이 알고리즘을 정직하게 만드는 최소 구조다: 모든 riser 는 행 높이 하나를 정확히 가로지르고, 그래서
-                        각 클러스터는 두 축 모두로 경계 지어지고 두 축 모두 신호를 싣는다. 안쪽에서 추정기는 스텝마다 0.25 m 를 센티미터로 따라간다
-                        (데모는 스텝마다 dx = +0.2439/+0.2211/+0.2377/+0.2593 을 못 박는다). 경로는 x = 2.75 에서 멈춘다 — 경로 행의 자유 공간이
-                        면 x = 3.5 에서 끝나니까; x = 3.25 로 늘린 것도 실측했다 — 붕괴는 없지만 마지막 스텝의 y/θ 오차가 커진다
-                        (twist +0.2498/+0.0498/+0.0103, ATE 0.054 대 0.052), 정면으로 마주하는 riser 가 tread 들을 팬에서 밀어내기 때문이다.
+                        계단형 방에서는 계단의 수직면이 한 행 높이밖에 되지 않는다. 클러스터가 <em>두 방향 모두</em> 짧게 끊기므로 score가 x와 y를
+                        함께 구속한다. 0.25 m씩 네 스텝에서 dx = +0.2439, +0.2211, +0.2377, +0.2593이 복원된다. 경로는 x = 2.75에서 끝난다. 그
+                        행의 자유 공간이 x = 3.5의 면에서 끝나기 때문이다. x = 3.25까지 늘려도 동작하지만 마지막 스텝의 y와 θ 오차가
+                        커진다(twist +0.2498/+0.0498/+0.0103, ATE 0.052 대신 0.054). 정면의 수직면이 시야를 거의 채워 수평면이 가려지기 때문이다.
                     </p>
                 </>}
             />
             <T
                 en={<p>
-                    (This is the mirror image of ICP's honesty: what aliases one algorithm is signal for the other. The straight room that lets
-                    point-to-point match perfectly is where NDT goes blind; the staircase that gives every cluster a second dimension is where this
-                    page lives.)
+                    The two algorithms thus prefer different scenes. The end wall of the straight room gives ICP enough correct pairs, while NDT
+                    needs clusters that are bounded in both directions.
                 </p>}
                 ko={<p>
-                    (이것은 ICP 의 정직함의 거울상이다: 한 알고리즘을 알리아싱하는 것이 다른 알고리즘엔 신호다. 점-점이 완벽히 맞는 직선 방이 NDT 를
-                    실명하게 하고, 모든 클러스터에 두 번째 차원을 주는 계단이 이 페이지가 사는 땅이다.)
+                    두 알고리즘에 유리한 장면은 이처럼 다르다. 곧은 방에서 ICP는 끝벽 덕분에 올바른 짝을 충분히 얻지만, NDT에는 두 방향으로 모두
+                    짧게 끊긴 클러스터가 필요하다.
                 </p>}
             />
 
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The loop below is the whole estimator, with the same fixed operation order as every page in this repo — scan-order bucketing,
-                    ascending accumulation (explicit loops, not a compensated sum), the quadratic form evaluated as{" "}
-                    <InlineMath math="(d_{xq}u_1 + d_{yq}u_2)/2"/>, λ doubling on Sylvester's criterion, cofactor expansion along row 0, halving exact in
-                    binary — pinned so Python, C++ and TypeScript reproduce identical values (the web engine within parity tolerance). Note what is
-                    absent again: no noise model, no covariance on the output. NDT carries no uncertainty; that is what the filter_based branch adds
-                    on top of this.
+                    Each step builds the field from the previous scan, maximizes the score of the new scan, and composes the result with the pose.
+                    Like ICP, NDT as implemented here has no noise model and outputs no covariance.
                 </p>}
                 ko={<p>
-                    아래 루프가 추정기 전체이고, 이 저장소의 모든 페이지와 같은 고정 연산 순서를 지킨다 — 스캔 순서 버킷팅, 좌결합 축적(보정 합이 아닌
-                    명시적 루프), 이차형식을 <InlineMath math="(d_{xq}u_1 + d_{yq}u_2)/2"/>로 평가, 실베스터 판정에 의한 λ 배가, row-0 여인수 전개,
-                    이진에서 정확한 절반 줄이기 — Python·C++·TypeScript 가 같은 값을 재현하도록 못 박혀 있다(웹 엔진은 패리티 허용 오차 안에서). 없는 것에
-                    다시 주목하라: 노이즈 모델 없고 출력에 공분산 없다. NDT 는 불확실성을 싣지 않고, 그 위에 얹는 것이 filter_based 갈래의 일이다.
+                    스텝마다 직전 스캔으로 분포 필드를 만들고, 새 스캔의 score를 최대화한 다음, 결과를 자세에 합성한다. ICP와 마찬가지로 이
+                    구현에는 노이즈 모델이 없고 공분산도 출력하지 않는다.
                 </p>}
             />
-            <Pseudocode code={`build_field(points, cell):                                  # one distribution per cell — the field
-    bucket points into (⌊x/cell⌋, ⌊y/cell⌋) in scan order      # fixed order — mirrors bit-for-bit
+            <Pseudocode code={`build_field(points, cell):                                  # one distribution per cell
+    bucket points into (⌊x/cell⌋, ⌊y/cell⌋) in scan order
     for each bucket with n ≥ 3:                                     # fewer than three → no distribution
-        μ ← ascending sum / n;  S ← Σ (x−μ)(x−μ)ᵀ                   # RAW scatter, not S/n
-        skip the cell if det(S) is exactly 0.0                        # collinear-on-an-axis is not a measurement
+        μ ← sum / n;  S ← Σ (x−μ)(x−μ)ᵀ                             # raw scatter, not S/n
+        skip the cell if det(S) is exactly 0.0                        # points on an axis-parallel line
 
-score(a) = Σ_i exp(−½ q_iᵀ S⁻¹ q_i),  q_i = R(a)x_i + a − μ_k(i)    # empty cell → contributes exactly 0
+score(a) = Σ_i exp(−½ q_iᵀ S⁻¹ q_i),  q_i = R(φ)x_i + t − μ_k(i)    # empty cell → contributes 0
 
-solve(source, target, cell, λ₀, eps, max_iters):                    # one pairwise registration — the whole algorithm
-    if source or target empty: return identity                       # no information, no motion
-    field ← build_field(target); (ax, ay, ang) ← 0                   # the estimate starts at identity (relative!)
+solve(source, target, cell, λ₀, eps, max_iters):                    # one pairwise registration
+    if source or target empty: return identity
+    field ← build_field(target); (ax, ay, ang) ← 0                   # relative motion: start from the identity
     repeat ≤ max_iters:
-        g_j ← Σ E·u_j and H_jk ← Σ E(−u_j u_k + W_jk) in scan order  # gradient and Hessian of f = −score
-        λ ← λ₀; while any Sylvester leading minor of (H+λI) ≤ 0: λ ← 2λ   # terminates: every entry of H is finite
-        Δ ← Cramer on (H + λI)Δ = −g, cofactors along row 0          # fixed expansion order
-        accept only if score(a+Δ) > score(a) strictly; else halve Δ (exact in binary)
-        stop when max(|Δdx|, |Δdy|, |Δdθ|) ≤ eps without strict improvement → return current estimate
+        g_j ← Σ E·u_j and H_jk ← Σ E(−u_j u_k + W_jk)                # gradient and Hessian of f = −score
+        λ ← λ₀; while H+λI is not positive definite: λ ← 2λ          # Sylvester's criterion
+        Δ ← solution of (H + λI)Δ = −g                               # Cramer's rule, 3×3
+        while score(a+Δ) ≤ score(a):                                 # backtracking line search
+            if max|Δ| ≤ eps: return current estimate
+            Δ ← Δ/2
+        a ← a + Δ;  stop when max|Δ| ≤ eps
     return (ax, ay, ang)
 
 run(step):
-    t = 0: pose ← declared gauge (x₀, y₀, θ₀); prev ← scan          # the frame is a declaration, not a measurement
-    t ≥ 1: twist ← solve(scan_t, prev_scan);  pose ← pose ⊕ twist   # Step.odom is NEVER read`}
+    t = 0: pose ← declared start pose (x₀, y₀, θ₀); prev ← scan
+    t ≥ 1: twist ← solve(scan_t, prev_scan);  pose ← pose ⊕ twist   # odometry is not used`}
             />
             <T
                 en={<ol>
-                    <li><strong>The gauge is declared.</strong> Same convention as ICP: the absolute frame comes from{" "}
-                        <InlineMath math="x_0/y_0/\theta_0"/> parameters, step 0 emits it verbatim, and every later pose is composed from scans alone.
-                        The scenario's <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/> is logic, not a fudge — the estimator never reads{" "}
+                    <li><strong>Start pose.</strong> As in ICP, it is declared with{" "}
+                        <InlineMath math="x_0/y_0/\theta_0"/>, and later poses are composed from scans alone. The scenario's{" "}
+                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/> has no influence, because the estimator never reads{" "}
                         <InlineMath math="u_t"/>.</li>
-                    <li><strong>Absorbing, not matching:</strong> there is no correspondence list anywhere in the implementation. A point landing in an
-                        empty cell contributes exactly 0; everything else is one smooth score over a field of Gaussians.</li>
-                    <li><strong>Damped Newton, fixed point convergence:</strong> λ doubles while H+λI fails Sylvester (measured: ×30 doublings at step 1's
-                        second iteration), and the line search accepts only strict improvement — max_iters exists because convergence is a fixed point, not
-                        a guarantee; the demo reaches 8/13/6/11 iterations.</li>
-                    <li><strong>Emission</strong>: pose_estimated per step, no cov field at all — an honest trace of a method that carries no uncertainty model.</li>
+                    <li><strong>Scoring.</strong> No list of correspondences is kept. A point in a cell without a distribution contributes 0,
+                        and the others contribute the value of their cell's Gaussian.</li>
+                    <li><strong>Damped Newton.</strong> λ is doubled until H+λI is positive definite, and the line search accepts only steps
+                        that improve the score. Convergence is to a local solution, and <code>max_iters</code> bounds the running time.</li>
+                    <li><strong>Output.</strong> One pose per step, without covariance.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>게이지는 선언이다.</strong> ICP 와 같은 관례: 절대 좌표는 <InlineMath math="x_0/y_0/\theta_0"/> 파라미터에서 오고, 스텝 0 은
-                        그것을 그대로 방출하며 이후 모든 자세는 스캔만으로 합성된다. 시나리오의 <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>은 정직함의
-                        기만이 아니라 논리다 — 추정기는 <InlineMath math="u_t"/>를 전혀 읽지 않는다.</li>
-                    <li><strong>대응이 아니라 흡수:</strong> 구현 어디에도 대응 목록은 없다. 빈 셀에 닿는 점은 정확히 0 을 기여하고, 나머지는 전부 가우스들의
-                        필드 위에 매끄러운 점수 하나다.</li>
-                    <li><strong>감쇠 뉴턴, 고정점 수렴:</strong> H+λI 가 실베스터에 실패하는 동안 λ 는 배가되고(실측: 스텝 1 반복 2 에서 ×30), 선 탐색은 엄격한
-                        개선만 수용한다 — max_iters 는 수렴이 보증이 아니라 고정점이라 존재하고, 데모는 스텝마다 8/13/6/11 회에 도달한다.</li>
-                    <li><strong>방출</strong>: 스텝마다 pose_estimated, cov 필드는 아예 없음 — 불확실성 모델을 싣지 않는 방법의 정직한 trace 다.</li>
+                    <li><strong>출발 자세.</strong> ICP와 같이 <InlineMath math="x_0/y_0/\theta_0"/>로 선언하고, 이후의 자세는 스캔만으로
+                        합성한다. 추정기가 <InlineMath math="u_t"/>를 읽지 않으므로 시나리오의{" "}
+                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>은 결과에 영향을 주지 않는다.</li>
+                    <li><strong>채점.</strong> 대응 목록을 만들지 않는다. 분포가 없는 셀의 점은 0을, 나머지 점은 자기 셀의 Gaussian 값을
+                        더한다.</li>
+                    <li><strong>Damped Newton.</strong> H+λI가 양의 정부호가 될 때까지 λ를 두 배씩 키우고, line search는 score가 좋아지는
+                        스텝만 받아들인다. 지역해로 수렴하며, <code>max_iters</code>는 반복 횟수를 제한한다.</li>
+                    <li><strong>출력.</strong> 스텝마다 자세 하나를 내보내며 공분산은 없다.</li>
                 </ol>}
             />
 
@@ -314,30 +316,27 @@ run(step):
             <T
                 en={<>
                     <p>
-                        The sandbox runs this exact estimator live — same operation order as the repository's Python and C++ (parity checked to{" "}
-                        <InlineMath math="10^{-9}"/>). On the staircase, the estimate tracks each 0.25 m step to centimeters: pinned dx =
-                        +0.2439/+0.2211/+0.2377/+0.2593 against a true +0.25, ATE ≈ 0.052 (RPE ≈ 0.062). Everything above the σ floor is what
-                        the blob width lets through.
+                        The sandbox below runs the estimator in your browser on the staircase room. The recovered dx is +0.2439, +0.2211, +0.2377
+                        and +0.2593 against a true +0.25, with ATE ≈ 0.052 and RPE ≈ 0.062.
                     </p>
                     <p>
-                        Cycle the chips to see what actually does the work: <code>cell_size</code> is a real knob here (unlike ICP's d_max) — widening
-                        it to 1.0 smooths every cluster into a fatter blob and ATE drops to ≈ 0.030, tightening it to 0.25 shrinks the cells below the
-                        staircase step and lands at ≈ 0.040; the cell size <em>is</em> the capture range. <code>max_iters</code> 64 → 1 pins a single
-                        Newton pass per step — ATE jumps to ≈ 0.216, which is what the iteration was doing all along. <code>lam0</code> 1e-6 → 1e-3 starts
-                        the damping two orders higher and drags ATE to ≈ 0.087: over-damped steps halve more before they are allowed to move.
+                        <code>cell_size</code> has a clear effect here. Widening it from 0.5 to 1.0 makes the clusters larger and the Gaussians
+                        wider, and ATE drops to about 0.030. (A size of 0.25, which is not on the chip, gives about 0.040.) Setting{" "}
+                        <code>max_iters</code> from 64 to 1 leaves a single Newton step per scan, and ATE rises to about 0.216. Setting{" "}
+                        <code>lam0</code> from 1e-6 to 1e-3 raises the initial damping by three orders of magnitude, and ATE becomes about 0.087.
+                        A different λ changes the steps, and the solver can end at a different local solution.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        아래 sandbox 는 이 추정기를 브라우저에서 라이브로 돌린다 — 저장소의 Python/C++ 과 같은 연산 순서(패리티{" "}
-                        <InlineMath math="10^{-9}"/>까지 검사). 계단에서 추정은 스텝마다 0.25 m 를 센티미터로 따라간다: dx = +0.2439/+0.2211/+0.2377/+0.2593
-                        (참값 +0.25), ATE ≈ 0.052(RPE ≈ 0.062). σ 바닥 위는 전부 blob 폭이 통과시킨 것이다.
+                        아래 sandbox는 계단형 방에서 이 추정기를 브라우저로 실행한다. 복원된 dx는 참값 +0.25에 대해 +0.2439, +0.2211, +0.2377,
+                        +0.2593이고, ATE ≈ 0.052, RPE ≈ 0.062다.
                     </p>
                     <p>
-                        칩을 돌려 실제로 일이 일어나는 곳을 봐라: <code>cell_size</code> 는 여기서 진짜 노브다(ICP 의 d_max 와 다르다) — 1.0 으로 넓히면 모든
-                    클러스터가 더 뚱뚱한 blob 으로 매끄러워져 ATE ≈ 0.030 으로 떨어지고, 0.25 로 조이면 셀이 계단 스텝보다 작아져 ≈ 0.040 에 앉는다; 셀 크기가
-                    곧 포획 범위다. <code>max_iters</code> 64 → 1 은 스텝당 뉴턴 패스 하나로 못 박고 — ATE 는 ≈ 0.216 으로 뛰고, 반복이 그동안 하던 일이 그대로
-                        드러난다. <code>lam0</code> 1e-6 → 1e-3 은 감쇠를 두 자릿수 위에서 시작해 ATE 를 ≈ 0.087 로 끄어당긴다: 과감쇠 단계는 움직이기 전에 더 많이 절반 난다.
+                        <code>cell_size</code>의 영향이 뚜렷하다. 0.5에서 1.0으로 키우면 클러스터가 커지고 Gaussian이 넓어져 ATE가 약 0.030으로
+                        줄어든다(칩에는 없지만 0.25로 줄이면 약 0.040이다). <code>max_iters</code>를 64에서 1로 바꾸면 스캔마다 Newton 스텝을 한
+                        번만 밟아 ATE가 약 0.216으로 커진다. <code>lam0</code>를 1e-6에서 1e-3으로 바꾸면 초기 감쇠가 천 배 커지고 ATE는 약
+                        0.087이 된다. λ가 달라지면 스텝이 달라져 다른 지역해에 도달할 수 있다.
                     </p>
                 </>}
             />
@@ -347,31 +346,22 @@ run(step):
                 params={{x0: 1.75, y0: 1.75, theta_deg: 0, cell_size: 0.5, lam0: 1e-6, eps: 1e-9, max_iters: 64}}
                 chips={[{key: "cell_size", values: [0.5, 1.0]}, {key: "max_iters", values: [64, 1]}, {key: "lam0", values: [1e-6, 1e-3]}]}
                 label={t(
-                    "ndt live — scan-to-field registration on the staircase: widen cell_size and every cluster becomes a fatter blob (ATE 0.052 → 0.030), drop max_iters to 1 and watch what the iteration was doing (→ 0.216)",
-                    "ndt 라이브 — 계단에서 스캔-투-필드 등록: cell_size 를 넓히면 모든 클러스터가 뚱뚱한 blob 이 되고(ATE 0.052 → 0.030), max_iters 를 1 로 낮추면 반복이 하던 일이 그대로 보인다(→ 0.216)",
+                    "NDT on the staircase room. cell_size = 1.0 lowers ATE from 0.052 to 0.030; max_iters = 1 raises it to 0.216.",
+                    "계단형 방의 NDT. cell_size를 1.0으로 키우면 ATE가 0.052에서 0.030으로 줄고, max_iters를 1로 낮추면 0.216으로 커진다.",
                 )}
             />
 
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The two implementations below are the real sources, not excerpts. They mirror each other operation for operation: scan-order bucketing,
-                    ascending accumulation into μ and S, the quadratic form evaluated as (dxq·u1 + dyq·u2)/2, λ doubling on Sylvester's criterion, cofactor
-                    expansion along row 0 — and the browser engine replays that contract with identical metrics. The C++ side routes its cos/sin pairs through
-                    dlsym-resolved scalar libm calls (the same-argument pair is exactly what Apple clang folds into a SIMD sincos whose results differ from
-                    CPython's by 1 ulp on rare inputs); exp binds directly — probe-verified bit-identical across the score's exponent domain. The Python side
-                    accumulates with explicit loops, deliberately not the builtin sum(): from CPython 3.12 (gh-100425) that is Neumaier compensated summation,
-                    a different arithmetic expression — measured once on this very algorithm, where one mean landing 1 ulp off moved the demo's ATE at digit ten.
-                    The scenario's seed enters the simulator only — the algorithm itself reads no parameters but the gauge and the three solver knobs.
+                    These are the repository's Python and C++ sources. Both perform the same operations in the same order, and the sandbox above
+                    runs a TypeScript version of the same algorithm. Besides the start pose, the algorithm has four parameters:{" "}
+                    <code>cell_size</code>, <code>lam0</code>, <code>eps</code> and <code>max_iters</code>.
                 </p>}
                 ko={<p>
-                    아래 두 구현은 발췌가 아니라 실제 소스 그대로다. 연산 단위로 서로를 미러링한다: 스캔 순서 버킷팅, μ 와 S 에 대한 좌결합 축적, 이차형식을
-                    (dxq·u1 + dyq·u2)/2 로 평가, 실베스터 판정에 의한 λ 배가, row-0 여인수 전개 — 그리고 브라우저 엔진은 그 계약을 같은 지표로 재생한다. C++ 쪽은
-                    cos/sin 쌍을 dlsym 으로 해석된 스칼라 libm 호출로 라우팅하고(같은 인자 쌍이 바로 Apple clang 이 SIMD sincos 로 접는 대상이고 드문 입력에서
-                    CPython 과 1 ulp 다르다), exp 는 직접 바인딩 — 점수의 지수 도메인에서 비트 동일을 프로브로 검증했다. python 쪽은 명시적 루프로 축적하고 내장
-                    sum() 은 일부러 쓰지 않는다: CPython 3.12(gh-100425) 부터 그건 Neumaier 보정 합이고 — 다른 산술 표현이다 — 바로 이 알고리즘에서 실측한 적 있다,
-                    평균 하나가 1 ulp 어긋나는 것이 데모 ATE 를 열 번째 자리까지 옮긴다. 시나리오의 seed 는 시뮬레이터에만 들어가고 — 알고리즘 자체는 게이지와 솔버
-                    세 개 외의 파라미터를 읽지 않는다.
+                    저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴
+                    것이다. 출발 자세를 빼면 파라미터는 <code>cell_size</code>, <code>lam0</code>, <code>eps</code>, <code>max_iters</code> 네
+                    개다.
                 </p>}
             />
             <CodeTabs
@@ -405,8 +395,8 @@ run(step):
                     },
                 ]}
                 caption={t(
-                    "저장소에서 그대로 embed 한 추정기 소스 — demo 드라이버와 trace 계약은 demos/ 와 core/ 에 있다",
-                    "The estimator sources, embedded from the repository — the demo driver and trace contract live in demos/ and core/",
+                    "Estimator sources from the repository. The demo driver and the trace format are in demos/ and core/.",
+                    "저장소의 추정기 소스. 데모 드라이버와 trace 형식은 demos/와 core/에 있다.",
                 )}
             />
 
@@ -417,26 +407,23 @@ run(step):
                     <a href="https://ieeexplore.ieee.org/document/1249285" target="_blank" rel="noopener noreferrer">
                         <em>The normal distributions transform: a new approach to laser scan matching</em>
                     </a>,
-                    Proc. IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), 2743–2748, 2003 — the
-                    algorithm itself: scan matching by transforming point clouds into continuous probability density functions,
-                    a grid of Gaussian cell distributions, and Newton-style score maximization instead of correspondence.
+                    Proc. IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), 2743–2748, 2003 — the original method: a
+                    grid of normal distributions and Newton's method on the score.
                 </li>
                 <li>
                     M. Magnusson, A. Lilienthal, T. Duckett,{" "}
                     <a href="https://doi.org/10.1002/rob.20204" target="_blank" rel="noopener noreferrer">
                         <em>Scan registration for autonomous mining vehicles using 3D-NDT</em>
                     </a>,
-                    Journal of Field Robotics 24(10):803–825, 2007 — the family's maturation: multi-resolution NDT hierarchies
-                    and the scan-matching-as-density-registration view this page implements in its plainest 2-D form.
+                    Journal of Field Robotics 24(10):803–827, 2007 — the extension of NDT to 3D scans.
                 </li>
                 <li>
-                    M. Magnusson, A. Nuchter, C. Lorken, A. J. Lilienthal, J. Hertzberg,{" "}
+                    M. Magnusson, A. Nüchter, C. Lörken, A. J. Lilienthal, J. Hertzberg,{" "}
                     <a href="https://ieeexplore.ieee.org/document/5152538" target="_blank" rel="noopener noreferrer">
                         <em>Evaluation of 3D registration reliability and speed — a comparison of ICP and NDT</em>
                     </a>,
-                    Proc. IEEE International Conference on Robotics and Automation (ICRA), 3907–3912, 2009 — the branch's
-                    comparative literature: what density-registration buys over point-to-point matching, measured side by side —
-                    exactly the question this page answers with pinned numbers instead of adjectives.
+                    Proc. IEEE International Conference on Robotics and Automation (ICRA), 3907–3912, 2009 — an experimental comparison of the two
+                    methods in this branch.
                 </li>
             </ol>
         </>

@@ -55,79 +55,76 @@ const Features = () => {
         <>
             <T
                 en={<p>
-                    The landmark branches above this one are honest: they consume{" "}
-                    <InlineMath math="(id, \beta, r)"/> observations with association <em>given</em>. But an id
-                    list has to come from somewhere. A raw scan is hundreds of anonymous points that change every
-                    step — a landmark is what survives when you cluster those points into stable candidates and
-                    hand each cluster one identity. This branch is that extraction, done deterministically so the
-                    ids stay identical across languages and runs.
+                    Landmark-based SLAM usually takes <InlineMath math="(id, \beta, r)"/> observations as input and
+                    assumes that the association, which observation belongs to which landmark, is <em>given</em>. Those
+                    ids have to be produced from sensor data first. A raw scan is a set of hundreds of unlabeled points
+                    that change at every step. This branch groups those points into clusters, treats each cluster as a
+                    landmark candidate, and gives it an id.
                 </p>}
                 ko={<p>
-                    이 갈래 위의 랜드마크 계열은 정직하다: association을 <em>주어진 것</em>으로 소비한다 —{" "}
-                    <InlineMath math="(id, \beta, r)"/>. 그런데 그 id 목록은 어딘가에서 와야 한다. 날스캔은
-                    스텝마다 바뀌는 수백 개의 무명 점이고, 랜드마크는 그 점들을 안정적인 후보로 클러스터링하고
-                    각 클러스터에 정체성 하나를 넘길 때 남는 것이다. 이 갈래는 그 추출이고, id가 언어와 실행을
-                    넘어 동일하게 남도록 결정적으로 수행한다.
+                    랜드마크 기반 SLAM은 보통 <InlineMath math="(id, \beta, r)"/> 관측을 입력으로 받고, 어느 관측이
+                    어느 랜드마크의 것인지(association)는 <em>주어졌다</em>고 가정한다. 이 id는 먼저 센서 데이터에서
+                    만들어야 한다. 원본 스캔은 스텝마다 바뀌는, 이름 없는 점 수백 개다. 이 갈래에서는 점들을
+                    클러스터로 묶고, 각 클러스터를 랜드마크 후보로 삼아 id를 붙인다.
                 </p>}
             />
 
             <h2>{t("The Problem", "문제 정의")}</h2>
             <T
                 en={<p>
-                    Input: one scan — a list of hit points in the robot frame, anonymous and dense. Output: a list
-                    of candidate landmarks with stable identities, so that the same physical corner observed at{" "}
-                    <InlineMath math="t"/> and <InlineMath math="t+50"/> carries the same id. Stability is the whole
-                    problem; clustering is just how you get it.
+                    The input is one scan: a dense list of unlabeled hit points in the robot frame. The output is a
+                    list of landmark candidates with stable ids. If the same physical corner is observed at{" "}
+                    <InlineMath math="t"/> and again at <InlineMath math="t+50"/>, it should carry the same id both
+                    times.
                 </p>}
                 ko={<p>
-                    입력: 스캔 하나 — 로봇 프레임의 무명 점 목록, 빽빽하고 이름 없다. 출력: 안정적인 정체성을 가진
-                    후보 랜드마크 목록. 같은 물리적 모서리가 <InlineMath math="t"/>와 <InlineMath math="t+50"/>에서
-                    같은 id를 taşı는 것. 안정성이 문제 전체이고, 클러스터링은 그것을 얻는 수단일 뿐이다.
+                    입력은 스캔 하나, 즉 로봇 프레임에서 표현된 이름 없는 점들의 목록이다. 출력은 id가 안정적으로
+                    유지되는 랜드마크 후보 목록이다. 같은 모서리를 <InlineMath math="t"/>와{" "}
+                    <InlineMath math="t+50"/>에 관측했다면 두 번 모두 같은 id가 붙어야 한다.
                 </p>}
             />
 
-            <CanvasFigure label={"Density over one scan: two clusters survive, the lone point does not"} tight>
+            <CanvasFigure label={t("Density over one scan: two clusters survive, the lone point does not", "스캔 하나의 밀도: 클러스터 둘은 남고 외딴 점은 버려진다")} tight>
                 <ClusterFigure/>
             </CanvasFigure>
 
             <h2>{t("Why Landmarks at All", "왜 랜드마크인가")}</h2>
             <T
                 en={<p>
-                    A grid map carries every hit; a landmark list carries only what repeats. The filter_based branch
-                    pays per landmark, not per cell — its state stays small precisely because someone upstream
-                    decided which points deserved an id. That decision is a modeling choice with teeth: cluster too
-                    eagerly and ids flicker between steps (association lies), cluster too greedily and corners merge
-                    into one smeared landmark. The determinism contract — expand core points strictly in point-index
-                    order — exists so two languages extract the <em>same</em> landmarks from the same scan.
+                    A grid map stores every hit. A landmark map stores only the structures that can be recognized
+                    again, so the state of a landmark-based filter grows with the number of landmarks and not with the
+                    number of cells. The price is that the extraction step has to decide which points form a landmark.
+                    If the criterion is too strict, one object splits into several clusters or disappears in some steps,
+                    and the ids become unreliable. If it is too loose, neighboring corners merge into one landmark. The
+                    implementation here visits points in index order, so the same scan always yields the same clusters
+                    and the same ids.
                 </p>}
                 ko={<p>
-                    격자 지도는 맞은 것 전부를 싣고, 랜드마크 목록은 반복되는 것만 싣는다. filter_based 갈래는
-                    셀당 아니라 랜드마크당 비용을 낸다 — 상류에서 어떤 점이 id를 받을 자격이 있는지 누군가 정했기
-                    때문에 상태가 작은 것이다. 그 결정은 이빨을 가진 모델링 선택이다: 너무 쉽게 클러스터하면 id가
-                    스텝마다 깜빡여 association이 거짓말하고, 너무 탐욕스럽게 클러스터하면 모서리들이 하나의 번진
-                    랜드마크로 합쳐진다. core 점을 점 인덱스 순서대로만 확장한다는 결정성 계약은 두 언어가 같은
-                    스캔에서 <em>같은</em> 랜드마크를 뽑아내게 하려고 존재한다.
+                    격자 지도는 빔이 맞은 점을 모두 저장한다. 랜드마크 지도는 다시 알아볼 수 있는 구조만 저장하므로,
+                    필터의 상태 크기가 셀 수가 아니라 랜드마크 수에 비례한다. 대신 어떤 점들이 랜드마크 하나를
+                    이루는지 추출 단계에서 정해야 한다. 기준이 너무 엄격하면 물체 하나가 여러 클러스터로 쪼개지거나
+                    스텝에 따라 사라져서 id를 믿기 어렵다. 기준이 너무 느슨하면 이웃한 모서리들이 랜드마크 하나로
+                    합쳐진다. 여기서는 점을 인덱스 순서로 방문하므로 같은 스캔에서는 항상 같은 클러스터와 같은 id가
+                    나온다.
                 </p>}
             />
 
             <h2>{t("Density Clustering", "밀도 클러스터링")}</h2>
             <T
                 en={<p>
-                    The extractor is DBSCAN (Ester et al., KDD 1996; the survey by Kriegel, Schubert &amp; Zimek is
-                    the readable tour): a point is <em>core</em> when its <InlineMath math="\varepsilon"/>-ball holds
-                    at least <InlineMath math="minPts"/> points, clusters grow from core points through density
-                    reachability, and noise is whatever no cluster claimed. No centroid iteration, no preset count —
-                    the cluster count falls out of the geometry, which is exactly what a landmark list needs. The
-                    algorithm page derives it; this page exists so the landmark branches never have to pretend ids
-                    fall from the sky.
+                    The extractor is DBSCAN (Ester et al., KDD 1996; Kriegel, Kröger, Sander &amp; Zimek, 2011, is a
+                    readable overview). A point is a <em>core</em> point when its{" "}
+                    <InlineMath math="\varepsilon"/>-neighborhood contains at least <InlineMath math="minPts"/> points.
+                    Clusters grow from core points through density reachability, and points that belong to no cluster
+                    are noise. The number of clusters does not have to be chosen in advance, which suits landmark
+                    extraction, where it is unknown.
                 </p>}
                 ko={<p>
-                    추출기는 DBSCAN(Ester et al., KDD 1996; 읽기 좋은 안내는 Kriegel, Schubert &amp; Zimek의 서베이):
-                    어떤 점의 <InlineMath math="\varepsilon"/> 공이 <InlineMath math="minPts"/>개 이상의 점을 담으면
-                    그 점은 <em>core</em>이고, 클러스터는 core 점에서 밀도 도달성으로 자라고, 노이즈는 어느 클러스터도
-                    가져가지 않은 것이다. 중심 반복 없고, 개수 지정 없다 — 클러스터 수가 기하에서 떨어져 나오는데,
-                    바로 랜드마크 목록이 필요로 하는 것이다. 알고리즘 페이지가 그것을 유도하고, 이 페이지는 랜드마크
-                    갈래들이 id가 하늘에서 떨어진 척하지 않게 하려고 존재한다.
+                    추출에는 DBSCAN을 쓴다(Ester et al., KDD 1996. 개관으로는 Kriegel, Kröger, Sander &amp; Zimek,
+                    2011이 읽기 좋다). 어떤 점의 <InlineMath math="\varepsilon"/>-근방에{" "}
+                    <InlineMath math="minPts"/>개 이상의 점이 있으면 그 점은 <em>core</em> 점이다. 클러스터는 core
+                    점에서 밀도 도달성(density reachability)을 따라 자라고, 어느 클러스터에도 속하지 않는 점은 노이즈가
+                    된다. 클러스터 개수를 미리 정할 필요가 없으므로, 개수를 알 수 없는 랜드마크 추출에 알맞다.
                 </p>}
             />
         </>
