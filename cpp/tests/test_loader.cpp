@@ -1,11 +1,14 @@
 // Scenario / map loaders against the real repo yaml files — the C++ mirror of
 // python/tests/test_loader.py.
 
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <string>
 
 #include <gtest/gtest.h>
 
+#include "slam/core/sim.hpp"
 #include "slam/maps/loader.hpp"
 #include "test_util.hpp"
 
@@ -60,4 +63,25 @@ TEST(Loader, MapPathResolvesAbsolute) {
   std::filesystem::path expected =
       std::filesystem::weakly_canonical(slam::test::repo_path("maps/grid/corridor01.yaml"));
   EXPECT_EQ(std::filesystem::path(sc.map_path), expected);
+}
+
+TEST(Loader, EveryScenarioLandmarkIsObservedAlongThePath) {
+  // A landmark placed inside an occupied cell loads fine but is never visible.
+  int checked = 0;
+  for (const auto& entry :
+       std::filesystem::directory_iterator(slam::test::repo_path("maps/scenarios"))) {
+    if (entry.path().extension() != ".yaml") continue;
+    Scenario sc = load_scenario(entry.path().string());
+    if (!sc.has_landmarks || sc.sensor.type != "landmarks") continue;
+    auto poses = slam::core::resample(sc.waypoints, sc.step_meters);
+    for (const auto& lm : sc.landmarks) {
+      EXPECT_TRUE(std::any_of(poses.begin(), poses.end(), [&](const auto& p) {
+        return std::hypot(lm.x - p.x, lm.y - p.y) <= sc.sensor.range_max &&
+               slam::core::landmark_visible(sc.grid, slam::core::Point{p.x, p.y}, lm);
+      })) << entry.path().filename() << ": landmark (" << lm.x << ", " << lm.y
+          << ") is never visible";
+    }
+    ++checked;
+  }
+  EXPECT_GE(checked, 2);
 }

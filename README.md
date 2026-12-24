@@ -19,7 +19,7 @@ deterministic traces across both languages, and a benchmark matrix (ATE Â· RPE Â
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)
 ![CMake](https://img.shields.io/badge/CMake-%E2%89%A53.20-064F8C.svg)
-![Tests](https://img.shields.io/badge/tests-90%20py%20%2B%2088%20cpp-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-91%20py%20%2B%2089%20cpp-brightgreen.svg)
 
 </div>
 

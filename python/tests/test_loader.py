@@ -1,7 +1,10 @@
 """Scenario / map loaders against the real repo yaml files."""
 
+import math
+
 from conftest import REPO_ROOT
 
+from slam.core.sim import landmark_visible, resample
 from slam.maps.loader import load_map, load_scenario
 
 
@@ -34,3 +37,21 @@ def test_load_landmarks_scenario() -> None:
     assert sc.sensor.beams is None and sc.sensor.fov_deg is None
     assert sc.sensor.sigma_bearing == 0.03
     assert sc.landmarks is not None and len(sc.landmarks) == 10
+
+
+def test_every_scenario_landmark_is_observed_along_the_path() -> None:
+    # A landmark placed inside an occupied cell loads fine but is never visible.
+    checked = 0
+    for path in sorted((REPO_ROOT / "maps" / "scenarios").glob("*.yaml")):
+        sc = load_scenario(path)
+        if sc.landmarks is None or sc.sensor.type != "landmarks":
+            continue
+        poses = resample(list(sc.waypoints), sc.step_meters)
+        for lm in sc.landmarks:
+            assert any(
+                math.hypot(lm[0] - p.x, lm[1] - p.y) <= sc.sensor.range_max
+                and landmark_visible(sc.grid, (p.x, p.y), lm)
+                for p in poses
+            ), f"{path.name}: landmark {lm} is never visible"
+        checked += 1
+    assert checked >= 2
