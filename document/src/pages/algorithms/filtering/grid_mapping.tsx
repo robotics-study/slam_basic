@@ -44,7 +44,7 @@ const GridMapping = () => {
                 </p>}
             />
 
-            <h2>{t("From Bayes per Cell to Log-Odds", "셀별 Bayes에서 log-odds로")}</h2>
+            <h2>{t("Bayes Update of a Cell in Log-Odds", "셀별 Bayes 갱신과 log-odds")}</h2>
             <T
                 en={<>
                     <p>

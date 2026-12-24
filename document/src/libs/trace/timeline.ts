@@ -1,19 +1,35 @@
 // trace 이벤트 열을 재생 가능한 씬으로 접는다 — tools/viz/replay.py의 build_scene 미러.
 // 렌더러는 "seq 이하"의 이벤트만 그린다(누적 레이어). 스캔 점은 GT 자세로 world 복원,
 // 랜드마크 관측은 (range, bearing)에서 world 점으로 복원해 그린다. 색 팔레트는 replay.py와
-// 동일해야 GIF와 브라우저 재생이 같은 실행으로 읽힌다.
+// 맞춰야 GIF와 브라우저 재생이 같은 실행으로 읽힌다.
 import {robotToWorld} from "../geometry";
 import {Point, Pose, TraceEvent, Twist} from "./types";
 
-// replay.py의 고정 팔레트 (테마와 무관 — GIF와 동일한 색이 계약).
-export const GT_COLOR = "#0f172a"        // GT 트레일/로봇
-export const EST_COLOR = "#0d9488"       // 추정 트레일/로봇
-export const PARTICLE_COLOR = "#2563eb"  // 입자 히트맵 상한 (Blues)
-export const LANDMARK_COLOR = "#ca8a04"  // 랜드마크 추정 +
-export const LOOP_COLOR = "#dc2626"      // 루프 클로저 코드
+export interface Palette {
+    gt: string          // GT 트레일/로봇
+    est: string         // 추정 트레일/로봇
+    particle: string    // 입자와 belief 색의 상한
+    map: string         // 점유 셀 색의 상한
+    low: string         // 색의 하한 (확률 0)
+    landmark: string    // 랜드마크 추정 +
+    mark: string        // 실제 랜드마크 x
+    loop: string        // 루프 클로저
+    beam: string
+    hit: string
+    wall: string
+}
 
-// belief/map 히트의 하한 색 (replay의 colormap 시작값).
-export const HEAT_LOW = "#f8fafc"
+// 밝은 테마의 색은 replay.py와 같다. 같은 색을 어두운 배경에 쓰면 GT와 스캔 점이 묻혀서 따로 고른다.
+export const PALETTES: Record<"light" | "dark", Palette> = {
+    light: {
+        gt: "#0f172a", est: "#0d9488", particle: "#2563eb", map: "#7c3aed", low: "#f8fafc", landmark: "#ca8a04",
+        mark: "#64748b", loop: "#dc2626", beam: "#94a3b8", hit: "#334155", wall: "#475569",
+    },
+    dark: {
+        gt: "#f1f5f9", est: "#2dd4bf", particle: "#60a5fa", map: "#a78bfa", low: "#1c2740", landmark: "#facc15",
+        mark: "#94a3b8", loop: "#f87171", beam: "#64748b", hit: "#cbd5e1", wall: "#55637d",
+    },
+}
 
 export interface StepFrame {
     seq: number;

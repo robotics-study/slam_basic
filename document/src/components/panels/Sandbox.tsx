@@ -3,8 +3,8 @@ import CanvasFigure, {modalCanvasSize} from "../CanvasFigure";
 import TracePlayer from "../player/TracePlayer";
 import {loadScenario, LoadedScenario, ScenarioJson} from "../../libs/trace/load";
 import {buildScene} from "../../libs/trace/timeline";
-import {GridMap} from "../../libs/grid";
-import {ParamValue, TraceEvent} from "../../libs/trace/types";
+import {cellToWorld, GridMap} from "../../libs/grid";
+import {ParamValue, Point, TraceEvent} from "../../libs/trace/types";
 import {useTr} from "../../libs/i18n";
 
 // 라이브 sandbox — 페이지의 알고리즘을 브라우저에서 직접 돌린다. 저장소의 Python/C++
@@ -39,6 +39,18 @@ function injectSensor(defaults: Record<string, ParamValue>, scenario: ScenarioJs
         }
     }
     return out
+}
+
+// 셀의 중심이 경로에 이보다 가까우면 벽을 놓지 못한다 (셀의 반대각선 + 로봇 반지름 0.16 m).
+const onPath = (map: GridMap, path: Point[], row: number, col: number): boolean => {
+    const [x, y] = cellToWorld(map, [row, col])
+    const keep = map.resolution * Math.SQRT1_2 + 0.16
+    return path.slice(1).some(([bx, by], k) => {
+        const [ax, ay] = path[k]
+        const [dx, dy] = [bx - ax, by - ay]
+        const u = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+        return Math.hypot(ax + u * dx - x, ay + u * dy - y) < keep
+    })
 }
 
 export interface SandboxProps {
@@ -99,7 +111,8 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
     // 벽 페인팅 — 셀을 드래그하면 격자가 바뀌고 scene 이 다시 돈다.
     const paintCell = (row: number, col: number, occupied: boolean) => {
         setGrid((prev) => {
-            if (!prev) return prev
+            // 로봇은 정해진 경로를 그대로 걷는다. 그 위에 벽을 놓으면 벽을 뚫고 지나가게 된다.
+            if (!prev || !scenario || (occupied && onPath(prev, scenario.path, row, col))) return prev
             const next = {...prev, occupied: [...prev.occupied]}
             next.occupied[row * prev.width + col] = occupied
             return next
@@ -150,8 +163,8 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
                 </button>
             </div>
             <div className="text-xs text-muted text-center">
-                {t("drag cells to draw walls — the scan changes and the estimator re-runs from step 0",
-                   "셀을 드래그해 벽을 그리면 스캔이 바뀌고 추정이 스텝 0부터 다시 돌아갑니다")}
+                {t("Drag cells to draw or erase walls. The scan changes and the estimator runs again from step 0. The path of the robot stays free.",
+                   "셀을 드래그하면 벽을 그리거나 지울 수 있다. 그때마다 스텝 0부터 다시 추정한다. 로봇이 지나가는 길에는 벽을 놓을 수 없다.")}
             </div>
         </div>
     )
@@ -166,8 +179,8 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
     }
 
     return (
-        <CanvasFigure label={label} tight modal={scene && grid ? (
-            <TracePlayer map={grid} scene={scene} panel={modalCanvasSize(1).width}/>
+        <CanvasFigure label={label} modal={scene && grid ? (
+            <TracePlayer map={grid} scene={scene} panel={modalCanvasSize(grid.width / grid.height).width}/>
         ) : undefined}>
             {scene && grid
                 ? <TracePlayer map={grid} scene={scene} footer={controls} onPaintCell={paintCell}/>

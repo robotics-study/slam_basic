@@ -102,7 +102,7 @@ const GraphBased = () => {
                 <GraphFigure/>
             </CanvasFigure>
 
-            <h2>{t("From Filter to Graph", "필터에서 그래프로")}</h2>
+            <h2>{t("Keeping Past Poses as Variables", "과거 자세를 변수로 남기기")}</h2>
             <T
                 en={<p>
                     EKF-SLAM marginalizes out the previous pose at every step. That correlates all the landmarks and

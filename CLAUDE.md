@@ -152,7 +152,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 
 ### 알고리즘 페이지 규칙 (순서 고정)
 
-인트로 → 개념/유도(From X to Y 등) → **Properties and Complexity** → **The Algorithm** → 증명(collapsible) → (반례 등 이론 보조) → **Demo** → **Implementation** → **References**. registry `sections[]` 도 같은 순서로.
+인트로 → 개념/유도(제목에는 다루는 대상을 그대로 적는다) → **Properties and Complexity** → **The Algorithm** → 증명(collapsible) → (반례 등 이론 보조) → **Demo** → **Implementation** → **References**. registry `sections[]` 도 같은 순서로.
 
 - **알고리즘 배치는 항상 계보순**: registry 배열(= 사이드바·pager·홈 카드 순서)은 섹션 순서 filtering → registration → filter_based → graph_based, 섹션 안에서는 계보 순서(예: histogram_filter → particle_filter → mcl). 새 알고리즘도 자기 계보 위치에 끼워 넣는다 (끝에 append 금지).
 - **The Algorithm**: 자료구조·루프 요약 문단 → `Pseudocode` 블록(`# 1~n` 스텝 마커) → 바로 아래 "1. ~한다" 번호 목록으로 각 스텝의 무엇/왜 해설 (예: 리샘플링 시점, association 규칙 같은 함정 포함).
@@ -162,7 +162,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 - **Demo**: 라이브 sandbox(`components/panels/Sandbox.tsx`) — 페이지가 모듈 상수 `runLive`(libs/algorithms 의 TS 엔진 = Python 구현의 정확한 미러)와 preset 시나리오를 넘기면, 브라우저에서 직접 실행하고 재생한다. GT 궤적 위에 추정 궤적·입자 구름·추정 랜드마크·지도 성장이 같은 타임라인으로 굴러간다. TS 엔진은 `scripts/check-engine-parity.mjs` 에 등록해 python trace 와 필드 단위 parity 를 매 빌드 검증하고, 수출 trace(`<algo>/<scenario>.jsonl.gz`)는 parity 의 기준 자료로만 쓰인다.
 - **Implementation**: 실제 저장소 소스를 vite `?raw` 로 embed (사본 금지), python/c++ 탭 토글 + 파일별 GitHub 링크.
 - **References**: 실제 논문 링크(DOI) 필수.
-- **시각 자료 적극 배치**: 페이지·소개마다 Konva figure (CanvasFigure 래핑, 테마 색은 useCanvasColors). 데이터 표는 가운데 정렬(전역 CSS 처리됨).
+- **시각 자료 적극 배치**: 홈의 그림은 실제 시나리오를 Go2가 걷는 3D 장면(`components/panels/intro/HeroMap.tsx`)이다. 로봇 mesh와 걸음은 reinforce_learning_basic에서 가져왔고 라이선스는 `third_party/unitree_go2/`에 있다. three.js는 lazy import로만 부른다. 페이지·소개마다 Konva figure (CanvasFigure 래핑, 테마 색은 useCanvasColors). 데이터 표는 가운데 정렬(전역 CSS 처리됨).
 
 ### 한국어 작문 규칙
 

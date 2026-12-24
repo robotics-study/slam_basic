@@ -36,7 +36,7 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/grid_mapping")),
         sections: [
-            {en: "From Bayes per Cell to Log-Odds", ko: "셀별 Bayes에서 log-odds로"},
+            {en: "Bayes Update of a Cell in Log-Odds", ko: "셀별 Bayes 갱신과 log-odds"},
             {en: "A Beam Point Is Two Updates", ko: "빔 점 하나가 만드는 두 가지 갱신"},
             {en: "The Ray Walks the Grid", ko: "광선이 지나는 셀 찾기"},
             {en: "What No Beam Can Reach", ko: "빔이 닿지 않는 셀"},
@@ -71,7 +71,7 @@ const data: IAlgoData[] = [
         contents: lazy(() => import("./filtering/mcl")),
         sections: [
             {en: "How Many Samples Are Enough?", ko: "표본은 몇 개면 충분한가"},
-            {en: "From Coverage to a Bound", ko: "표본 수의 하한 유도"},
+            {en: "Deriving the Sample Size Bound", ko: "표본 수의 하한 유도"},
             {en: "The Quantile in Closed Form", ko: "분위수의 닫힌 형태 근사"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},

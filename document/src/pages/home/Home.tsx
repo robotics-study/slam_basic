@@ -88,11 +88,6 @@ const Home = () => {
                     <span className="chip">NDT</span>
                     <span className="chip">DBSCAN</span>
                     <span className="chip">EKF-SLAM</span>
-                    <span className="chip">FastSLAM</span>
-                    <span className="chip">GMapping</span>
-                    <span className="chip">FAST-LIO</span>
-                    <span className="chip">Pose Graph · SPA</span>
-                    <span className="chip">Cartographer</span>
                     <span className="chip">C++ / Python</span>
                 </div>
                 <div className="lander-btns">

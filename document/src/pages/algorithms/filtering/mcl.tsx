@@ -112,7 +112,7 @@ const MclPage = () => {
                 </>}
             />
 
-            <h2>{t("From Coverage to a Bound", "표본 수의 하한 유도")}</h2>
+            <h2>{t("Deriving the Sample Size Bound", "표본 수의 하한 유도")}</h2>
             <T
                 en={<>
                     <p>

@@ -137,7 +137,7 @@ const Registration = () => {
                 </p>}
             />
 
-            <h2>{t("From Points to Distributions", "점에서 분포로")}</h2>
+            <h2>{t("Representing a Scan with Distributions", "스캔을 정규분포로 나타내기")}</h2>
             <T
                 en={<ul>
                     <li><strong>ICP</strong> (Besl &amp; McKay 1992) — point-to-point correspondence, a closed-form rigid
