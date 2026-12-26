@@ -51,12 +51,6 @@ export const worldToCell = (map: GridMap, p: Point): Cell => {
     return [row, col]
 }
 
-// world 점 → 셀 좌표의 소수판 [row_f, col_f] — 렌더러의 disp()가 이것을 픽셀로 스케일한다.
-// cell(정수) 중심은 정확히 [r+0.5, c+0.5]에 착지하므로 두 좌표계가 같은 픽셀을 가리킨다.
-export const worldToCellFloat = (map: GridMap, p: Point): [number, number] =>
-    [map.height - (p[1] - map.origin[1]) / map.resolution,
-     (p[0] - map.origin[0]) / map.resolution]
-
 export const inBounds = (map: GridMap, row: number, col: number): boolean =>
     row >= 0 && row < map.height && col >= 0 && col < map.width
 

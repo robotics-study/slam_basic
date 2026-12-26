@@ -1,6 +1,8 @@
 import {ReactNode, useEffect, useMemo, useState} from "react";
 import CanvasFigure, {modalCanvasSize} from "../CanvasFigure";
 import TracePlayer from "../player/TracePlayer";
+import {fieldAspect, wholeOf} from "../3d/Field";
+import {groundOf} from "../player/SlamField";
 import {loadScenario, LoadedScenario, ScenarioJson} from "../../libs/trace/load";
 import {buildScene} from "../../libs/trace/timeline";
 import {cellToWorld, GridMap} from "../../libs/grid";
@@ -41,10 +43,10 @@ function injectSensor(defaults: Record<string, ParamValue>, scenario: ScenarioJs
     return out
 }
 
-// 셀의 중심이 경로에 이보다 가까우면 벽을 놓지 못한다 (셀의 반대각선 + 로봇 반지름 0.16 m).
+// 셀의 중심이 경로에 이보다 가까우면 벽을 놓지 못한다 (셀의 반대각선 + Jackal의 반너비 0.22 m).
 const onPath = (map: GridMap, path: Point[], row: number, col: number): boolean => {
     const [x, y] = cellToWorld(map, [row, col])
-    const keep = map.resolution * Math.SQRT1_2 + 0.16
+    const keep = map.resolution * Math.SQRT1_2 + 0.22
     return path.slice(1).some(([bx, by], k) => {
         const [ax, ay] = path[k]
         const [dx, dy] = [bx - ax, by - ay]
@@ -111,7 +113,7 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
     // 벽 페인팅 — 셀을 드래그하면 격자가 바뀌고 scene 이 다시 돈다.
     const paintCell = (row: number, col: number, occupied: boolean) => {
         setGrid((prev) => {
-            // 로봇은 정해진 경로를 그대로 걷는다. 그 위에 벽을 놓으면 벽을 뚫고 지나가게 된다.
+            // 로봇은 정해진 경로를 그대로 달린다. 그 위에 벽을 놓으면 벽을 뚫고 지나가게 된다.
             if (!prev || !scenario || (occupied && onPath(prev, scenario.path, row, col))) return prev
             const next = {...prev, occupied: [...prev.occupied]}
             next.occupied[row * prev.width + col] = occupied
@@ -180,7 +182,7 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
 
     return (
         <CanvasFigure label={label} modal={scene && grid ? (
-            <TracePlayer map={grid} scene={scene} panel={modalCanvasSize(grid.width / grid.height).width}/>
+            <TracePlayer map={grid} scene={scene} panel={modalCanvasSize(fieldAspect(wholeOf(groundOf(grid)))).width}/>
         ) : undefined}>
             {scene && grid
                 ? <TracePlayer map={grid} scene={scene} footer={controls} onPaintCell={paintCell}/>

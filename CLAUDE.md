@@ -148,7 +148,7 @@ PYTHONPATH=$PWD/python python tools/web_export/export_web_assets.py \
 
 ## 문서 사이트 (document/)
 
-React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어는 `<T en ko>`. 사이트 섹션(`filtering` / `registration` / `filter_based` / `graph_based`)은 저장소 코드 디렉토리와 1:1 미러 — 알고리즘 페이지는 `pages/algorithms/<section>/<slug>.tsx`, 카드·사이드바 그룹핑도 같은 섹션 키를 쓴다. 빌드/검증: `cd document && ./node_modules/.bin/tsc --noEmit && node scripts/check-engine-parity.mjs && node scripts/check-tex.mjs && yarn build`, dev 서버 `yarn dev`. check-tex 는 모든 math 문자열을 KaTeX 에 실제 렌더해 파싱 에러와 strict warn 을 잡는다. JSX attribute 문자열은 JS 이스케이프를 처리하지 않으니 math="..." 에는 역슬래시를 단일로 적는다 — 이중으로 적으면 개시 매크로 + 리터럴 텍스트가 렌더되고, checker 는 그 클래스를 warn 으로 잡아낸다.
+React 18 + Vite + TS + Tailwind SPA. 개념 그림은 Konva(2D), 추정기 데모는 three.js(3D), 수식은 KaTeX, 이중언어는 `<T en ko>`. 사이트 섹션(`filtering` / `registration` / `filter_based` / `graph_based`)은 저장소 코드 디렉토리와 1:1 미러 — 알고리즘 페이지는 `pages/algorithms/<section>/<slug>.tsx`, 카드·사이드바 그룹핑도 같은 섹션 키를 쓴다. 빌드/검증: `cd document && ./node_modules/.bin/tsc --noEmit && node scripts/check-engine-parity.mjs && node scripts/check-tex.mjs && yarn build`, dev 서버 `yarn dev`. check-tex 는 모든 math 문자열을 KaTeX 에 실제 렌더해 파싱 에러와 strict warn 을 잡는다. JSX attribute 문자열은 JS 이스케이프를 처리하지 않으니 math="..." 에는 역슬래시를 단일로 적는다 — 이중으로 적으면 개시 매크로 + 리터럴 텍스트가 렌더되고, checker 는 그 클래스를 warn 으로 잡아낸다.
 
 ### 알고리즘 페이지 규칙 (순서 고정)
 
@@ -162,6 +162,7 @@ React 18 + Vite + TS + Tailwind SPA. 2D 는 Konva, 수식은 KaTeX, 이중언어
 - **Demo**: 라이브 sandbox(`components/panels/Sandbox.tsx`) — 페이지가 모듈 상수 `runLive`(libs/algorithms 의 TS 엔진 = Python 구현의 정확한 미러)와 preset 시나리오를 넘기면, 브라우저에서 직접 실행하고 재생한다. GT 궤적 위에 추정 궤적·입자 구름·추정 랜드마크·지도 성장이 같은 타임라인으로 굴러간다. TS 엔진은 `scripts/check-engine-parity.mjs` 에 등록해 python trace 와 필드 단위 parity 를 매 빌드 검증하고, 수출 trace(`<algo>/<scenario>.jsonl.gz`)는 parity 의 기준 자료로만 쓰인다.
 - **Implementation**: 실제 저장소 소스를 vite `?raw` 로 embed (사본 금지), python/c++ 탭 토글 + 파일별 GitHub 링크.
 - **References**: 실제 논문 링크(DOI) 필수.
+- **데모는 3D**: sandbox는 `components/player/SlamField.tsx`가 `components/3d/Field.tsx`에 층(`layers`)으로 그린다. 로봇은 앞에 2D LiDAR를 단 Clearpath Jackal이고, 노란 로봇이 실제 자세, 비쳐 보이는 로봇이 추정이다. `tools/web_export/pack_robot.py`가 공개 mesh를 묶어 `document/public/robots/jackal.bin`을 만들고 라이선스는 `third_party/clearpath_jackal/`에 있다.
 - **시각 자료 적극 배치**: 홈의 그림은 실제 시나리오를 Go2가 걷는 3D 장면(`components/panels/intro/HeroMap.tsx`)이다. 로봇 mesh와 걸음은 reinforce_learning_basic에서 가져왔고 라이선스는 `third_party/unitree_go2/`에 있다. three.js는 lazy import로만 부른다. 페이지·소개마다 Konva figure (CanvasFigure 래핑, 테마 색은 useCanvasColors). 데이터 표는 가운데 정렬(전역 CSS 처리됨).
 
 ### 한국어 작문 규칙
