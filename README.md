@@ -110,4 +110,4 @@ PYTHONPATH=$PWD/python .venv/bin/python tools/bench/run_matrix.py --out out/repo
 
 ## 라이선스
 
-코드는 [LICENSE](LICENSE)를 따른다. 문서 사이트 홈의 Go2 모델(`document/public/robots/`)은 Unitree의 것으로, [BSD-3-Clause](third_party/unitree_go2/LICENSE) 조건으로 쓴다.
+코드는 [LICENSE](LICENSE)를 따른다. 문서 사이트 홈의 Go2 모델(`document/public/robots/`)은 Unitree의 것으로, [BSD-3-Clause](third_party/unitree_go2/LICENSE) 조건으로 쓴다. 데모의 Jackal 모델은 Clearpath Robotics의 것으로, 역시 [BSD-3-Clause](third_party/clearpath_jackal/LICENSE) 조건으로 쓴다.

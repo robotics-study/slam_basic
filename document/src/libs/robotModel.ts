@@ -2,10 +2,11 @@ import * as THREE from "three"
 import {toCreasedNormals} from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {resolvePath} from "./url"
 
-// reinforce_learning_basic 저장소의 tools/pack_robot.py가 쓴 로봇 mesh 파일을 읽는다. 맨 앞 4바이트가 JSON 헤더의 길이이고, 그 뒤에
+// tools/web_export/pack_robot.py(Jackal)와 reinforce_learning_basic 저장소의 tools/pack_robot.py(Go2)가 쓴 로봇 mesh 파일을 읽는다. 맨 앞 4바이트가 JSON 헤더의 길이이고, 그 뒤에
 // mesh마다 16비트로 양자화한 꼭짓점과 삼각형 번호가 이어진다.
 interface Header {
     bodies: string[]
+    rest?: Array<[number, number, number]>      // body가 처음 놓이는 자리. 시뮬레이터가 자세를 주는 로봇에는 없다
     geoms: Array<{body: number; mesh: string; color: number[]; pos: number[]; quat: number[]}>
     meshes: Record<string, {offset: number; vertices: number; triangles: number; low: number[]; size: number}>
 }
@@ -42,7 +43,11 @@ export async function loadRobot(name: string): Promise<THREE.Group[]> {
         geometries[mesh] = toCreasedNormals(indexed, Math.PI / 5)
         indexed.dispose()
     }
-    const bodies = header.bodies.map(() => new THREE.Group())
+    const bodies = header.bodies.map((_, b) => {
+        const body = new THREE.Group()
+        body.position.fromArray(header.rest?.[b] ?? [0, 0, 0])
+        return body
+    })
     for (const g of header.geoms) {
         const material = new THREE.MeshStandardMaterial({
             color: new THREE.Color(...(g.color as [number, number, number])), roughness: 0.55, metalness: 0.15,

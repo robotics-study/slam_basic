@@ -2,7 +2,8 @@ import {ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {GridMap} from "../../libs/grid";
 import {Palette, PALETTES, SlamScene} from "../../libs/trace/timeline";
 import {useTheme} from "../../libs/useTheme";
-import GridCanvas from "../2d/GridCanvas";
+import {fieldAspect, wholeOf} from "../3d/Field";
+import SlamField, {groundOf} from "./SlamField";
 import {useTr} from "../../libs/i18n";
 
 // SLAM 재생은 단일 위상이다 — 이벤트 스트림이 곧 애니메이션. tick 은 "보이는 이벤트 수"
@@ -18,7 +19,7 @@ interface TracePlayerProps {
     map: GridMap;
     scene: SlamScene;
     autoPlay?: boolean;
-    // 캔버스 폭(px). 생략하면 본문 폭에 맞춘다.
+    // 화면 폭(px). 생략하면 본문 폭에 맞춘다.
     panel?: number;
     // 플레이어 아래 추가 컨트롤 (sandbox의 프리셋/파라미터 칩 등).
     footer?: ReactNode;
@@ -48,8 +49,8 @@ const SceneLegend = ({scene}: {scene: SlamScene}) => {
         [scene.beliefs.length > 0, "■", palette.particle, "belief"],
         [scene.mapDiffs.length > 0, "■", palette.map, t("mapped as occupied", "점유로 추정한 셀")],
         [scene.steps.some((s) => s.points.length > 0), "●", palette.hit, t("current measurement", "현재 관측")],
-        [scene.gtLandmarks.length > 0, "×", palette.mark, t("true landmark", "실제 landmark")],
-        [scene.landmarkFrames.length > 0, "+", palette.landmark, t("estimated landmark", "추정한 landmark")],
+        [scene.gtLandmarks.length > 0, "▮", palette.mark, t("true landmark", "실제 landmark")],
+        [scene.landmarkFrames.length > 0, "▮", palette.landmark, t("estimated landmark", "추정한 landmark")],
         [true, "■", palette.wall, t("wall", "벽")],
     ]
     return (
@@ -92,7 +93,7 @@ const TracePlayer = ({map, scene, autoPlay = true, panel, footer, onPaintCell}: 
             seen.disconnect()
         }
     }, [])
-    const width = panel ?? Math.min(room, MAX_WIDTH, MAX_HEIGHT * map.width / map.height)
+    const width = panel ?? Math.min(room, MAX_WIDTH, MAX_HEIGHT * fieldAspect(wholeOf(groundOf(map))))
 
     useEffect(() => {
         if (!playing || finished || !visible) return
@@ -126,7 +127,7 @@ const TracePlayer = ({map, scene, autoPlay = true, panel, footer, onPaintCell}: 
 
     return (
         <div ref={box} className="flex flex-col gap-2 items-center w-full">
-            {width > 0 && <GridCanvas map={map} panel={width * Math.max(1, map.height / map.width)} scene={scene} cutoff={tick} onPaintCell={onPaintCell}/>}
+            {width > 0 && <SlamField map={map} width={width} scene={scene} cutoff={tick} onPaintCell={onPaintCell}/>}
             <SceneLegend scene={scene}/>
 
             <div className="flex items-center gap-1.5 text-xs text-muted w-full" style={{maxWidth: Math.max(300, width)}}>

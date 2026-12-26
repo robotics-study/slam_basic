@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from "react";
 
 export type Theme = "light" | "dark";
 
-// 캔버스(Konva/Babylon)는 CSS 변수를 못 읽으므로 현재 테마를 JS로 직접 판정한다.
+// 캔버스(Konva, three.js)는 CSS 변수를 못 읽으므로 현재 테마를 JS로 직접 판정한다.
 // 우선순위: 명시적 data-theme 속성 > 시스템 prefers-color-scheme.
 function resolveTheme(): Theme {
     const attr = document.documentElement.getAttribute("data-theme");
