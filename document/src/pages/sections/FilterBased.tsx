@@ -51,7 +51,7 @@ const Figure = () => {
                 </Stage>
                 <figcaption className="text-xs text-muted text-center mt-1 block">
                     {t("one pose estimate, its covariance, and the landmarks it observes",
-                       "추정 pose와 공분산, 그 pose에서 관측한 landmark")}
+                       "추정 pose와 covariance, 그 pose에서 관측한 landmark")}
                 </figcaption>
             </figure>
         </div>
@@ -90,14 +90,14 @@ const FilterBased = () => {
                 </p>}
                 ko={<p>
                     구하려는 것은 joint posterior <InlineMath math="p(x_t, m \mid z_{1:t}, u_{1:t})"/>다. landmark를
-                    상태에 넣은 EKF-SLAM은 augmented state vector와 그 공분산을 유지한다. 관측 하나가 들어오면 관측한
-                    landmark의 추정이 바뀌고, 공분산의 off-diagonal 블록을 통해 pose와 다른 landmark의 추정도 함께
+                    상태에 넣은 EKF-SLAM은 augmented state vector와 그 covariance를 유지한다. 관측 하나가 들어오면 관측한
+                    landmark의 추정이 바뀌고, covariance의 off-diagonal 블록을 통해 pose와 다른 landmark의 추정도 함께
                     바뀐다. landmark를 다시 관측했을 때 누적된 drift를 보정할 수 있는 것은 이 상관 덕분이다.
-                    대신 공분산 전체를 저장해야 하고, 그 크기는 landmark 수의 제곱으로 커진다.
+                    대신 covariance 전체를 저장해야 하고, 그 크기는 landmark 수의 제곱으로 커진다.
                 </p>}
             />
 
-            <CanvasFigure label={t("Augmented state: pose belief and landmark beliefs share one covariance", "augmented state: pose와 landmark의 belief가 하나의 공분산을 공유한다")} tight>
+            <CanvasFigure label={t("Augmented state: pose belief and landmark beliefs share one covariance", "augmented state: pose와 landmark의 belief가 하나의 covariance를 공유한다")} tight>
                 <Figure/>
             </CanvasFigure>
 
@@ -115,7 +115,7 @@ const FilterBased = () => {
                 ko={<p>
                     pose trajectory가 주어지면 landmark들은 서로 conditionally independent하다. 따라서 joint posterior는 trajectory의
                     posterior와 landmark별 작은 posterior의 곱으로 분해된다. sample로 나타내야 하는 것은 trajectory뿐이다.
-                    particle 하나는 trajectory 가설 하나와 landmark마다 저차원 EKF 하나를 가지며, particle 가중치가 trajectory의 분포를
+                    particle 하나는 trajectory 가설 하나와 landmark마다 저차원 EKF 하나를 가지며, particle weight가 trajectory의 분포를
                     나타낸다. 이를 Rao-Blackwellization이라고 한다. FastSLAM 1.0은 새 pose를 motion model에서만 뽑는다.
                     FastSLAM 2.0은 현재 관측까지 반영한 proposal distribution에서 뽑으므로, motion noise에 비해 센서가 정확할
                     때 훨씬 적은 particle로 충분하다.

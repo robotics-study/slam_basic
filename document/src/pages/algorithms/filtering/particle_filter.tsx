@@ -137,7 +137,7 @@ const ParticleFilterPage = () => {
                     <p>
                         particle에서 쏜 광선이 아무것도 맞히지 못하면 예상 거리로 sentinel{" "}
                         <InlineMath math="e = \text{range}_{\max} + \mathrm{res}"/>를 쓴다. 이 particle이 free space로 예상한 곳에서
-                        점이 관측된 것이므로 큰 penalty를 받는다. 이어서 최댓값을 뺀 likelihood를 가중치에 곱하고 정규화한다.
+                        점이 관측된 것이므로 큰 penalty를 받는다. 이어서 최댓값을 뺀 likelihood를 weight에 곱하고 정규화한다.
                     </p>
                     <BlockMath math="w^i \leftarrow \frac{w^i \exp(ll^i - m)}{\sum_j w^j \exp(ll^j - m)},\qquad m = \max_j ll^j"/>
                     <p>
@@ -204,17 +204,17 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        resampling을 하지 않으면 weight degeneracy가 생긴다. 몇 스텝만 지나도 거의 모든 가중치가 particle 하나에 몰리고
-                        나머지는 추정에 기여하지 못한다. 가중치가 몰린 정도는 effective sample size(ESS)로 잰다. 이
+                        resampling을 하지 않으면 weight degeneracy가 생긴다. 몇 스텝만 지나도 거의 모든 weight가 particle 하나에 몰리고
+                        나머지는 추정에 기여하지 못한다. Weight가 몰린 정도는 effective sample size(ESS)로 잰다. 이
                         값이 particle 수의 절반 아래로 떨어질 때만 resampling한다.
                     </p>
                     <BlockMath math="\mathrm{ESS} = \frac{1}{\sum_i (w^i)^2},\qquad \text{resample when } \mathrm{ESS} < \frac{N}{2}"/>
                     <p>
                         resampling에는 multinomial 대신 <em>systematic</em> 방식을 쓴다. 균일 난수{" "}
                         <InlineMath math="u \in [0, 1/N)"/> 하나로 등간격 threshold <InlineMath math="u + j/N"/>이 모두 정해진다.
-                        누적 가중치를 따라가면서 threshold가 누적합보다 크면(<InlineMath math="\gt;"/>) 다음 particle로 넘어가는
+                        누적 weight를 따라가면서 threshold가 누적합보다 크면(<InlineMath math="\gt;"/>) 다음 particle로 넘어가는
                         식으로 ancestor를 고른다. 난수 하나로 <InlineMath math="[0,1)"/>의 모든 구간에 threshold가 하나씩 놓이므로,
-                        대개 독립적으로 뽑는 multinomial 방식보다 분산이 작다. resampling이 끝나면 가중치는 모두{" "}
+                        대개 독립적으로 뽑는 multinomial 방식보다 분산이 작다. resampling이 끝나면 weight는 모두{" "}
                         <InlineMath math="1/N"/>이 된다.
                     </p>
                 </>}
@@ -240,9 +240,9 @@ const ParticleFilterPage = () => {
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> 합이 1인 가중치에 대해{" "}
-                            <InlineMath math="1 \le \mathrm{ESS} \le N"/>이다. 왼쪽 등호는 particle 하나가 가중치를 모두 가질
-                            때, 오른쪽 등호는 모든 가중치가 같을 때만 성립한다.
+                            <strong>주장.</strong> 합이 1인 weight에 대해{" "}
+                            <InlineMath math="1 \le \mathrm{ESS} \le N"/>이다. 왼쪽 등호는 particle 하나가 weight를 모두 가질
+                            때, 오른쪽 등호는 모든 weight가 같을 때만 성립한다.
                         </p>
                         <p>
                             <strong>증명.</strong> <InlineMath math="w^i \le 1"/>이므로{" "}
@@ -250,7 +250,7 @@ const ParticleFilterPage = () => {
                             <InlineMath math="\mathrm{ESS} \ge 1"/>을 얻는다. <InlineMath math="1 = \sum w^i \cdot 1"/>에
                             Cauchy–Schwarz 부등식을 적용하면 <InlineMath math="1 \le N \sum (w^i)^2"/>이므로{" "}
                             <InlineMath math="\mathrm{ESS} \le N"/>이다. 등호 조건은 두 부등식의 등호 조건에서 나온다. 특히
-                            가중치가 균일하면 <InlineMath math="\ \mathrm{ESS} < N/2"/>를 만족할 수 없으므로 resampling이
+                            weight가 균일하면 <InlineMath math="\ \mathrm{ESS} < N/2"/>를 만족할 수 없으므로 resampling이
                             일어나지 않는다. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
@@ -296,7 +296,7 @@ const ParticleFilterPage = () => {
                         줄지 않는다(demo의 ATE는 약 0.057 m). 전방 부채꼴 스캔으로 정해지지 않는 방향의 퍼짐도 남는다. demo의{" "}
                         <InlineMath math="t=0"/>에는 동쪽을 보는 particle과 서쪽을 보는 particle이 함께 남아 있다(resampling 후 서로
                         다른 particle 42개, heading 표준편차 ≈ 1.36 rad). 첫 <em>동쪽 이동</em>에서 서쪽을 보는 particle이 제거된다.
-                        이때 resampling 후 남는 서로 다른 particle이 하나뿐이어서 공분산은 반올림 오차 수준으로 떨어진다. 그 뒤로는
+                        이때 resampling 후 남는 서로 다른 particle이 하나뿐이어서 covariance는 반올림 오차 수준으로 떨어진다. 그 뒤로는
                         motion noise <InlineMath math="\sigma_{xy}"/>, <InlineMath math="\sigma_\theta"/>가 particle을 다시
                         퍼뜨리며 tracking이 이어진다. <code>n_particles</code>를 바꿔도 지표는 거의 변하지 않는다. 여기서 정확도를
                         제한하는 것은 <InlineMath math="N"/>이 아니라 likelihood이기 때문이다.
@@ -354,7 +354,7 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                 </ol>}
                 ko={<ol>
                     <li><strong>Prior.</strong> 선언된 출발 셀 × 전체 heading에서 균일하다. 위치는 셀 하나 범위로 알고,
-                        방향은 전혀 모른다. particle마다 난수를 세 번 뽑으며 가중치는 모두 <InlineMath math="1/N"/>이다.</li>
+                        방향은 전혀 모른다. particle마다 난수를 세 번 뽑으며 weight는 모두 <InlineMath math="1/N"/>이다.</li>
                     <li><strong>Likelihood.</strong> 시뮬레이터와 같은 DDA raycast를 particle의 pose에서{" "}
                         <InlineMath math="\theta^i + \beta"/> 방향으로 수행한다. 아무것도 맞히지 못하면 sentinel{" "}
                         <InlineMath math="\text{range}_{\max}+\mathrm{res}"/>를 예상 거리로 쓴다.</li>
@@ -386,7 +386,7 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                 ko={<>
                     <p>
                         아래 sandbox는 이 추정기를 브라우저에서 실행한다. 셀을 드래그해 벽을 그리거나 지우면 스캔이 바뀌고
-                        추정이 스텝 0부터 다시 돈다. 점은 particle이고 색은 <InlineMath math="w \cdot N"/>을 나타낸다. 가중치가
+                        추정이 스텝 0부터 다시 돈다. 점은 particle이고 색은 <InlineMath math="w \cdot N"/>을 나타낸다. Weight가
                         크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 출발 셀 주변이 점대칭이라{" "}
                         <InlineMath math="t=0"/>에는 두 방향의 particle이 모두 살아남는다(서로 다른 particle 42개, heading 표준편차 ≈
                         1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 제거되고, 이후로는 tracking이 이어진다(

@@ -116,7 +116,7 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
         },
     }), [scene, steps.length, poses.length, thin, palette])
 
-    // particle은 로봇에 가리지 않도록 로봇 바로 위에 띄운다. 가중치가 큰 particle일수록 짙다.
+    // particle은 로봇에 가리지 않도록 로봇 바로 위에 띄운다. Weight가 큰 particle일수록 짙다.
     const cloud = until(scene.clouds, cutoff).at(-1)
     const cloudLayer = useMemo<Layers>(() => {
         if (!cloud) return {}

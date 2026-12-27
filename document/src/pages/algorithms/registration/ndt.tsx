@@ -83,9 +83,9 @@ const NdtPage = () => {
                     </p>
                     <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(\varphi)\,x_i + t - \mu_{k(i)}"/>
                     <p>
-                        논문은 정규화한 공분산 <InlineMath math="\Sigma = S/n"/>을 쓰지만 이 구현은 <InlineMath math="S"/>를 그대로 쓴다.{" "}
+                        논문은 정규화한 covariance <InlineMath math="\Sigma = S/n"/>을 쓰지만 이 구현은 <InlineMath math="S"/>를 그대로 쓴다.{" "}
                         <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>이므로 Gaussian의 폭은 정규화했을 때보다{" "}
-                        <InlineMath math="\sqrt{n}"/>배 넓고, 0.25 m의 변위도 덮기 쉽다. 같은 시나리오에서 정규화한 공분산을 쓰면 오차가 더
+                        <InlineMath math="\sqrt{n}"/>배 넓고, 0.25 m의 변위도 덮기 쉽다. 같은 시나리오에서 정규화한 covariance를 쓰면 오차가 더
                         컸다. ATE는 0.052 대신 0.078이었고, 스텝 2의 움직임은 참값 +0.25 대신 +0.365로 나왔다.
                     </p>
                     <p>
@@ -258,7 +258,7 @@ const NdtPage = () => {
                 </p>}
                 ko={<p>
                     스텝마다 직전 스캔으로 셀별 정규분포를 만들고, 새 스캔의 score를 최대화한 다음, 결과를 pose에 합성한다. ICP와 마찬가지로 이
-                    구현에는 노이즈 모델이 없고 공분산도 출력하지 않는다.
+                    구현에는 노이즈 모델이 없고 covariance도 출력하지 않는다.
                 </p>}
             />
             <Pseudocode code={`build_field(points, cell):                                  # one distribution per cell
@@ -306,7 +306,7 @@ run(step):
                         더한다.</li>
                     <li><strong>Damped Newton.</strong> H+λI가 positive definite가 될 때까지 λ를 두 배씩 키우고, line search는 score가 좋아지는
                         스텝만 받아들인다. local solution으로 수렴하며, <code>max_iters</code>는 반복 횟수를 제한한다.</li>
-                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 공분산은 없다.</li>
+                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 covariance는 없다.</li>
                 </ol>}
             />
 

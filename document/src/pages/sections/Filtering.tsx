@@ -186,7 +186,7 @@ const FilteringEstimation = () => {
                     알고리즘은 이 적분을 처리하는 방법에서 갈린다. pose를 셀로 이산화하면 적분이 유한 합이 되어
                     그대로 계산할 수 있다. 이것이 histogram filter다. pose를 연속으로 두면 belief를 sample로
                     나타낸다. motion model에서 pose <InlineMath math="M"/>개를 뽑고, 예측한 관측이{" "}
-                    <InlineMath math="z_t"/>와 얼마나 맞는지에 따라 가중치를 매기고, 가중치가 소수의 sample에
+                    <InlineMath math="z_t"/>와 얼마나 맞는지에 따라 weight를 매기고, weight가 소수의 sample에
                     몰리면 resampling한다. 이것이 particle filter다. 알려진 지도 위의 localization에 쓰면 Monte Carlo
                     Localization이라고 부른다.
                 </p>}

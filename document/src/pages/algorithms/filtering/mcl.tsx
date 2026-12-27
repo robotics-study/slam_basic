@@ -253,7 +253,7 @@ const MclPage = () => {
                     resampling, moving and weighting happen inside one loop that draws samples until the stopping rule holds.
                 </p>}
                 ko={<p>
-                    motion model, likelihood, 추정값 계산은 앞 페이지와 같다. 다른 점은 resampling, 이동, 가중치 계산을 루프 하나 안에서
+                    motion model, likelihood, 추정값 계산은 앞 페이지와 같다. 다른 점은 resampling, 이동, weight 계산을 루프 하나 안에서
                     sample 단위로 수행하고, 정지 조건을 만족할 때까지 sample을 뽑는다는 것이다.
                 </p>}
             />

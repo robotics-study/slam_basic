@@ -2,8 +2,8 @@
 # 의 bootstrap 필터와 Fox·Burgard·Dellaert·Thrun(AAAI 1999) 및 Dellaert·Fox·Burgard·Thrun(ICRA 1999)
 # 의 초기 Monte Carlo localization). 상태는 연속 pose
 # (x, y, θ)이고 belief 는 sample 덩어리다: 매 스텝 particle마다 motion noise를 그린다(x ⊕ (u + ε)),
-# 관측은 스캔 점마다 기댓값 raycast 의 Gaussian으로 가중치를 곱하고, ESS < N/2 이면 systematic
-# resampling으로 가중치가 작은 particle을 가중치가 큰 particle의 사본으로 바꾼다.
+# 관측은 스캔 점마다 기댓값 raycast 의 Gaussian으로 weight를 곱하고, ESS < N/2 이면 systematic
+# resampling으로 weight가 작은 particle을 weight가 큰 particle의 사본으로 바꾼다.
 #
 # 초기화: 선언된 출발 셀(x0/y0 가 가리키는 셀) 안에서 균일 × heading 은 [−π, π) 전체 — 포지션은
 # 셀 하나로 알려져 있고 방향은 전혀 모른다(local localization; sample 수를 정하는 문제는 mcl 에서 다룬다). 시나리오의

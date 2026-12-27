@@ -2,7 +2,7 @@
 // Cheeseman, ICRA 1987; Smith & Cheeseman, IJRR 1986이 앞선 연구다). filter_based 섹션의 첫
 // 알고리즘으로, 지도가 상태의 일부다. association은 주어지며, 처음 보는 id는 상태를 증강하고 아는
 // id는 상태를 보정한다. 상태 벡터는 x = [px, py, θ | l_0x, l_0y, l_1x, …]이고 pose와 landmark가
-// 공분산 Σ 하나를 함께 쓴다. JS 산술은 libm과 ulp 단위로
+// covariance Σ 하나를 함께 쓴다. JS 산술은 libm과 ulp 단위로
 // 다를 수 있어서(사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 —
 // 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
 // k 오름차순 행렬곱, 상삼각만 계산하고 하삼각은 복사, Joseph 형식, 새 landmark는 갱신이 아니라 state augmentation.
@@ -58,10 +58,10 @@ function invert2(m: number[][]): number[][] {
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// t = 0은 선언된 start pose를 공분산 0으로 채택하고, 이후 스텝은
+// t = 0은 선언된 start pose를 covariance 0으로 채택하고, 이후 스텝은
 // predict(pose 합성 + FΣFᵀ + Q) 후 관측을 id 오름차순으로 소비한다: 알려진 slot은 Joseph
 // 형식 표준 갱신, 알려지지 않은 id는 state augmentation(평균 = back-projection — innovation이 0이므로 평균 보정이
-// 없고, 공분산만 B⁻¹WB⁻ᵀ 블록 + 크로스 −GB⁻ᵀ로 자란다). 이벤트 순서는 pose_estimated(cov)
+// 없고, covariance만 B⁻¹WB⁻ᵀ 블록 + 크로스 −GB⁻ᵀ로 자란다). 이벤트 순서는 pose_estimated(cov)
 // 먼저, landmarks_updated(slot 순서, sx/sy 포함) 나중.
 export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                            params: Record<string, ParamValue>): TraceEvent[] {
@@ -81,7 +81,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
     // 상태: x[0..2]는 pose, 그다음 발견된 landmark마다 (x, y) 쌍 — 관측 순서. ids는 slot k →
     // 시나리오 landmark id(id가 순서 밖으로 올 때 slot ≠ id — 교육점이고 숨기지 않는다).
     let x: number[] = []
-    let p: number[][] = [] // dense 공분산 — 같은 slot 레이아웃
+    let p: number[][] = [] // dense covariance — 같은 slot 레이아웃
     const ids: number[] = []
     const poses: Pose[] = []
 
@@ -292,7 +292,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                      ...(step.odom !== undefined ? {odom: step.odom} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!initialized) {
-            // t = 0은 선언된 start pose를 공분산 0으로 채택한다. 이 저장소에서는 start pose를
+            // t = 0은 선언된 start pose를 covariance 0으로 채택한다. 이 저장소에서는 start pose를
             // 안다고 가정한다.
             x = [x0, y0, thetaDeg * Math.PI / 180]
             p = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]

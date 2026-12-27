@@ -97,7 +97,7 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
     }
 
     // --- resample: ESS = 1/Σw² 가 N/2 아래로 떨어지면 systematic 리샘플 — 단일 드로를
-    // [0, 1/N)에 스케일하고 누적 가중치 워크는 strict `>`, 매 복사 후 u += 1/N(마지막은 무사용).
+    // [0, 1/N)에 스케일하고 누적 weight 워크는 strict `>`, 매 복사 후 u += 1/N(마지막은 무사용).
     function resampleIfEffective(): void {
         let essDen = 0.0
         for (let i = 0; i < n; i++) {

@@ -8,7 +8,7 @@
 # 한 번만 계산한다.
 #
 # t=0 은 고정 크기(max_particles) uniform prior에 첫 스캔 likelihood를 곱하고, t≥1 부터 KLD 루프가
-# 매 스텝 resample-move-reweight 를 돈다(ancestor 워크는 strict `>` 누적 가중치 워크 — particle filter와 같은
+# 매 스텝 resample-move-reweight 를 돈다(ancestor 워크는 strict `>` 누적 weight 워크 — particle filter와 같은
 # multinomial 리샘플; KLD 는 언제 멈추는가만 바꾼다). 시나리오의 odom_noise 는 0: drift는 필터의
 # σ_xy/σ_θ 가 선언하고 particle이 직접 그린다. sigma_range/range_max 는 시나리오 센서에서 주입된다(주입 계약).
 algorithm: mcl

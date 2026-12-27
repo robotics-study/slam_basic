@@ -28,7 +28,7 @@ const EkfSlamPage = () => {
                     features 섹션에서는 id가 붙은 landmark 후보를 만들었다. 이 페이지에서는 <InlineMath math="(id, bearing, range)"/> 관측으로 pose와
                     지도를 <strong>함께</strong> 추정한다. 상태 벡터는{" "}
                     <InlineMath math="x = [p_x, p_y, \theta \mid l_{0x}, l_{0y}, l_{1x}, l_{1y}, \dots]"/>이다. pose 뒤에 지금까지 발견한 landmark마다 (x,
-                    y) 쌍이 하나씩 붙는다. 상태 전체를 dense 공분산 <InlineMath math="\Sigma"/> 하나로 나타내며, landmark가 추가될 때마다 커진다.
+                    y) 쌍이 하나씩 붙는다. 상태 전체를 dense covariance <InlineMath math="\Sigma"/> 하나로 나타내며, landmark가 추가될 때마다 커진다.
                     filtering 섹션에서는 알려진 지도에서 pose를, 알려진 pose에서 지도를 추정했다. 여기서는 둘을 Gaussian 하나에 담는다. 이런 augmented state는
                     Smith, Self &amp; Cheeseman(1987)의 stochastic map에서 나왔다. association은 여전히 <em>주어진다</em>. 모든 관측에 올바른 landmark
                     id가 붙어서 들어온다.
@@ -71,7 +71,7 @@ const EkfSlamPage = () => {
                         <InlineMath math="[0, 2, 3, 4, 5, 1, 6, 8, 7, 9]"/>이다.
                     </p>
                     <p>
-                        t = 0에 출력되는 pose 공분산은 <InlineMath math="[\,0.0, 0.0, 0.0\,]"/>이다. 필터가{" "}
+                        t = 0에 출력되는 pose covariance는 <InlineMath math="[\,0.0, 0.0, 0.0\,]"/>이다. 필터가{" "}
                         <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>을 가정하면 pose 블록이 끝까지 0이고, 어떤 관측도 pose를 고치지 못한다.
                         순수한 dead reckoning이 되는 것이다. odometry에도 노이즈가 없으면 추정 pose는 ground truth와 같다.
                     </p>
@@ -119,13 +119,13 @@ const EkfSlamPage = () => {
                         <InlineMath math="\lambda I"/>인 prior를 두고, Kalman update에서 <InlineMath math="\lambda \to \infty"/>로 보낸다. K의 pose 행은
                         0이 되므로 landmark를 처음 관측하는 것만으로는 pose가 바뀌지 않는다. landmark의 평균은 관측을 현재 pose로 back-projection한 값{" "}
                         <InlineMath math="l = \mathrm{robot\_to\_world}((z_r \cos z_b,\; z_r \sin z_b), \hat x)"/>이 된다. measurement model의 역함수이므로 이
-                        점에서 innovation은 0이다. 공분산에는 블록 <InlineMath math="B^{-1} W B^{-\top}"/>와 cross-covariance 열{" "}
+                        점에서 innovation은 0이다. Covariance에는 블록 <InlineMath math="B^{-1} W B^{-\top}"/>와 cross-covariance 열{" "}
                         <InlineMath math="-G B^{-\top}"/>이 추가된다. 여기서 <InlineMath math="G = \Sigma_{:,p} H_p^\top"/>이고, B는 측정을 landmark로
                         미분한 Jacobian이다. B의 determinant는 <InlineMath math="1/\hat r \neq 0"/>이므로 항상 가역이다.
                     </p>
                     <BlockMath math="B = \begin{bmatrix} \cos\beta & \sin\beta \\ -\sin\beta/\hat r & \cos\beta/\hat r \end{bmatrix}, \qquad W = H_p \Sigma_{pp} H_p^\top + R, \qquad \Sigma_{ll}^{\text{new}} = B^{-1} W B^{-\top}"/>
                     <p>
-                        t = 0에는 pose의 공분산이 0이다. 이때 새 블록은 관측 노이즈를 world 좌표로 돌린 것이고 cross-covariance 열은 0이다. 나중에 추가되는 landmark에는
+                        t = 0에는 pose의 covariance가 0이다. 이때 새 블록은 관측 노이즈를 world 좌표로 돌린 것이고 cross-covariance 열은 0이다. 나중에 추가되는 landmark에는
                         관측한 순간의 pose 불확실성도 함께 들어가며, landmark와 pose가 상관을 갖게 된다. (t = 0에는 W가 R과 같으므로, W가 가역이려면
                         σ_range과 σ_bearing이 0보다 커야 한다.)
                     </p>
@@ -157,9 +157,9 @@ const EkfSlamPage = () => {
                     under rounding. Bearing residuals are wrapped to a single turn.
                 </p>}
                 ko={<p>
-                    스텝마다 odometry로 예측한 다음 관측을 id 오름차순으로 하나씩 처리한다. 아는 id이면 갱신하고, 새로운 id이면 상태를 증강한다. 공분산
+                    스텝마다 odometry로 예측한 다음 관측을 id 오름차순으로 하나씩 처리한다. 아는 id이면 갱신하고, 새로운 id이면 상태를 증강한다. Covariance
                     갱신에는 <em>Joseph form</em> <InlineMath math="A\bar\Sigma A^\top + KRK^\top"/>를 쓴다(<InlineMath math="A = I - KH"/>). K가 최적
-                    gain이면 더 짧은 식 <InlineMath math="(I - KH)\bar\Sigma"/>와 대수적으로 같지만, 반올림 오차가 있을 때 공분산을 symmetric positive semidefinite로 더 잘 유지한다. bearing residual은 한 바퀴 범위로 wrap한다.
+                    gain이면 더 짧은 식 <InlineMath math="(I - KH)\bar\Sigma"/>와 대수적으로 같지만, 반올림 오차가 있을 때 covariance를 symmetric positive semidefinite로 더 잘 유지한다. bearing residual은 한 바퀴 범위로 wrap한다.
                 </p>}
             />
             <Pseudocode code={`state  x = [px, py, θ | l₀x, l₀y, l₁x, …]        # pose + one (x,y) pair per landmark discovered so far
@@ -196,9 +196,9 @@ step(t):
                         sx/sy.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>State augmentation.</strong> 평균은 back-projection한 관측이고, 공분산에는 <InlineMath math="B^{-1}WB^{-\top}"/>와 cross-covariance 열{" "}
+                    <li><strong>State augmentation.</strong> 평균은 back-projection한 관측이고, covariance에는 <InlineMath math="B^{-1}WB^{-\top}"/>와 cross-covariance 열{" "}
                         <InlineMath math="-GB^{-\top}"/>이 추가된다. 위치를 모르는 landmark는 pose에 대한 정보를 주지 않으므로 pose는 바뀌지 않는다.</li>
-                    <li><strong>갱신.</strong> 공분산은 Joseph form <InlineMath math="\Sigma \leftarrow A\Sigma A^\top + KRK^\top"/>로 갱신한다(
+                    <li><strong>갱신.</strong> Covariance는 Joseph form <InlineMath math="\Sigma \leftarrow A\Sigma A^\top + KRK^\top"/>로 갱신한다(
                         <InlineMath math="A = I - KH"/>).</li>
                     <li><strong>Process noise가 0일 때.</strong> σ_θ = 0이면 Σ의 θ 행이 계속 0이어서 heading이 보정되지 않는다. σ_xy만 0이면 F를 통해
                         θ의 불확실성이 x와 y로 전해지므로 보정이 가능하다. 둘 다 0일 때만 pose 블록 전체가 0으로 남는다.</li>
@@ -256,7 +256,7 @@ step(t):
                     matrix symmetric. Besides the start pose, the algorithm has four parameters, all of them noise standard deviations.
                 </p>}
                 ko={<p>
-                    저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 공분산
+                    저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. Covariance
                     곱은 상삼각만 계산하고 대각선 아래로 복사해 대칭을 유지한다. start pose를 빼면 파라미터는 네 개이며 모두 노이즈의 표준편차다.
                 </p>}
             />

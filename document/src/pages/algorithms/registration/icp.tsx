@@ -226,7 +226,7 @@ const IcpPage = () => {
                 ko={<p>
                     스텝마다 스캔 한 쌍을 맞추고 그 결과를 pose에 합성한다.{" "}
                     <InlineMath math="\max(\lvert\Delta dx\rvert, \lvert\Delta dy\rvert, \lvert\Delta d\theta\rvert)"/>가 허용 오차
-                    이하가 되면 반복을 멈춘다. ICP에는 노이즈 모델이 없고 공분산도 출력하지 않는다. 불확실성까지 추정하는 방법은
+                    이하가 되면 반복을 멈춘다. ICP에는 노이즈 모델이 없고 covariance도 출력하지 않는다. 불확실성까지 추정하는 방법은
                     filter_based 섹션에서 다룬다.
                 </p>}
             />
@@ -268,7 +268,7 @@ run(step):
                         제곱근을 계산하지 않아도 된다.</li>
                     <li><strong>수렴.</strong> 어느 성분도 <InlineMath math="\varepsilon"/>보다 크게 변하지 않으면 멈춘다. 도달하는
                         곳은 fixed point이고, 그것이 참 움직임이라는 보장은 없다. <code>max_iters</code>는 반복 횟수를 제한한다.</li>
-                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 공분산은 없다.</li>
+                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 covariance는 없다.</li>
                 </ol>}
             />
 

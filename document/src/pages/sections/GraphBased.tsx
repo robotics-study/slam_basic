@@ -114,7 +114,7 @@ const GraphBased = () => {
                     landmarks. It eliminates them to solve for the trajectory and then recovers the map.
                 </p>}
                 ko={<p>
-                    EKF-SLAM은 스텝마다 직전 pose를 marginalize한다. 그 결과 모든 landmark가 서로 상관되고 공분산이 dense해진다. 과거 pose를 변수로 남겨 두면 각 제약이 노드 두 개에만 걸리므로 information matrix가 sparse하게 유지되고, sparse Cholesky 분해로 효율적으로 풀 수 있다. 흔히 쓰는 형태는 둘이다. pose graph는
+                    EKF-SLAM은 스텝마다 직전 pose를 marginalize한다. 그 결과 모든 landmark가 서로 상관되고 covariance가 dense해진다. 과거 pose를 변수로 남겨 두면 각 제약이 노드 두 개에만 걸리므로 information matrix가 sparse하게 유지되고, sparse Cholesky 분해로 효율적으로 풀 수 있다. 흔히 쓰는 형태는 둘이다. pose graph는
                     pose만 변수로 두고 odometry와 scan matching에서 얻은 relative pose 제약으로 잇는다. Sparse Pose
                     Adjustment(Konolige et al., 2010)는 이 문제를 빠르게 푸는 방법이다. full GraphSLAM(Thrun &amp;
                     Montemerlo, 2006)은 landmark도 변수에 넣는다. landmark를 소거해 trajectory를 먼저 구한 다음 지도를

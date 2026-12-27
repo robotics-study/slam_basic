@@ -67,7 +67,7 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
         initialized = true
     }
 
-    // --- t = 0 뿐: 모든 가중치에 exp(ll − max ll)를 곱하고 정규화(particle_filter와
+    // --- t = 0 뿐: 모든 weight에 exp(ll − max ll)를 곱하고 정규화(particle_filter와
     // 같은 고정 패턴 — miss는 sentinel range_max + res).
     function weight(points: Point[]): void {
         const sentinel = rangeMax + grid.resolution
@@ -137,7 +137,7 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
             if (n >= nMin) nChi = kldBound(k, epsilon, zQ)
             if ((n >= nChi && n >= nMin) || n >= maxParticles) break
         }
-        // 오래된 가중치는 이미 행동했다 — ancestor 워크를 굴린 것이 그들이다.
+        // 오래된 weight는 이미 행동했다 — ancestor 워크를 굴린 것이 그들이다.
         let total = 0.0
         const weighted: number[] = []
         for (let i = 0; i < n; i++) {

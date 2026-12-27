@@ -72,7 +72,7 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
         blurb: {
             en: "Estimates the pose and all landmarks in one state vector with one dense covariance. " +
                 "Observing a known landmark again also corrects the pose. Data association is given.",
-            ko: "pose와 모든 landmark를 상태 벡터 하나와 dense 공분산 하나로 추정한다. 아는 landmark를 다시 관측하면 pose도 보정된다. data " +
+            ko: "pose와 모든 landmark를 상태 벡터 하나와 dense covariance 하나로 추정한다. 아는 landmark를 다시 관측하면 pose도 보정된다. data " +
                 "association은 주어진다고 가정한다.",
         },
     },

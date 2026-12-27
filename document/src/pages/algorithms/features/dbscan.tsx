@@ -127,7 +127,7 @@ const DbscanPage = () => {
                 </p>}
                 ko={<p>
                     점은 인덱스 순서, 즉 쌓인 순서대로 방문한다. cluster의 이웃 목록은 순회하는 도중에 늘어난다. 출력에는 불확실성이 없고{" "}
-                    <InlineMath math="s_x/s_y"/>도 내보내지 않는다. landmark마다 공분산을 추정하는 일은 filter_based 섹션에서 한다.
+                    <InlineMath math="s_x/s_y"/>도 내보내지 않는다. landmark마다 covariance를 추정하는 일은 filter_based 섹션에서 한다.
                 </p>}
             />
             <Pseudocode code={`cluster(points, eps, min_pts):                                   # after Ester et al.; noise labels are final here
