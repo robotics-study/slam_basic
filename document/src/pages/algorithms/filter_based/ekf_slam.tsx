@@ -16,26 +16,26 @@ const EkfSlamPage = () => {
         <>
             <T
                 en={<p>
-                    The features branch produced landmark candidates with ids. This page uses{" "}
+                    The features section produced landmark candidates with ids. This page uses{" "}
                     <InlineMath math="(id, bearing, range)"/> observations to estimate the pose and the map <strong>together</strong>. The state vector
                     is <InlineMath math="x = [p_x, p_y, \theta \mid l_{0x}, l_{0y}, l_{1x}, l_{1y}, \dots]"/>: the pose, followed by one (x, y) pair for
                     each landmark discovered so far. A single dense covariance <InlineMath math="\Sigma"/> covers all of it and grows whenever a landmark
-                    is added. The filtering branch estimated the pose on a known map, and grid mapping estimated the map from a known pose. Here both are
+                    is added. The filtering section estimated the pose on a known map, and grid mapping estimated the map from a known pose. Here both are
                     in one Gaussian. This augmented state goes back to the stochastic map of Smith, Self &amp; Cheeseman (1987). The association is still{" "}
                     <em>given</em>: every observation arrives with the correct landmark id.
                 </p>}
                 ko={<p>
-                    features 갈래에서는 id가 붙은 랜드마크 후보를 만들었다. 이 페이지에서는 <InlineMath math="(id, bearing, range)"/> 관측으로 자세와
+                    features 섹션에서는 id가 붙은 landmark 후보를 만들었다. 이 페이지에서는 <InlineMath math="(id, bearing, range)"/> 관측으로 pose와
                     지도를 <strong>함께</strong> 추정한다. 상태 벡터는{" "}
-                    <InlineMath math="x = [p_x, p_y, \theta \mid l_{0x}, l_{0y}, l_{1x}, l_{1y}, \dots]"/>이다. 자세 뒤에 지금까지 발견한 랜드마크마다 (x,
-                    y) 쌍이 하나씩 붙는다. 상태 전체를 조밀한 공분산 <InlineMath math="\Sigma"/> 하나로 나타내며, 랜드마크가 추가될 때마다 커진다.
-                    filtering 갈래에서는 알려진 지도에서 자세를, 알려진 자세에서 지도를 추정했다. 여기서는 둘을 Gaussian 하나에 담는다. 이런 증강 상태는
-                    Smith, Self &amp; Cheeseman(1987)의 stochastic map에서 나왔다. association은 여전히 <em>주어진다</em>. 모든 관측에 올바른 랜드마크
+                    <InlineMath math="x = [p_x, p_y, \theta \mid l_{0x}, l_{0y}, l_{1x}, l_{1y}, \dots]"/>이다. pose 뒤에 지금까지 발견한 landmark마다 (x,
+                    y) 쌍이 하나씩 붙는다. 상태 전체를 dense covariance <InlineMath math="\Sigma"/> 하나로 나타내며, landmark가 추가될 때마다 커진다.
+                    filtering 섹션에서는 알려진 지도에서 pose를, 알려진 pose에서 지도를 추정했다. 여기서는 둘을 Gaussian 하나에 담는다. 이런 augmented state는
+                    Smith, Self &amp; Cheeseman(1987)의 stochastic map에서 나왔다. association은 여전히 <em>주어진다</em>. 모든 관측에 올바른 landmark
                     id가 붙어서 들어온다.
                 </p>}
             />
 
-            <h2>{t("The Map Lives Inside the Filter", "지도를 상태에 넣기")}</h2>
+            <h2>{t("The Augmented State", "Augmented State")}</h2>
             <T
                 en={<>
                     <p>
@@ -59,43 +59,41 @@ const EkfSlamPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        출발 자세는 선언된 값이고 정확히 안다고 본다. 그래서 <InlineMath math="\Sigma"/>는 3×3 영행렬에서 시작한다. 자세의 불확실성은 필터가
-                        가정하는 오도메트리 노이즈 <InlineMath math="Q"/>를 통해 들어온다. 기본값은 시뮬레이터가 넣는 노이즈와 같다. 시나리오
+                        start pose는 선언된 값이고 정확히 안다고 본다. 그래서 <InlineMath math="\Sigma"/>는 3×3 영행렬에서 시작한다. pose의 불확실성은 필터가
+                        가정하는 odometry 노이즈 <InlineMath math="Q"/>를 통해 들어온다. 기본값은 시뮬레이터가 넣는 노이즈와 같다. 시나리오
                         office01_landmarks는 <InlineMath math="y = 4.625"/>를 따라 x = 0.875에서 10.125까지 동쪽으로 0.4 m씩 직진하는 경로이고(25 스텝,
-                        시드 42), 점 랜드마크가 열 개 있다. 거리가 6 m 이내이고 사이에 점유 셀이 없으면 관측된다.
+                        시드 42), 점 landmark가 열 개 있다. 거리가 6 m 이내이고 사이에 occupied cell이 없으면 관측된다.
                     </p>
                     <p>
-                        랜드마크는 id 순서가 아니라 <em>처음 관측된 순서</em>로 상태에 추가된다. 그래서 필터는 id가 상태의 몇 번째 자리(slot)에 있는지를
+                        landmark는 id 순서가 아니라 <em>처음 관측된 순서</em>로 상태에 추가된다. 그래서 필터는 id가 상태의 몇 번째 자리(slot)에 있는지를
                         표로 관리한다. t = 0에는 id {`{0, 2, 3, 4, 5}`} 다섯 개가 보여 slot 0–4에 들어간다. id 1은 장애물에 가려져 있다가 t = 3에 관측되어{" "}
                         <strong>slot 5</strong>가 된다. id 6과 8은 문을 지난 뒤 t = 10과 t = 13에, id 7과 9는 t = 20과 t = 23에 나타난다. 최종 slot 순서는{" "}
                         <InlineMath math="[0, 2, 3, 4, 5, 1, 6, 8, 7, 9]"/>이다.
                     </p>
                     <p>
-                        t = 0에 출력되는 자세 공분산은 <InlineMath math="[\,0.0, 0.0, 0.0\,]"/>이다. 필터가{" "}
-                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>을 가정하면 자세 블록이 끝까지 0이고, 어떤 관측도 자세를 고치지 못한다.
-                        순수한 dead reckoning이 되는 것이다. 오도메트리에도 노이즈가 없으면 추정 자세는 ground truth와 같다.
+                        t = 0에 출력되는 pose covariance는 <InlineMath math="[\,0.0, 0.0, 0.0\,]"/>이다. 필터가{" "}
+                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>을 가정하면 pose 블록이 끝까지 0이고, 어떤 관측도 pose를 고치지 못한다.
+                        순수한 dead reckoning이 되는 것이다. odometry에도 노이즈가 없으면 추정 pose는 ground truth와 같다.
                     </p>
                 </>}
             />
 
-            <h2>{t("Birth Is Not an Update", "새 랜드마크의 상태 증강")}</h2>
+            <h2>{t("State Augmentation for a New Landmark", "새 landmark의 state augmentation")}</h2>
             <T
                 en={<>
                     <p>
                         A landmark that has not been seen yet can be regarded as a state component with infinite variance. Give it the prior block{" "}
                         <InlineMath math="\lambda I"/> with zero cross-covariance and let <InlineMath math="\lambda \to \infty"/> in the Kalman update.
-                        The pose rows of K go to zero, so the first observation of a landmark does not change the pose. The landmark mean becomes the
-                        observation projected back through the current pose,{" "}
+                        The pose rows of K go to zero, so the first observation of a landmark does not change the pose. The landmark mean becomes the back-projection of the observation through the current pose,{" "}
                         <InlineMath math="l = \mathrm{robot\_to\_world}((z_r \cos z_b,\; z_r \sin z_b), \hat x)"/>. This is the inverse of the measurement
                         model, so the innovation at that point is zero. The covariance gains the block{" "}
-                        <InlineMath math="B^{-1} W B^{-\top}"/> and the cross columns <InlineMath math="-G B^{-\top}"/>, where{" "}
+                        <InlineMath math="B^{-1} W B^{-\top}"/> and the cross-covariance columns <InlineMath math="-G B^{-\top}"/>, where{" "}
                         <InlineMath math="G = \Sigma_{:,p} H_p^\top"/> and B is the Jacobian of the measurement with respect to the landmark. Its
                         determinant is <InlineMath math="1/\hat r \neq 0"/>, so it is always invertible.
                     </p>
                     <BlockMath math="B = \begin{bmatrix} \cos\beta & \sin\beta \\ -\sin\beta/\hat r & \cos\beta/\hat r \end{bmatrix}, \qquad W = H_p \Sigma_{pp} H_p^\top + R, \qquad \Sigma_{ll}^{\text{new}} = B^{-1} W B^{-\top}"/>
                     <p>
-                        At t = 0 the pose covariance is zero. The new block is then the measurement noise rotated into the world frame, and the cross
-                        columns are zero. Landmarks added later also carry the uncertainty of the pose from which they were seen, and they are correlated
+                        At t = 0 the pose covariance is zero. The new block is then the measurement noise rotated into the world frame, and the cross-covariance columns are zero. Landmarks added later also carry the uncertainty of the pose from which they were seen, and they are correlated
                         with it. (W reduces to R at t = 0, so σ_range and σ_bearing must be positive for W to be invertible.)
                     </p>
                     <p>
@@ -117,33 +115,33 @@ const EkfSlamPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        아직 관측하지 않은 랜드마크는 분산이 무한대인 상태 성분으로 볼 수 있다. 교차 공분산이 0이고 자기 블록이{" "}
-                        <InlineMath math="\lambda I"/>인 사전분포를 두고, Kalman 갱신에서 <InlineMath math="\lambda \to \infty"/>로 보내 보자. K의 자세 행은
-                        0이 되므로 랜드마크를 처음 관측하는 것만으로는 자세가 바뀌지 않는다. 랜드마크의 평균은 관측을 현재 자세로 역투영한 값{" "}
-                        <InlineMath math="l = \mathrm{robot\_to\_world}((z_r \cos z_b,\; z_r \sin z_b), \hat x)"/>이 된다. 측정 모델의 역함수이므로 이
-                        점에서 innovation은 0이다. 공분산에는 블록 <InlineMath math="B^{-1} W B^{-\top}"/>와 교차 열{" "}
-                        <InlineMath math="-G B^{-\top}"/>이 추가된다. 여기서 <InlineMath math="G = \Sigma_{:,p} H_p^\top"/>이고, B는 측정을 랜드마크로
-                        미분한 Jacobian이다. B의 행렬식은 <InlineMath math="1/\hat r \neq 0"/>이므로 항상 가역이다.
+                        아직 관측하지 않은 landmark는 분산이 무한대인 상태 성분으로 볼 수 있다. cross-covariance가 0이고 자기 블록이{" "}
+                        <InlineMath math="\lambda I"/>인 prior를 두고, Kalman update에서 <InlineMath math="\lambda \to \infty"/>로 보낸다. K의 pose 행은
+                        0이 되므로 landmark를 처음 관측하는 것만으로는 pose가 바뀌지 않는다. landmark의 평균은 관측을 현재 pose로 back-projection한 값{" "}
+                        <InlineMath math="l = \mathrm{robot\_to\_world}((z_r \cos z_b,\; z_r \sin z_b), \hat x)"/>이 된다. measurement model의 역함수이므로 이
+                        점에서 innovation은 0이다. Covariance에는 블록 <InlineMath math="B^{-1} W B^{-\top}"/>와 cross-covariance 열{" "}
+                        <InlineMath math="-G B^{-\top}"/>이 추가된다. 여기서 <InlineMath math="G = \Sigma_{:,p} H_p^\top"/>이고, B는 측정을 landmark로
+                        미분한 Jacobian이다. B의 determinant는 <InlineMath math="1/\hat r \neq 0"/>이므로 항상 가역이다.
                     </p>
                     <BlockMath math="B = \begin{bmatrix} \cos\beta & \sin\beta \\ -\sin\beta/\hat r & \cos\beta/\hat r \end{bmatrix}, \qquad W = H_p \Sigma_{pp} H_p^\top + R, \qquad \Sigma_{ll}^{\text{new}} = B^{-1} W B^{-\top}"/>
                     <p>
-                        t = 0에는 자세의 공분산이 0이다. 이때 새 블록은 관측 노이즈를 world 좌표로 돌린 것이고 교차 열은 0이다. 나중에 추가되는 랜드마크에는
-                        관측한 순간의 자세 불확실성도 함께 들어가며, 랜드마크와 자세가 상관을 갖게 된다. (t = 0에는 W가 R과 같으므로, W가 가역이려면
+                        t = 0에는 pose의 covariance가 0이다. 이때 새 블록은 관측 노이즈를 world 좌표로 돌린 것이고 cross-covariance 열은 0이다. 나중에 추가되는 landmark에는
+                        관측한 순간의 pose 불확실성도 함께 들어가며, landmark와 pose가 상관을 갖게 된다. (t = 0에는 W가 R과 같으므로, W가 가역이려면
                         σ_range과 σ_bearing이 0보다 커야 한다.)
                     </p>
                     <p>
-                        랜드마크의 초기 불확실성은 관측 방향에 따라 달라진다. id 0은 거리 약 2.3 m, 방위각 약 77.5°에서 처음 관측된다. 초기 표준편차는
+                        landmark의 초기 불확실성은 관측 방향에 따라 달라진다. id 0은 거리 약 2.3 m, bearing 약 77.5°에서 처음 관측된다. 초기 표준편차는
                         접선 방향인 <InlineMath math="s_x = 0.0695 \approx r\sigma_\beta"/>와 반지름 방향인{" "}
-                        <InlineMath math="s_y = 0.0513 \approx \sigma_r"/>이다. 방위각이 약 7°인 id 4는 반대로{" "}
+                        <InlineMath math="s_y = 0.0513 \approx \sigma_r"/>이다. bearing이 약 7°인 id 4는 반대로{" "}
                         <InlineMath math="s_x = 0.0552 \approx \sigma_r"/>, <InlineMath math="s_y = 0.1706 \approx r\sigma_\beta"/>다. R은 단위가 미터와
                         라디안인 <em>측정</em> 공간에서 대각행렬이고, <InlineMath math="B^{-1}RB^{-\top}"/>가 이를 world 좌표로 바꾼다. 다시 관측하면
                         불확실성이 줄어든다. id 0의 x 표준편차는 0.0695에서 시작해 마지막에는 0.0468이 된다.
                     </p>
                     <p>
-                        <em>이미 아는</em> id가 관측되면 표준 EKF 갱신을 한다. 이때는 Jacobian에서 랜드마크뿐 아니라 자세에 해당하는 열도 0이 아니므로,
-                        관측이 자세도 함께 보정한다. 상관을 통해 다른 랜드마크도 보정된다. 기본 시나리오에서 오도메트리만 적분하면 ATE가 0.7664 m다. σ_xy =
-                        0.05, σ_θ = 0.035로 두면 랜드마크를 거듭 관측하면서 ATE 0.0408, RPE 0.0530까지 줄고 랜드마크 rmse는 0.0496이 된다. 비교를 위해
-                        오도메트리 노이즈를 없애고 σ_xy = σ_θ = 0으로 두면 자세는 정확하고 랜드마크 rmse는 0.0310이 된다. 이것이 관측 노이즈만으로 생기는
+                        <em>이미 아는</em> id가 관측되면 표준 EKF update를 한다. 이때는 Jacobian에서 landmark뿐 아니라 pose에 해당하는 열도 0이 아니므로,
+                        관측이 pose도 함께 보정한다. 상관을 통해 다른 landmark도 보정된다. 기본 시나리오에서 odometry만 적분하면 ATE가 0.7664 m다. σ_xy =
+                        0.05, σ_θ = 0.035로 두면 landmark를 거듭 관측하면서 ATE 0.0408, RPE 0.0530까지 줄고 landmark rmse는 0.0496이 된다. 비교를 위해
+                        odometry 노이즈를 없애고 σ_xy = σ_θ = 0으로 두면 pose는 정확하고 landmark rmse는 0.0310이 된다. 이것이 관측 노이즈만으로 생기는
                         오차다.
                     </p>
                 </>}
@@ -159,10 +157,9 @@ const EkfSlamPage = () => {
                     under rounding. Bearing residuals are wrapped to a single turn.
                 </p>}
                 ko={<p>
-                    스텝마다 오도메트리로 예측한 다음 관측을 id 오름차순으로 하나씩 처리한다. 아는 id이면 갱신하고, 새로운 id이면 상태를 증강한다. 공분산
-                    갱신에는 <em>Joseph 형식</em> <InlineMath math="A\bar\Sigma A^\top + KRK^\top"/>를 쓴다(<InlineMath math="A = I - KH"/>). K가 최적
-                    gain이면 더 짧은 식 <InlineMath math="(I - KH)\bar\Sigma"/>와 대수적으로 같지만, 반올림 오차가 있을 때 공분산의 대칭성과 양의
-                    준정부호성을 더 잘 유지한다. 방위각 잔차는 한 바퀴 범위로 wrap한다.
+                    스텝마다 odometry로 예측한 다음 관측을 id 오름차순으로 하나씩 처리한다. 아는 id이면 갱신하고, 새로운 id이면 상태를 증강한다. Covariance
+                    갱신에는 <em>Joseph form</em> <InlineMath math="A\bar\Sigma A^\top + KRK^\top"/>를 쓴다(<InlineMath math="A = I - KH"/>). K가 최적
+                    gain이면 더 짧은 식 <InlineMath math="(I - KH)\bar\Sigma"/>와 대수적으로 같지만, 반올림 오차가 있을 때 covariance를 symmetric positive semidefinite로 더 잘 유지한다. bearing residual은 한 바퀴 범위로 wrap한다.
                 </p>}
             />
             <Pseudocode code={`state  x = [px, py, θ | l₀x, l₀y, l₁x, …]        # pose + one (x,y) pair per landmark discovered so far
@@ -188,7 +185,7 @@ step(t):
             <T
                 en={<ol>
                     <li><strong>Augmentation.</strong> The mean is the back-projected observation, and the covariance grows by{" "}
-                        <InlineMath math="B^{-1}WB^{-\top}"/> and the cross columns <InlineMath math="-GB^{-\top}"/>. The pose does not change, because a
+                        <InlineMath math="B^{-1}WB^{-\top}"/> and the cross-covariance columns <InlineMath math="-GB^{-\top}"/>. The pose does not change, because a
                         landmark at an unknown position carries no information about it.</li>
                     <li><strong>Update.</strong> The covariance is updated in Joseph form,{" "}
                         <InlineMath math="\Sigma \leftarrow A\Sigma A^\top + KRK^\top"/> with <InlineMath math="A = I - KH"/>.</li>
@@ -199,13 +196,13 @@ step(t):
                         sx/sy.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>상태 증강.</strong> 평균은 역투영한 관측이고, 공분산에는 <InlineMath math="B^{-1}WB^{-\top}"/>와 교차 열{" "}
-                        <InlineMath math="-GB^{-\top}"/>이 추가된다. 위치를 모르는 랜드마크는 자세에 대한 정보를 주지 않으므로 자세는 바뀌지 않는다.</li>
-                    <li><strong>갱신.</strong> 공분산은 Joseph 형식 <InlineMath math="\Sigma \leftarrow A\Sigma A^\top + KRK^\top"/>로 갱신한다(
+                    <li><strong>State augmentation.</strong> 평균은 back-projection한 관측이고, covariance에는 <InlineMath math="B^{-1}WB^{-\top}"/>와 cross-covariance 열{" "}
+                        <InlineMath math="-GB^{-\top}"/>이 추가된다. 위치를 모르는 landmark는 pose에 대한 정보를 주지 않으므로 pose는 바뀌지 않는다.</li>
+                    <li><strong>갱신.</strong> Covariance는 Joseph form <InlineMath math="\Sigma \leftarrow A\Sigma A^\top + KRK^\top"/>로 갱신한다(
                         <InlineMath math="A = I - KH"/>).</li>
-                    <li><strong>프로세스 노이즈가 0일 때.</strong> σ_θ = 0이면 Σ의 θ 행이 계속 0이어서 heading이 보정되지 않는다. σ_xy만 0이면 F를 통해
-                        θ의 불확실성이 x와 y로 전해지므로 보정이 가능하다. 둘 다 0일 때만 자세 블록 전체가 0으로 남는다.</li>
-                    <li><strong>출력.</strong> 자세와 Σ 대각 성분의 제곱근을 먼저, 랜드마크를 slot 순서로 sx/sy와 함께 그다음에 내보낸다.</li>
+                    <li><strong>Process noise가 0일 때.</strong> σ_θ = 0이면 Σ의 θ 행이 계속 0이어서 heading이 보정되지 않는다. σ_xy만 0이면 F를 통해
+                        θ의 불확실성이 x와 y로 전해지므로 보정이 가능하다. 둘 다 0일 때만 pose 블록 전체가 0으로 남는다.</li>
+                    <li><strong>출력.</strong> pose와 Σ 대각 성분의 제곱근을 먼저, landmark를 slot 순서로 sx/sy와 함께 그다음에 내보낸다.</li>
                 </ol>}
             />
 
@@ -227,15 +224,15 @@ step(t):
                 </>}
                 ko={<>
                     <p>
-                        아래 sandbox는 office01_landmarks에서 이 추정기를 브라우저로 실행한다. 기본값에서는 t = 0에 랜드마크 다섯 개가 추가되고, id 1이 t =
-                        3에 slot 5로 들어온다. 오도메트리만 쓰면 ATE가 0.7664인데, 이 필터의 결과는 ATE 0.0408, RPE 0.0530이고{" "}
+                        아래 sandbox는 office01_landmarks에서 이 추정기를 브라우저로 실행한다. 기본값에서는 t = 0에 landmark 다섯 개가 추가되고, id 1이 t =
+                        3에 slot 5로 들어온다. odometry만 쓰면 ATE가 0.7664인데, 이 필터의 결과는 ATE 0.0408, RPE 0.0530이고{" "}
                         <InlineMath math="\text{landmark\_rmse} = 0.0496"/>이다.
                     </p>
                     <p>
-                        칩은 <em>필터가 가정하는</em> 노이즈를 바꾼다. 시나리오의 노이즈는 그대로다. <code>sigma_xy</code>를 0으로 두면 필터가 오도메트리의
-                        위치를 지나치게 믿는다. x와 y의 불확실성이 heading을 통해서만 생기므로 ATE는 0.2224, 랜드마크 rmse는 0.1520으로 커진다.{" "}
-                        <code>sigma_theta</code>를 0으로 두면 heading이 전혀 보정되지 않고, 그 드리프트가 모든 랜드마크에 영향을 준다. ATE는 0.6409, 랜드마크
-                        rmse는 0.9443이 된다. 둘 다 0이면 자세는 순수한 dead reckoning이고(ATE 0.7664), 랜드마크는 드리프트한 자세를 기준으로 놓인다(rmse
+                        칩은 <em>필터가 가정하는</em> 노이즈를 바꾼다. 시나리오의 노이즈는 그대로다. <code>sigma_xy</code>를 0으로 두면 필터가 odometry의
+                        위치를 지나치게 믿는다. x와 y의 불확실성이 heading을 통해서만 생기므로 ATE는 0.2224, landmark rmse는 0.1520으로 커진다.{" "}
+                        <code>sigma_theta</code>를 0으로 두면 heading이 전혀 보정되지 않고, 그 drift가 모든 landmark에 영향을 준다. ATE는 0.6409, landmark
+                        rmse는 0.9443이 된다. 둘 다 0이면 pose는 순수한 dead reckoning이고(ATE 0.7664), landmark는 drift한 pose를 기준으로 놓인다(rmse
                         0.9925).
                     </p>
                 </>}
@@ -247,7 +244,7 @@ step(t):
                 chips={[{key: "sigma_xy", values: [0.05, 0]}, {key: "sigma_theta", values: [0.035, 0]}]}
                 label={t(
                     "EKF-SLAM. With sigma_xy = 0, ATE rises from 0.0408 to 0.2224. With sigma_theta = 0, landmark rmse rises from 0.0496 to 0.9443.",
-                    "EKF-SLAM. sigma_xy를 0으로 두면 ATE가 0.0408에서 0.2224로, sigma_theta를 0으로 두면 랜드마크 rmse가 0.0496에서 0.9443으로 커진다.",
+                    "EKF-SLAM. sigma_xy를 0으로 두면 ATE가 0.0408에서 0.2224로, sigma_theta를 0으로 두면 landmark rmse가 0.0496에서 0.9443으로 커진다.",
                 )}
             />
 
@@ -259,8 +256,8 @@ step(t):
                     matrix symmetric. Besides the start pose, the algorithm has four parameters, all of them noise standard deviations.
                 </p>}
                 ko={<p>
-                    저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 공분산
-                    곱은 상삼각만 계산하고 대각선 아래로 복사해 대칭을 유지한다. 출발 자세를 빼면 파라미터는 네 개이며 모두 노이즈의 표준편차다.
+                    저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. Covariance
+                    곱은 상삼각만 계산하고 대각선 아래로 복사해 대칭을 유지한다. start pose를 빼면 파라미터는 네 개이며 모두 노이즈의 표준편차다.
                 </p>}
             />
             <CodeTabs

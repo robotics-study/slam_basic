@@ -73,8 +73,8 @@ const Home = () => {
                         "Study notes on single-robot SLAM and state estimation: recursive Bayes filters, " +
                         "scan registration, feature extraction, filter-based SLAM and graph-based SLAM. " +
                         "Each implemented algorithm comes with its derivation, proofs, and C++ and Python source.",
-                        "단일 로봇 SLAM과 상태 추정 학습 노트. 재귀 Bayes 필터에서 시작해 스캔 정합, 특징 추출, " +
-                        "필터 기반 SLAM, 그래프 기반 SLAM 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
+                        "단일 로봇 SLAM과 state estimation 학습 노트. recursive Bayes filter에서 시작해 scan matching, feature extraction, " +
+                        "filter-based SLAM, graph-based SLAM 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
                         "C++·Python 소스를 함께 싣는다.",
                     )}
                 </p>

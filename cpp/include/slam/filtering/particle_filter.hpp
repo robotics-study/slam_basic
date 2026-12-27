@@ -13,7 +13,7 @@
 // The C++ mirror of python/slam/filtering/particle_filter.py, operation for
 // operation.
 //
-// The filtering branch's third step: the histogram filter kept a probability for
+// The filtering section's third step: the histogram filter kept a probability for
 // every lattice state by brute force; this one keeps N SAMPLES instead — a weighted
 // particle cloud over the CONTINUOUS pose (x, y, θ) — and pays for that freedom
 // with sampling. Nothing else about the Bayes filter changed: predict still pushes
@@ -28,7 +28,7 @@
 // - PREDICT: every particle rides the arriving command with its own drawn noise,
 //   x' = x ⊕ (u + ε), ε ~ N(0, diag(σ_xy², σ_θ²)), draws in ascending particle
 //   order. The scenario commands exact twists (its odom_noise is 0): the drift this
-//   branch teaches lives entirely inside the filter's model.
+//   section teaches lives entirely inside the filter's model.
 // - UPDATE: each scan point z carries r = |z| and β = atan2; the expectation is
 //   raycast(particle) along heading + β (no wrap needed — cos/sin are periodic), a
 //   miss keeps the sentinel range_max + res exactly like the sim, and the point

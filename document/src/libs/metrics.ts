@@ -7,7 +7,7 @@ import {poseMinus} from "./geometry";
 import {Episode} from "./sim";
 import {Point, Pose} from "./trace/types";
 
-// 추정기가 뱉은 결과 — poses는 스텝별(인덱스 = t), landmarks는 선택, grid는 매핑 계열이
+// 추정기가 뱉은 결과 — poses는 스텝별(인덱스 = t), landmarks는 선택, grid는 mapping 계열이
 // 시나리오 래스터 위에 직접 짓는 log-odds 맵(같은 resolution/origin 계약).
 export interface EstimateResult {
     poses: Pose[];
@@ -27,7 +27,7 @@ export function ateRmse(poses: Pose[], gts: Pose[]): number {
     return Math.sqrt(total / poses.length)
 }
 
-// rpe_rmse — 연속 스텝의 상대 자세 오차. 고정 규범: 노름은 sqrt(dx²+dy²+dθ²) — 미터와
+// rpe_rmse — 연속 스텝의 relative pose 오차. 고정 규범: 노름은 sqrt(dx²+dy²+dθ²) — 미터와
 // 라디안이 하나의 노름을 공유하는 것은 계약이지 물리가 아니다.
 export function rpeRmse(poses: Pose[], gts: Pose[]): number {
     if (poses.length !== gts.length) throw new Error("RPE needs one estimate per ground-truth step")
@@ -44,7 +44,7 @@ export function rpeRmse(poses: Pose[], gts: Pose[]): number {
     return Math.sqrt(total / (poses.length - 1))
 }
 
-// map_iou — 추정 log-odds 맵(l > 0이 점유; 미지는 절대 점유로 취급)과 GT 격자의 셀 IoU.
+// map_iou — 추정 log-odds 맵(l > 0이 점유; 미지는 절대 점유로 취급)과 GT grid의 셀 IoU.
 // 양쪽 모두 비어 있으면 1.0으로 정의한다.
 export function mapIou(est: EstimateResult["grid"], gt: GridMap): number {
     if (!est) throw new Error("map_iou needs an estimated grid")

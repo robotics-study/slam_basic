@@ -26,25 +26,25 @@ const HistogramFilter = () => {
         <>
             <T
                 en={<p>
-                    The histogram filter runs the recursive Bayes filter directly on a table. The pose is discretized
+                    The histogram filter runs the recursive Bayes filter on a finite set of states. The pose is discretized
                     into cells × headings, each state holds one probability, and every entry is updated at every step.
-                    There are no samples to draw and no particles to lose. The only approximation is the
+                    No samples are drawn. The only approximation is the
                     discretization itself. Robot localization on such a grid of poses was developed in the 1990s
                     (Burgard et al., 1996), and Thrun, Burgard &amp; Fox's textbook presents it as grid localization, an
                     application of the histogram filter. The later algorithms on this site each relax one of its
                     assumptions: particle filters drop the finite state space, and landmark filters drop the grid.
                 </p>}
                 ko={<p>
-                    histogram filter는 재귀 Bayes 필터를 표 위에서 그대로 계산한다. 자세를 셀 × heading으로 이산화하고,
-                    상태마다 확률 하나를 두고, 매 스텝 표 전체를 갱신한다. 표본을 뽑지 않으므로 입자를 잃을 일도 없다.
-                    근사는 이산화뿐이다. 이렇게 자세 격자 위에서 로봇의 위치를 추정하는 방법은 1990년대에 나왔고
+                    histogram filter는 recursive Bayes filter를 유한한 상태 집합에서 그대로 계산한다. pose를 셀 × heading으로 이산화하고,
+                    상태마다 확률 하나를 두고, 매 스텝 모든 상태를 갱신한다. sample은 뽑지 않는다.
+                    근사는 이산화뿐이다. 이렇게 pose grid 위에서 로봇의 위치를 추정하는 방법은 1990년대에 나왔고
                     (Burgard et al., 1996), Thrun·Burgard·Fox 교과서는 이를 histogram filter를 적용한 grid
                     localization으로 소개한다. 이후의 알고리즘은 여기서 가정을 하나씩 완화한다. particle filter는 유한한
-                    상태 공간을, 랜드마크 필터는 격자를 버린다.
+                    상태 공간을, landmark 필터는 grid를 버린다.
                 </p>}
             />
 
-            <h2>{t("From the Recursion to a Table", "재귀에서 표로")}</h2>
+            <h2>{t("Discretizing the Pose Space", "Pose 공간의 이산화")}</h2>
             <T
                 en={<>
                     <p>
@@ -76,32 +76,32 @@ const HistogramFilter = () => {
                 </>}
                 ko={<>
                     <p>
-                        상태는 이산화한 자세다. 위치는 지도의 자유 셀 중 하나이고, heading은 센서의 빔 간격{" "}
-                        <InlineMath math="w"/>와 같은 간격으로 나눈 각도 격자의 값이다. 상태는 자유 셀{" "}
-                        <InlineMath math="f"/>와 격자 각도 <InlineMath math="\theta_b = -\pi + b\,w"/>의 쌍{" "}
+                        상태는 이산화한 pose다. 위치는 지도의 free cell 중 하나이고, heading은 센서의 빔 간격{" "}
+                        <InlineMath math="w"/>와 같은 간격으로 나눈 각도 grid의 값이다. 상태는 free cell{" "}
+                        <InlineMath math="f"/>와 grid 각도 <InlineMath math="\theta_b = -\pi + b\,w"/>의 쌍{" "}
                         <InlineMath math="s = (f, b)"/>이고, belief는 상태마다 숫자 하나를 담은 벡터다. 로봇은 벽 안에
-                        있을 수 없으므로 점유 셀은 상태에 넣지 않는다. 그 확률은 항상 0이다.
+                        있을 수 없으므로 occupied cell은 상태에 넣지 않는다. 그 확률은 항상 0이다.
                     </p>
                     <BlockMath math="bel(x_t) = \eta\; p(z_t \mid x_t)\!\sum_{s' \in S} p(x_t \mid u_t, s')\, bel(s')"/>
                     <p>
                         일반적인 재귀의 적분이 유한 합으로 바뀌었다. 유한 합은 추가 근사 없이 계산할 수 있다.
                     </p>
                     <p>
-                        <strong>Predict</strong>에서는 각 상태의 확률을 명령받은 twist만큼 옮긴다.{" "}
+                        <strong>Predict</strong>에서는 각 상태의 확률을 odometry 명령의 twist만큼 옮긴다.{" "}
                         <InlineMath math="(f, \theta_b)"/>에 있던 가설을 <InlineMath math="u"/>와 합성하고 가장 가까운
-                        격자점으로 반올림한다(동률이면 올림). 이때 <InlineMath math="p_{\text{slip}}"/>의 확률로 제자리에
-                        남았다고 본다. 이 모델에서 운동의 불확실성은 이것뿐이다. 셀보다 훨씬 작은 오도메트리 노이즈는
+                        grid point로 반올림한다(동률이면 올림). 이때 <InlineMath math="p_{\text{slip}}"/>의 확률로 제자리에
+                        남았다고 본다. 이 모델에서 운동의 불확실성은 이것뿐이다. 셀보다 훨씬 작은 odometry 노이즈는
                         반올림 과정에서 사라져 이산 상태에 영향을 주지 않는다.
                     </p>
                     <p>
-                        <strong>Update</strong>에서는 사전분포에 우도를 곱하고 정규화한다. 스캔 하나에 빔 우도가 수백 개
-                        곱해지므로 그대로 계산하면 언더플로가 난다. 그래서 로그의 합으로 누적하고, 지수를 취하기 전에{" "}
+                        <strong>Update</strong>에서는 prior에 likelihood를 곱하고 정규화한다. 스캔 하나에 빔 likelihood가 수백 개
+                        곱해지므로 그대로 계산하면 underflow가 난다. 그래서 로그의 합으로 누적하고, 지수를 취하기 전에{" "}
                         <InlineMath math="m = \max_s L(s)"/>를 뺀다.
                     </p>
                 </>}
             />
 
-            <h2>{t("A Beam Scan as a Likelihood", "빔 스캔의 우도")}</h2>
+            <h2>{t("Likelihood of a Beam Scan", "빔 스캔의 likelihood")}</h2>
             <T
                 en={<>
                     <p>
@@ -138,30 +138,30 @@ const HistogramFilter = () => {
                 </>}
                 ko={<>
                     <p>
-                        센서는 빔을 쏘아 맞은 점을 로봇 프레임으로 돌려준다. 어떤 상태에서 점{" "}
-                        <InlineMath math="z = (r, \beta)"/> 하나의 우도를 구하려면, 먼저 센서가 쓰는 것과 같은 규칙{" "}
-                        <InlineMath math="j = \mathrm{round}((\beta + \tfrac{fov}{2})/w)"/>로 방위각에서 빔 번호를
+                        센서는 빔을 쏘아 맞은 점을 robot frame으로 돌려준다. 어떤 상태에서 점{" "}
+                        <InlineMath math="z = (r, \beta)"/> 하나의 likelihood를 구하려면, 먼저 센서가 쓰는 것과 같은 규칙{" "}
+                        <InlineMath math="j = \mathrm{round}((\beta + \tfrac{fov}{2})/w)"/>로 bearing에서 빔 번호를
                         되찾는다. 그리고 로봇이 상태 <InlineMath math="s"/>에 있을 때 빔 <InlineMath math="j"/>가 돌려줄
-                        거리를 측정값과 비교한다. 이 예상 거리는 초기화할 때 (자유 셀, 격자 각도)마다 DDA raycast를 한
+                        거리를 측정값과 비교한다. 이 예상 거리는 초기화할 때 (free cell, grid 각도)마다 DDA raycast를 한
                         번씩 해서 만들어 둔 표에서 읽는다.
                     </p>
                     <BlockMath math="H[j][s] = R\big[f(s)\,\big]\big[(b + j - off) \bmod B\big],\qquad p(z \mid s) = \mathcal{N}(r;\, H[j][s],\, \sigma^2)"/>
                     <Terms items={[
-                        ["R[f][k]", <>미리 계산한 거리. 셀 <InlineMath math="f"/>의 중심에서 격자 각도 <InlineMath math="\theta_k"/>로 raycast한 값이며, miss이면 sentinel <InlineMath math="range_{max} + res"/>를 저장한다</>],
-                        ["B,\\ w,\\ off", <>격자 크기 <InlineMath math="B = 2\pi/w"/>와 오프셋 <InlineMath math="off\,w = fov/2"/>. 빔 간격을 원 전체로 확장한 격자다</>],
+                        ["R[f][k]", <>미리 계산한 거리. 셀 <InlineMath math="f"/>의 중심에서 grid 각도 <InlineMath math="\theta_k"/>로 raycast한 값이며, miss이면 sentinel <InlineMath math="range_{max} + res"/>를 저장한다</>],
+                        ["B,\\ w,\\ off", <>grid 크기 <InlineMath math="B = 2\pi/w"/>와 오프셋 <InlineMath math="off\,w = fov/2"/>. 빔 간격을 원 전체로 확장한 grid다</>],
                         ["(b + j - off) \\bmod B", <>회전을 인덱스 연산으로 쓴 것. heading이 <InlineMath math="b"/>이면 빔 <InlineMath math="j"/>는 절대각 <InlineMath math="\theta_b + \text{beam angle}"/>의 항목을 읽는다</>],
                     ]}/>
                     <p>
                         <InlineMath math="H"/>를 만드는 데 raycast는 더 필요하지 않다. <InlineMath math="R"/>의 값을 회전에
                         맞춰 다시 배열하면 된다. 아무것도 맞히지 못한 빔은 점을 내지 않으므로{" "}
                         <InlineMath math="L"/>에 더해지는 것도 없다. 반대 경우는 다르다. 점이 관측되었는데 상태가 miss를
-                        예측하면 sentinel과의 차이가 잔차가 되어 큰 벌점을 받는다. 빈 공간이라고 잘못 예측한 상태는 이
-                        벌점으로 걸러진다.
+                        예측하면 sentinel과의 차이가 residual이 되어 큰 penalty를 받는다. free space라고 잘못 예측한 상태는 이
+                        penalty로 걸러진다.
                     </p>
                     <p>
-                        heading 격자를 센서의 각도 간격에 맞춘 것은 참 자세를 오차 없이 표현하기 위해서다. 로봇이 셀
-                        중심에서 격자 각도를 향하면 빔 방향이 표의 각도와 일치하고, 잔차에는 거리 노이즈만 남는다. 더 굵은
-                        heading 격자에서는 그렇지 않다. 20° 간격이라면 벽을 스치는 빔이 전혀 다른 벽에 맞을 수 있어서, 참값에
+                        heading grid를 센서의 각도 간격에 맞춘 것은 true pose를 오차 없이 표현하기 위해서다. 로봇이 셀
+                        중심에서 grid 각도를 향하면 빔 방향이 표의 각도와 일치하고, residual에는 거리 노이즈만 남는다. 더 굵은
+                        heading grid에서는 그렇지 않다. 20° 간격이라면 벽을 스치는 빔이 전혀 다른 벽에 맞을 수 있어서, 참값에
                         가장 가까운 상태조차 거리를 틀리게 예측한다. 같은 이유로 beams, fov_deg, range_max, sigma_range는
                         필터가 자유롭게 정하는 파라미터가 아니다. 시나리오의 센서 설정을 그대로 가져온다.
                     </p>
@@ -190,8 +190,8 @@ const HistogramFilter = () => {
                 </>}
                 ko={<>
                     <ul>
-                        <li><strong>이산화 범위 안에서는 정확하다.</strong> 이산 상태 모델에 대해 이 재귀는 사후분포 자체를
-                            계산한다. 시나리오까지 격자에 맞으면 추정값은 기계 정밀도 수준으로 ground truth와
+                        <li><strong>이산화 범위 안에서는 정확하다.</strong> 이산 상태 모델에 대해 이 재귀는 posterior 자체를
+                            계산한다. 시나리오까지 grid에 맞으면 추정값은 machine precision 수준으로 ground truth와
                             일치한다(첫 번째 demo에서 <InlineMath math="ate_{rmse} \approx 10^{-16}"/>). 오차는 모두 상태
                             공간을 이산화하는 데서 온다.</li>
                         <li><strong>결정적이다.</strong> 난수를 쓰지 않으므로 같은 입력에는 항상 같은 결과가 나온다.</li>
@@ -199,9 +199,9 @@ const HistogramFilter = () => {
                             <InlineMath math="O(|S|)"/>, predict는 스텝당 <InlineMath math="O(|S|)"/>, update는 점{" "}
                             <InlineMath math="K"/>개짜리 스캔에 <InlineMath math="O(K \cdot |S|)"/>다. 첫 번째 demo 지도에는
                             상태가 약 37,000개 있고, 스캔 하나에 점이 최대 361개 들어온다.</li>
-                        <li><strong>한계.</strong> 상태 수는 차원에 대해 지수적으로 늘어난다. 굵은 격자의 2D 자세만으로도
-                            이 정도인데, 상태에 랜드마크를 하나만 추가해도 랜드마크가 놓일 수 있는 위치 수만큼 곱해진다.
-                            차원이 높아지면 표본(particle filter)이나 분해된 표현을 써야 한다.</li>
+                        <li><strong>한계.</strong> 상태 수는 차원에 대해 지수적으로 늘어난다. 굵은 grid의 2D pose만으로도
+                            이 정도인데, 상태에 landmark를 하나만 추가해도 landmark가 놓일 수 있는 위치 수만큼 곱해진다.
+                            차원이 높아지면 sample(particle filter)이나 분해된 표현을 써야 한다.</li>
                     </ul>
                 </>}
             />
@@ -209,10 +209,10 @@ const HistogramFilter = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    The filter consists of initialization, predict, update and readout.
+                    The filter consists of initialization, predict, update and the pose estimate.
                 </p>}
                 ko={<p>
-                    필터는 초기화, predict, update, 추정값 읽기의 네 단계로 이루어진다.
+                    필터는 초기화, predict, update, pose 추정값 계산의 네 단계로 이루어진다.
                 </p>}
             />
             <Pseudocode code={`init:  for every free cell f, lattice angle θ_k = −π + k·w:                 # 1
@@ -232,7 +232,7 @@ update(z₁ … z_K):                                                          #
         L[s] += −½ · ((r − H[j][s])/σ)²      for every state s             # 5
     m ← max_s L(s);   bel′(s) ∝ bel(s) · exp(L(s) − m)                     # 6
 
-readout: x̂ = Σ_s bel(s)·center(f(s))                                       # 7
+estimate: x̂ = Σ_s bel(s)·center(f(s))                                       # 7
          θ̂ = lattice angle of the largest heading-bin marginal (first max wins)
          σ's = population standard deviations over the belief`}/>
             <T
@@ -252,27 +252,27 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                     <li>The maximum is subtracted before exponentiating, then the belief is normalized. If every product
                         still underflows to zero, because the belief has collapsed onto states the scan contradicts, the
                         belief is left unchanged.</li>
-                    <li><strong>Readout.</strong> Position is the belief-weighted mean of the cell centers. Heading is the
+                    <li><strong>Pose estimate.</strong> Position is the belief-weighted mean of the cell centers. Heading is the
                         bin with the largest marginal probability, the first one in case of a tie. The standard deviations
                         are computed from the same table.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>Init.</strong> 자유 셀 중심과 격자 각도마다 DDA raycast를 한 번씩 해서{" "}
-                        <InlineMath math="R"/>을 만든다. 사전분포는 <InlineMath math="N_{free} \cdot B"/>개 상태에 균일하다.
-                        격자가 빔과 맞아야 하므로(<InlineMath math="B\,w = 2\pi"/>, <InlineMath math="off\,w = fov/2"/>)
+                    <li><strong>Init.</strong> free cell 중심과 grid 각도마다 DDA raycast를 한 번씩 해서{" "}
+                        <InlineMath math="R"/>을 만든다. prior는 <InlineMath math="N_{free} \cdot B"/>개 상태에 균일하다.
+                        grid가 빔과 맞아야 하므로(<InlineMath math="B\,w = 2\pi"/>, <InlineMath math="off\,w = fov/2"/>)
                         코드에서 assert로 확인한다.</li>
-                    <li><strong>Predict.</strong> 각 상태의 확률을 이동한 상태로 보낸다. 역방향 운동 모델은 필요 없다.</li>
-                    <li>도착할 셀이 점유되었거나 격자 밖이면 위치는 그대로 두고 heading만 회전한다.</li>
-                    <li><strong>Update.</strong> 관측된 점마다 방위각에서 빔 번호 <InlineMath math="j"/>를 구한다.</li>
-                    <li>그 점의 Gaussian 로그 우도를 모든 상태에 더한다.</li>
+                    <li><strong>Predict.</strong> 각 상태의 확률을 이동한 상태로 보낸다. inverse motion model은 필요 없다.</li>
+                    <li>도착할 셀이 occupied이거나 grid 밖이면 위치는 그대로 두고 heading만 회전한다.</li>
+                    <li><strong>Update.</strong> 관측된 점마다 bearing에서 빔 번호 <InlineMath math="j"/>를 구한다.</li>
+                    <li>그 점의 Gaussian log-likelihood를 모든 상태에 더한다.</li>
                     <li>지수를 취하기 전에 최댓값을 빼고 정규화한다. belief가 스캔과 모순되는 상태에 몰려 있어 모든 곱이
-                        0으로 언더플로하면 belief를 바꾸지 않는다.</li>
-                    <li><strong>Readout.</strong> 위치는 셀 중심을 belief로 가중 평균한 값이다. heading은 주변확률이 가장 큰
-                        빈의 각도이며, 동률이면 앞의 것을 고른다. 표준편차도 같은 표에서 계산한다.</li>
+                        0으로 underflow하면 belief를 바꾸지 않는다.</li>
+                    <li><strong>Pose estimate.</strong> 위치는 셀 중심을 belief로 가중 평균한 값이다. heading은 marginal probability가 가장 큰
+                        bin의 각도이며, 동률이면 앞의 것을 고른다. 표준편차도 같은 표에서 계산한다.</li>
                 </ol>}
             />
 
-            <h2>{t("Exact by Construction", "이산 모델 안에서 정확한 이유")}</h2>
+            <h2>{t("Exactness on the Discrete Model", "이산 모델에서 posterior가 정확한 이유")}</h2>
             <T
                 en={<p>
                     Two statements explain why the first demo converges to machine precision and why the second one
@@ -282,12 +282,12 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                     noise is much smaller than a cell.
                 </p>}
                 ko={<p>
-                    첫 번째 demo가 기계 정밀도까지 수렴하고 두 번째 demo가 모호성이 풀린 뒤 다시 수렴하는 이유는 두
-                    가지다. 첫째, 재귀는 이산 모델의 사후분포를 근사 없이 계산한다. 둘째, 이 시나리오들에서는 heading이
-                    격자 위에 있고 오도메트리 노이즈가 셀보다 훨씬 작아서, 이산 모델이 실제 움직임도 오차 없이 나타낸다.
+                    첫 번째 demo가 machine precision까지 수렴하고 두 번째 demo가 모호성이 풀린 뒤 다시 수렴하는 이유는 두
+                    가지다. 첫째, 재귀는 이산 모델의 posterior를 근사 없이 계산한다. 둘째, 이 시나리오들에서는 heading이
+                    grid 위에 있고 odometry 노이즈가 셀보다 훨씬 작아서, 이산 모델이 실제 움직임도 오차 없이 나타낸다.
                 </p>}
             />
-            <Proof title={t("Theorem (the recursion is the posterior)", "정리 (재귀는 사후분포를 계산한다)")}>
+            <Proof title={t("Theorem (the recursion is the posterior)", "정리 (재귀는 posterior를 계산한다)")}>
                 <T
                     en={<>
                         <p>
@@ -319,7 +319,7 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                     ko={<>
                         <p>
                             <strong>주장.</strong> <InlineMath math="bel_0"/>이{" "}
-                            <InlineMath math="S = \{(\text{자유 셀}, \theta_b)\}"/> 위에서 균일하고 매 스텝 위의
+                            <InlineMath math="S = \{(\text{free cell}, \theta_b)\}"/> 위에서 균일하고 매 스텝 위의
                             predict/update를 적용하면, 스텝 <InlineMath math="t"/> 이후 모든 상태에 대해{" "}
                             <InlineMath math="bel_t(s) = p(x_t = s \mid z_{1:t}, u_{1:t})"/>가 성립한다.
                         </p>
@@ -330,8 +330,8 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                         </p>
                         <BlockMath math="\tilde{bel}_t(q) = \sum_{s} p(x_t = q \mid u_t, x_{t-1} = s)\, bel_{t-1}(s)"/>
                         <p>
-                            전확률 법칙에 따라 이 값은{" "}
-                            <InlineMath math="p(x_t = q \mid z_{1:t-1}, u_{1:t})"/>와 같다. 이어서 update는 우도를
+                            law of total probability에 따라 이 값은{" "}
+                            <InlineMath math="p(x_t = q \mid z_{1:t-1}, u_{1:t})"/>와 같다. 이어서 update는 likelihood를
                             곱하고 정규화한다. 이산 공간에서의 Bayes 정리다.
                         </p>
                         <BlockMath math="bel_t(q) = \frac{p(z_t \mid x_t = q)\;\tilde{bel}_t(q)}{\sum_{q'} p(z_t \mid x_t = q')\,\tilde{bel}_t(q')} = p(x_t = q \mid z_{1:t}, u_{1:t})"/>
@@ -359,12 +359,12 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                 </>}
                 ko={<>
                     <p>
-                        시나리오는 웨이포인트를 셀 중심에 두고, 격자 간격의 정수배만큼 움직이며, heading 노이즈는{" "}
+                        시나리오는 waypoint를 셀 중심에 두고, grid 간격의 정수배만큼 움직이며, heading 노이즈는{" "}
                         <InlineMath math="\sigma_\theta = 0"/>이다. 위치 노이즈의 표준편차는 0.05 m로 셀 크기 0.5 m에 비해
-                        작아서 셀 절반을 넘지 않는다. 참 상태에 있는 가설에 명령받은 twist를 적용해 보자. 실제 이동의 끝은 셀
+                        작아서 셀 절반을 넘지 않는다. true state에 있는 가설에 명령받은 twist를 적용한다. 실제 이동의 끝은 셀
                         중심이고, 노이즈(<InlineMath math="< res/2"/>)는 다른 셀로 반올림될 만큼 크지 않다. heading은 이미
-                        격자점이다. 따라서 가설은 다음 참 상태에 도착한다. 모델에 있는 다른 전이는 slip뿐이고 참 상태의
-                        잔차에는 거리 노이즈만 있으므로, 양자화가 추정에 더하는 오차는 없다. <InlineMath math="\blacksquare"/>
+                        grid point이다. 따라서 가설은 다음 true state에 도착한다. 모델에 있는 다른 전이는 slip뿐이고 true state의
+                        residual에는 거리 노이즈만 있으므로, 양자화가 추정에 더하는 오차는 없다. <InlineMath math="\blacksquare"/>
                     </p>
                 </>}
             />
@@ -404,10 +404,10 @@ readout: x̂ = Σ_s bel(s)·center(f(s))                                       #
                     </p>
                     <ul>
                         <li><code>corridor01_back_and_forth</code> — 기둥 간격이 일정하지 않아 위치마다 스캔이 다르게
-                            보인다. 균일했던 사전분포가 첫 스캔만으로 참 셀에 모이고, 이후 추정은 기계 정밀도 수준으로
+                            보인다. 균일했던 prior가 첫 스캔만으로 true cell에 모이고, 이후 추정은 machine precision 수준으로
                             ground truth를 따라간다(<InlineMath math="ate_{rmse} \approx 10^{-16}"/>).</li>
-                        <li><code>corridor02_ambiguous</code> — 똑같은 차폐막 4개가 4셀 간격으로 서 있고, 측정 거리 2.5 m로는
-                            두 번째로 가까운 차폐막까지 닿지 않는다. 그래서 세 위치에서 같은 스캔이 나온다. 스텝 0에서 belief는
+                        <li><code>corridor02_ambiguous</code> — 똑같은 칸막이 4개가 4셀 간격으로 서 있고, 측정 거리 2.5 m로는
+                            두 번째로 가까운 칸막이까지 닿지 않는다. 그래서 세 위치에서 같은 스캔이 나온다. 스텝 0에서 belief는
                             세 셀에 똑같이 나뉘고, 위치 추정값은 세 셀의 <em>평균</em>이 되어 실제 위치와 다르다. 모호성은
                             로봇이 주기적인 구간만 보는 동안 계속되다가 비대칭 구조가 측정 거리에 들어오면 풀린다. 끝의 열린
                             공간에서는 <InlineMath math="range_{max}"/> 안에 아무것도 없어 belief가 다시 퍼진다.</li>

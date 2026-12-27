@@ -1,29 +1,29 @@
-# 좁은 복도에 문처럼 좁아지는 곳(기둥)이 세 번 나온다. filtering 갈래의 시나리오다.
-# 기둥 열은 6·13·19 로 간격이 다르다. 간격이 같으면 서로 다른 구간의 스캔이 비슷해져 전역 국소화가
+# 좁은 복도에 문처럼 좁아지는 곳(기둥)이 세 번 나온다. filtering 섹션의 시나리오다.
+# 기둥 열은 6·13·19 로 간격이 다르다. 간격이 같으면 서로 다른 구간의 스캔이 비슷해져 global localization이
 # 어려워진다(그 경우는 corridor02 가 다룬다). 왕복 경로라서 돌아올 때 같은 기둥을 다시 관측한다.
 # 센서는 전방향(fov 360)이다. 앞쪽만 보면 앞뒤 구조가 비슷한 위치에서 진행 방향(θ=0 과 π)을 구별하기
 # 어려운데, 전방향이면 앞뒤 구조를 함께 비교할 수 있다. beams−1=360 이므로 각도 간격은
-# radians(360)/360 = π/180, 즉 1° 다. 상태의 heading 격자도 같은 간격을 쓴다. 그래서 GT heading 이
-# 격자점에 놓이고, 참 상태의 기댓값과 관측의 차이는 거리 노이즈뿐이다.
+# radians(360)/360 = π/180, 즉 1° 다. 상태의 heading grid도 같은 간격을 쓴다. 그래서 GT heading 이
+# grid point에 놓이고, true state의 기댓값과 관측의 차이는 거리 노이즈뿐이다.
 #
-# 오도메트리 노이즈는 격자에 맞춰 정했다. 웨이포인트가 셀 중심이고 step_meters 가 셀 크기(0.5)와 같아서
+# odometry 노이즈는 grid에 맞춰 정했다. waypoint가 셀 중심이고 step_meters 가 셀 크기(0.5)와 같아서
 # GT 는 한 스텝에 한 셀씩 움직인다. sigma_xy 0.05 는 셀 크기보다 훨씬 작아 셀로 반올림하면 사라진다.
-# sigma_theta 는 0 이다. 1° 격자는 격자 간격과 맞지 않는 heading 노이즈를 제대로 표현하지 못하기
-# 때문이다. 그런 노이즈는 입자 필터(corridor03)가 다룬다. 여기서는 명령된 twist 가 격자의 정수배이고,
+# sigma_theta 는 0 이다. 1° grid는 grid 간격과 맞지 않는 heading 노이즈를 제대로 표현하지 못하기
+# 때문이다. 그런 노이즈는 particle filter(corridor03)가 다룬다. 여기서는 명령된 twist 가 grid의 정수배이고,
 # 필터가 고려하는 운동 불확실성은 slip 하나다.
 map: ../grid/corridor01.yaml
-path:                        # 웨이포인트(world 좌표, 셀 중심) — 왕복
+path:                        # waypoint(world 좌표, 셀 중심) — 왕복
   - [0.75, 1.75]             # cell (r3,c1) — 출발, 동쪽
   - [11.75, 1.75]            # cell (r3,c23) — 끝에서 회전
   - [0.75, 1.75]             # cell (r3,c1) — 귀환
-step_meters: 0.5             # 등아크 재샘플 간격 = 셀 크기 → 왕복 45 스텝
+step_meters: 0.5             # 등간격(arc length) resampling 간격 = 셀 크기 → 왕복 45 스텝
 sensor:
-  type: beam                 # 빔 스캔 — 알고리즘은 자기 추정 자세로 world 를 복원해야 한다
+  type: beam                 # 빔 스캔 — 알고리즘은 자기 추정 pose로 world 를 복원해야 한다
   beams: 361                 # fov 를 양끝 포함 균일 각도로 쪼갠다 (1° 간격)
   fov_deg: 360.0             # 전방향 — 앞뒤 구조를 함께 본다 (위 주석)
   range_max: 6.0             # 이보다 먼 광선은 miss — 점을 내지 않는다
-  sigma_range: 0.05          # 빔 거리 가우시안 σ (m) — 셀 크기보다 훨씬 작다
-odom_noise:                  # 알고리즘이 소비하는 noisy 오도메트리 (spec/data_formats.md 의 드로 순서)
+  sigma_range: 0.05          # 빔 거리 Gaussian σ (m) — 셀 크기보다 훨씬 작다
+odom_noise:                  # 알고리즘이 소비하는 noisy odometry (spec/data_formats.md 의 드로 순서)
   sigma_xy: 0.05             # 위치 노이즈 — 셀 크기보다 훨씬 작아 셀 경계를 넘지 않는다
-  sigma_theta: 0.0           # heading 은 격자의 정수배만 쓴다 (위 주석)
+  sigma_theta: 0.0           # heading 은 grid의 정수배만 쓴다 (위 주석)
 seed: 42

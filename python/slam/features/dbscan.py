@@ -1,12 +1,12 @@
 """dbscan — Density-Based Spatial Clustering of Applications with Noise (Ester,
-Kriegel, Sander & Xu, KDD 1996), the features branch's first member and the answer
-to where this repo's landmark-based branches (filter_based: ekf_slam, fastslam) get
+Kriegel, Sander & Xu, KDD 1996), the features section's first member and the answer
+to where this repo's landmark-based sections (filter_based: ekf_slam, fastslam) get
 their (id, bearing, range) observations from. They CONSUME association as given;
 this page shows where such an id can come from: raw scan points are density-clustered
 into candidates, each candidate's id its discovery order, its position the
 mean of its members.
 
-WHAT THIS BRANCH MEASURES — and what it does not. dbscan measures NO motion. The
+WHAT THIS SECTION MEASURES — and what it does not. dbscan measures NO motion. The
 pose that lifts robot-frame scan points into world frame is the declared start pose
 composed with the scenario's odometry (σ_xy = σ_θ = 0 in this scenario, so the
 integrated pose equals ground truth bit-for-bit) — exactly grid_mapping's "pose is
@@ -113,7 +113,7 @@ def dbscan_cluster(
 
 class Dbscan(Estimator):
     """Density clustering of accumulated scan points → landmark candidates (the
-    features branch: where the landmark-based branches' ids come from)."""
+    features section: where the landmark-based sections' ids come from)."""
 
     def __init__(self, params: ParamSet) -> None:
         super().__init__(params)
@@ -137,11 +137,11 @@ class Dbscan(Estimator):
     # --- update -------------------------------------------------------------
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
-        """Integrate odometry onto the declared start pose (this branch measures NO
+        """Integrate odometry onto the declared start pose (this section measures NO
         motion), lift this scan's points into world frame in beam order, append them
         to the accumulation, re-cluster ALL accumulated points, and emit this step's
         events (pose first, landmarks second — same event order as the other
-        branches). A step without a scan accumulates nothing and re-emits."""
+        sections). A step without a scan accumulates nothing and re-emits."""
         if not self._poses:
             pose = Pose(self._x0, self._y0, math.radians(self._theta_deg))
         else:

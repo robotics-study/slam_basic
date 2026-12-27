@@ -1,5 +1,5 @@
 // core/stats(stats.py / stats.hpp)의 라이브 미러 — 역표준정규 CDF(probit)를 Acklam의
-// 유리식 근사로. KLD-sampling이 확률을 카이제곱 분위수로 바꾸는 수학적 조각이다.
+// 유리식 근사로. KLD-sampling이 확률을 chi-square quantile로 바꾸는 수학적 조각이다.
 // 계수는 Acklam의 공개 상수 그대로이고, 분기 구조와 연산 순서 자체가 계약이다 —
 // JS의 Math.log/Math.sqrt는 libSystem과 ulp 단위로 다를 수 있어도(사이트 문서의 사실)
 // 세 엔진이 같은 식을 계산한다. 정확도: 구성상 |상대 오차| < 1.15e-9. 중앙 분기는

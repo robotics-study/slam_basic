@@ -2,7 +2,7 @@
 localization formulation is Fox, Burgard, Dellaert & Thrun AAAI 1999 and Dellaert,
 Fox, Burgard & Thrun ICRA 1999, textbook form Thrun, Burgard & Fox 2005 ch. 4).
 
-The filtering branch's third step: the histogram filter kept a probability for
+The filtering section's third step: the histogram filter kept a probability for
 every lattice state by brute force; this one keeps N SAMPLES instead — a weighted
 particle cloud over the CONTINUOUS pose (x, y, θ) — and pays for that freedom
 with sampling. Nothing else about the Bayes filter changed: predict still pushes
@@ -17,7 +17,7 @@ lattice could afford.
 - PREDICT: every particle rides the arriving command with its own drawn noise,
   x' = x ⊕ (u + ε), ε ~ N(0, diag(σ_xy², σ_θ²)), draws in ascending particle
   order. The scenario commands exact twists (its odom_noise is 0): the drift this
-  branch teaches lives entirely inside the filter's model.
+  section teaches lives entirely inside the filter's model.
 - UPDATE: the same beam model as the simulator's forward model, evaluated at
   each particle's own pose. Each scan point z carries r = |z| and β = atan2; the
   expectation is raycast(particle) along heading + β (no wrap needed — cos/sin are
@@ -38,9 +38,9 @@ lattice could afford.
 
 WHY σ_range IS BIG HERE (0.3, not 0.05): a sharp likelihood has a support only a
 few centimetres wide, and uniform samples over a cell × full heading land inside
-it with probability well under 1/N — the filter would lock onto whichever single
+it with probability well under 1/N — the filter would follow whichever single
 particle happened to be close, with a different result for each seed. Coarse
-sampling needs a blunt likelihood (or more particles / smarter proposals — the
+sampling needs a broad likelihood (or more particles / a better proposal distribution — the
 MCL page). The price is that position accuracy floors near σ/√k, and the
 cloud spreads along x in the open room, where the fan sees no face that fixes x.
 

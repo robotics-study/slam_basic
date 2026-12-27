@@ -71,7 +71,7 @@ Scenario load_scenario(const std::string& path) {
     sc.sensor.sigma_bearing = sensor_raw.at("sigma_bearing").as_double();
   }
   // Optional on EITHER sensor type: a beam scenario may declare GT landmark points
-  // too (the features branch scores against them — the algorithm never reads them).
+  // too (the features section scores against them — the algorithm never reads them).
   if (root.has("landmarks")) {
     sc.has_landmarks = true;
     for (const YamlNode& p : root.at("landmarks").seq) {

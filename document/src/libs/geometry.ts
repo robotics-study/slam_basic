@@ -9,14 +9,14 @@ export function wrap(a: number): number {
     return a - 2.0 * Math.PI * Math.floor((a + Math.PI) / (2.0 * Math.PI))
 }
 
-// p (+) t — 로봇 프레임 twist를 world 자세에 적용한다 (고정 연산 순서).
+// p (+) t — robot frame twist를 world pose에 적용한다 (고정 연산 순서).
 export function poseCompose(p: Pose, t: Twist): Pose {
     const c = Math.cos(p[2])
     const s = Math.sin(p[2])
     return [p[0] + c * t[0] - s * t[1], p[1] + s * t[0] + c * t[1], wrap(p[2] + t[2])]
 }
 
-// a⁻¹ (+) b — a를 b로 옮기는 로봇 프레임 twist (시뮬레이터가 GT를 미분하는 정확한 역합성).
+// a⁻¹ (+) b — a를 b로 옮기는 robot frame twist (시뮬레이터가 GT를 미분하는 정확한 역합성).
 export function poseMinus(a: Pose, b: Pose): Twist {
     const c = Math.cos(a[2])
     const s = Math.sin(a[2])
@@ -25,7 +25,7 @@ export function poseMinus(a: Pose, b: Pose): Twist {
     return [c * dx + s * dy, -s * dx + c * dy, wrap(b[2] - a[2])]
 }
 
-// world 점을 p의 로봇 프레임으로: z = R(-theta)(e - p).
+// world 점을 p의 robot frame으로: z = R(-theta)(e - p).
 export function worldToRobot(e: Point, p: Pose): Point {
     const ex = e[0] - p[0]
     const ey = e[1] - p[1]
@@ -34,7 +34,7 @@ export function worldToRobot(e: Point, p: Pose): Point {
     return [c * ex + s * ey, -s * ex + c * ey]
 }
 
-// 로봇 프레임 점을 world로: e = R(theta) z + (px, py) — robotToRobot의 정확한 역.
+// robot frame 점을 world로: e = R(theta) z + (px, py) — robotToRobot의 정확한 역.
 export function robotToWorld(z: Point, p: Pose): Point {
     const c = Math.cos(p[2])
     const s = Math.sin(p[2])
@@ -71,7 +71,7 @@ export function pointInRect(p: Point, rect: [number, number, number, number]): b
     return xLo <= p[0] && p[0] <= xHi && yLo <= p[1] && p[1] <= yHi
 }
 
-// 닫힌 세그먼트 a→b가 닫힌 셀 정사각형과 만나는가 — 랜드마크 가시성 판정.
+// 닫힌 세그먼트 a→b가 닫힌 셀 정사각형과 만나는가 — landmark 가시성 판정.
 export function segmentIntersectsRect(a: Point, b: Point,
                                       rect: [number, number, number, number]): boolean {
     const [xLo, yLo, xHi, yHi] = rect

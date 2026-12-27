@@ -8,12 +8,12 @@
 #include "slam/core/types.hpp"
 
 // icp — point-to-point Iterative Closest Point (Besl & McKay, TPAMI 1992) run as
-// pairwise scan matching: the registration branch's first member and its whole idea
-// — pose from measurements alone, odometry without wheels. The C++ mirror of
+// pairwise scan matching: the registration section's first member
+// — pose from measurements alone, without wheel odometry. The C++ mirror of
 // python/slam/registration/icp.py, operation for operation.
 //
-// The filtering branch rode on odometry; this branch replaces it. There is no map
-// to match against either (that is the graph_based branch's move): the reference
+// The filtering section rode on odometry; this section replaces it. There is no map
+// to match against either (that is the graph_based section's move): the reference
 // cloud is the PREVIOUS scan. At every step t >= 1 the arriving scan is the
 // source, the previous scan is the target, and one ICP solve returns the SE(2)
 // element that carries one onto the other; composing it onto the running estimate
@@ -55,7 +55,7 @@ slam::core::Twist icp_step(const std::vector<slam::core::Point>& source,
 
 // Point-to-point ICP scan matching on the scenario's empty room; the pose is the
 // declared start pose composed with every recovered twist (Step.odom is never read
-// — that is the branch). `final`: icp_step is a free function, so no unit test
+// — which defines this section). `final`: icp_step is a free function, so no unit test
 // needs to reach inside this class.
 class Icp final : public slam::core::Estimator {
  public:

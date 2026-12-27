@@ -11,10 +11,10 @@
 #include "slam/core/types.hpp"
 
 // ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) run as pairwise
-// scan matching: the registration branch's second member and its other idea — where
+// scan matching: the registration section's second member — where
 // ICP matched point to point, NDT never matches anything. The reference scan is
-// compiled into a per-cell probability field and the arriving scan is SCORED against
-// that field directly; correspondence dissolves into the field itself. The C++
+// compiled into a per-cell set of normal distributions and the arriving scan is SCORED
+// against those distributions directly; no point correspondence is computed. The C++
 // mirror of python/slam/registration/ndt.py, operation for operation.
 //
 // THE FIELD: target points bucket into cells keyed by (floor(x/cell), floor(y/cell)) in
@@ -45,7 +45,7 @@ using CellDist = std::array<double, 6>;
 std::map<std::pair<int, int>, CellDist> build_ndt(const std::vector<slam::core::Point>& points,
                                                   double cell_size);
 
-// score(a): raw sum of Gaussian bumps, one per source point, in scan order; a point
+// score(a): raw sum of Gaussians, one per source point, in scan order; a point
 // landing in a cell with no distribution contributes exactly 0. The quadratic form is
 // (dxq*u1 + dyq*u2)/2 with u = S^-1 q — the same expression the gradient differentiates.
 double ndt_score(const std::vector<slam::core::Point>& source,
@@ -64,7 +64,7 @@ slam::core::Twist ndt_step(const std::vector<slam::core::Point>& source,
 
 // Normal Distributions Transform scan matching on the staircase scenario; the pose is
 // the declared start pose composed with every recovered twist (Step.odom is never read
-// — that is the branch). `final`: ndt_step is a free function, so no unit test needs
+// — which defines this section). `final`: ndt_step is a free function, so no unit test needs
 // to reach inside this class.
 class Ndt final : public slam::core::Estimator {
  public:

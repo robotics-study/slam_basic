@@ -23,7 +23,7 @@ interface TracePlayerProps {
     panel?: number;
     // 플레이어 아래 추가 컨트롤 (sandbox의 프리셋/파라미터 칩 등).
     footer?: ReactNode;
-    // 셀 페인팅 핸들러 — 있을 때만 격자 편집이 활성화된다 (sandbox 의 벽 그리기).
+    // 셀 페인팅 핸들러 — 있을 때만 grid 편집이 활성화된다 (sandbox 의 벽 그리기).
     onPaintCell?: (row: number, col: number, occupied: boolean) => void;
 }
 
@@ -44,10 +44,10 @@ const SceneLegend = ({scene}: {scene: SlamScene}) => {
         [true, "- -", palette.gt, t("true path", "실제 경로")],
         [scene.posesEst.length > 0, "━", palette.est, t("estimate", "추정")],
         [["icp", "ndt"].includes(scene.algorithm), "●", palette.est,
-            t("scans placed at the estimate", "추정 자세에 놓은 스캔")],
-        [scene.clouds.length > 0, "●", palette.particle, t("particles", "입자")],
+            t("scans placed at the estimate", "추정 pose에 놓은 스캔")],
+        [scene.clouds.length > 0, "●", palette.particle, t("particles", "particle")],
         [scene.beliefs.length > 0, "■", palette.particle, "belief"],
-        [scene.mapDiffs.length > 0, "■", palette.map, t("mapped as occupied", "점유로 추정한 셀")],
+        [scene.mapDiffs.length > 0, "■", palette.map, t("mapped as occupied", "occupied로 추정한 셀")],
         [scene.steps.some((s) => s.points.length > 0), "●", palette.hit, t("current measurement", "현재 관측")],
         [scene.gtLandmarks.length > 0, "▮", palette.mark, t("true landmark", "실제 landmark")],
         [scene.landmarkFrames.length > 0, "▮", palette.landmark, t("estimated landmark", "추정한 landmark")],

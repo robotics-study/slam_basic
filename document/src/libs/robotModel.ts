@@ -6,7 +6,7 @@ import {resolvePath} from "./url"
 // mesh마다 16비트로 양자화한 꼭짓점과 삼각형 번호가 이어진다.
 interface Header {
     bodies: string[]
-    rest?: Array<[number, number, number]>      // body가 처음 놓이는 자리. 시뮬레이터가 자세를 주는 로봇에는 없다
+    rest?: Array<[number, number, number]>      // body가 처음 놓이는 자리. 시뮬레이터가 pose를 주는 로봇에는 없다
     geoms: Array<{body: number; mesh: string; color: number[]; pos: number[]; quat: number[]}>
     meshes: Record<string, {offset: number; vertices: number; triangles: number; low: number[]; size: number}>
 }

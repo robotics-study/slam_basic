@@ -110,7 +110,7 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [scenario, grid, params])
 
-    // 벽 페인팅 — 셀을 드래그하면 격자가 바뀌고 scene 이 다시 돈다.
+    // 벽 페인팅 — 셀을 드래그하면 grid가 바뀌고 scene 이 다시 돈다.
     const paintCell = (row: number, col: number, occupied: boolean) => {
         setGrid((prev) => {
             // 로봇은 정해진 경로를 그대로 달린다. 그 위에 벽을 놓으면 벽을 뚫고 지나가게 된다.

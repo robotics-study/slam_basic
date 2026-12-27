@@ -14,7 +14,7 @@ export async function loadGridMap(name: string): Promise<GridMap> {
 // 시나리오 JSON (maps/scenarios/<slug>.yaml의 그대로의 수출본).
 export interface ScenarioJson {
     map: string;                       // "../grid/<name>.yaml" — 슬러그만 뽑아 쓴다.
-    path: Point[];                     // GT 웨이포인트 폴리라인 (world 좌표)
+    path: Point[];                     // GT waypoint 폴리라인 (world 좌표)
     step_meters: number;
     sensor: SensorConfig;
     landmarks?: Point[];

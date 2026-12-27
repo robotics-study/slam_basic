@@ -1,21 +1,21 @@
-# office01 지도를 직선으로 지나며 점 랜드마크를 관측하는 시나리오. id 는 목록 순서(0부터)이고
-# association 은 주어진다고 가정한다. GT pose 에서 랜드마크까지의 선분이 점유 셀을 지나지 않으면 보이는
-# 것으로 본다. 벽에 가려진 랜드마크는 관측되지 않고 난수도 쓰지 않는다.
+# office01 지도를 직선으로 지나며 점 landmark를 관측하는 시나리오. id 는 목록 순서(0부터)이고
+# association 은 주어진다고 가정한다. GT pose 에서 landmark까지의 선분이 occupied cell을 지나지 않으면 보이는
+# 것으로 본다. 벽에 가려진 landmark는 관측되지 않고 난수도 쓰지 않는다.
 #
-# 랜드마크 10개는 모두 자유 셀의 중심에 있다. landmark_visible 은 셀을 닫힌 정사각형으로 다루므로 점유 셀
+# landmark 10개는 모두 free cell의 중심에 있다. landmark_visible 은 셀을 닫힌 정사각형으로 다루므로 occupied cell
 # 안의 점은 어디서도 보이지 않는다. 블록 A 모서리 바깥 4개, 문 양 끝의 왼쪽 2개, 블록 B 모서리 바깥 4개다.
-# 각 랜드마크가 처음 보이는 스텝은 다음과 같다(step_meters 0.4 로 재샘플한 인덱스).
+# 각 landmark가 처음 보이는 스텝은 다음과 같다(step_meters 0.4 로 resampling한 인덱스).
 #   id 0,2,3,4,5: t=0
 #   id 1: t=3 (블록 A 를 지나며 보인다. 늦게 추가되므로 상태의 slot 순서가 id 순서와 달라진다)
 #   id 6/8: 문을 지난 뒤 t=10/t=13,  id 7/9: t=20/t=23
 map: ../grid/office01.yaml
 path:
-  - [0.875, 4.625]           # 선언된 출발 자세 — 문(row 14–21)을 지나는 y
+  - [0.875, 4.625]           # 선언된 start pose — 문(row 14–21)을 지나는 y
   - [10.125, 4.625]          # 좌→우 직선; θ₀ = atan2(0, +dx) = 0
 step_meters: 0.4             # 총 9.25 m → s = 0, 0.4, …, 9.2 에 24점, 잔여 0.05 로 마지막 점 하나 더 — 총 25 스텝
 sensor:
   type: landmarks
-  range_max: 6.0             # 이 거리 너머 랜드마크는 관측되지 않고 난수도 쓰지 않는다
+  range_max: 6.0             # 이 거리 너머 landmark는 관측되지 않고 난수도 쓰지 않는다
   sigma_range: 0.05          # m
   sigma_bearing: 0.03        # rad
 landmarks:                   # free 셀 중심들 (world 좌표) — id = 목록 순서

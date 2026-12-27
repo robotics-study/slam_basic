@@ -11,7 +11,7 @@ import {useStage} from "./useStage"
 const FOV = 24
 const SLANT: [number, number, number] = [0, -0.62, 1]
 const ABOVE: [number, number, number] = [0, -0.004, 1]
-const FOLLOW = 45           // 로봇이 목표 자세를 따라잡는 빠르기(1/초)
+const FOLLOW = 45           // 로봇이 목표 pose를 따라잡는 빠르기(1/초)
 
 // 지도의 네 모서리가 화면에 꽉 차게 들어오는 카메라 거리와, 그때 바라볼 점이 지도 중심에서 y로 벗어난 양.
 const fit = ([rx, ry]: XY, slant: [number, number, number], aspect: number): {distance: number; shift: number} => {
@@ -133,7 +133,7 @@ const FieldStage = (props: FieldProps) => {
             })
         }
 
-        // 로봇은 새 자세로 순간이동하지 않고 짧게 따라간다. 처음으로 되감으면 바로 옮긴다.
+        // 로봇은 새 pose로 순간이동하지 않고 짧게 따라간다. 처음으로 되감으면 바로 옮긴다.
         const drive = (elapsed: number, still: boolean) => {
             for (const {robot, layer} of shown.values()) {
                 if (!robot || layer.kind !== "robot") continue

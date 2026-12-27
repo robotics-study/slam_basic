@@ -2,7 +2,7 @@
 Fox 2005 ch. 9; occupancy grids go back to Moravec & Elfes, ICRA 1985, and Elfes, IEEE
 Computer 1989).
 
-This is the OTHER half of the filtering branch: the histogram filter put its belief
+This is the mapping part of the filtering section: the histogram filter put its belief
 over the ROBOT on a given map; this puts a belief over the MAP on a given pose.
 The recursion per cell is the same Bayes product, but cells are independent (the
 naive independence assumption IS the model) so each keeps one scalar log-odds:
@@ -18,12 +18,12 @@ naive independence assumption IS the model) so each keeps one scalar log-odds:
   A noisy endpoint that lands one cell short of the wall is not special-cased —
   that free cell collects −log-odds from every beam passing through it on the way
   to real walls, so a few stray hits never flip it.
-- POSE IS GIVEN: this branch does not estimate pose — it integrates the scenario's
+- POSE IS GIVEN: this section does not estimate pose — it integrates the scenario's
   NOISELESS odometry onto a DECLARED initial pose (x0/y0/theta_deg parameters). The
   anchor equals the ground-truth start bit-for-bit, so every estimated pose equals
   its ground truth up to float rounding and ATE/RPE read ~0: this page is about the
   map, not the pose. What blurs a real mapping-while-localizing run (drift smearing
-  walls) is what the filter_based branch adds on top — here the residual blur is
+  walls) is what the filter_based section adds on top — here the residual blur is
   only σ_range noise on each endpoint landing inside or one cell short of a face.
 - WHY IoU < 1 ANYWAY: thick obstacles' interiors and fully enclosed corner cells
   are physically unobservable (a beam stops at the first occupied cell it enters),
@@ -131,7 +131,7 @@ class GridMapping(Estimator):
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
         """Integrate odometry onto the anchor pose, push every scan point's segment
         into the log-odds field, then emit this step's events (pose first, map diff
-        second — same event order as the filtering branch)."""
+        second — same event order as the filtering section)."""
         episode = self.episode
         assert episode is not None
         grid = episode.grid

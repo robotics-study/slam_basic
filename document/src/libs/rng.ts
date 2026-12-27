@@ -1,7 +1,7 @@
 // splitmix64 — 언어 공용 비트 동일 PRNG(python/slam/core/rng.py의 정확한 미러).
 // BigInt uint64 산술은 Python int(mod 2**64)와 C++ uint64_t 와 비트 단위로 같고,
 // float64 연산(sqrt/log/cos)은 JS 고유의 ulp 을 낼 수 있어도 세 엔진이 같은 식을 계산한다.
-// Box-Muller는 cos 분기만 쓰고 예비 값을 캐시하지 않는다 — 가우시안 하나당 드로 수가 고정이다.
+// Box-Muller는 cos 분기만 쓰고 예비 값을 캐시하지 않는다 — Gaussian 하나당 드로 수가 고정이다.
 
 // 드로마다 BigInt.asUintN(64, …) 이 마스크 역할을 한다 — 별도 상수 없음.
 const GOLDEN = 0x9E3779B97F4A7C15n

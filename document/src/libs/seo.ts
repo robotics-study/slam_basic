@@ -149,8 +149,8 @@ const HOME_DESC: Record<Lang, string> = {
         "(ICP, NDT), landmark extraction (DBSCAN) and EKF-SLAM, with " +
         "interactive visualizations and C++/Python implementations.",
     ko:
-        "단일 로봇 SLAM과 상태 추정 학습 노트. 재귀 Bayes 필터(histogram " +
-        "filter, log-odds grid mapping, 입자 필터, MCL), 스캔 정합(ICP, NDT), 랜드마크 추출(DBSCAN), " +
+        "단일 로봇 SLAM과 state estimation 학습 노트. recursive Bayes filter(histogram " +
+        "filter, log-odds grid mapping, particle filter, MCL), scan matching(ICP, NDT), landmark 추출(DBSCAN), " +
         "EKF-SLAM을 시각화와 C++/Python 구현으로 다룬다.",
 }
 

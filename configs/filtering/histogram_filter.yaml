@@ -1,9 +1,9 @@
-# histogram_filter — 이산 자세 공간(셀 × heading 격자) 위의 완전한 Bayes 필터.
+# histogram_filter — 이산 pose 공간(셀 × heading grid) 위의 완전한 Bayes filter.
 # beams/fov_deg/range_max/sigma_range 는 demo 가 시나리오 센서에서 주입한다(seed 와 같은 주입 계약).
 # 아래 default 는 주입 전의 기본값이다. 예를 들어 range_max 는 corridor01 이 6.0, corridor02 가 2.5 로 정한다.
-# heading 격자는 파라미터가 아니다: 빔 각도 눈금 step = radians(fov)/(beams−1) 을 전체 원으로
-# 확장한 격자(B = 2π/step)를 상태의 heading 축이 그대로 쓴다 — GT 자세의 heading 이 격자점에
-# 정확히 올라야 우도의 기댓값이 노이즈만 남기고 소거된다. 시나리오는 beams−1 이 짝수여야 한다.
+# heading grid는 파라미터가 아니다: 빔 각도 눈금 step = radians(fov)/(beams−1) 을 전체 원으로
+# 확장한 grid(B = 2π/step)를 상태의 heading 축이 그대로 쓴다 — GT pose의 heading 이 grid point에
+# 정확히 올라야 likelihood의 기댓값이 노이즈만 남기고 소거된다. 시나리오는 beams−1 이 짝수여야 한다.
 algorithm: histogram_filter
 section: filtering
 params:
@@ -21,15 +21,15 @@ params:
     min: 3
     max: 361
     description: >-
-      빔 개수 — demo 가 시나리오 센서의 beams 로 주입한다. 우도의 기댓값 표의 열 수이자,
-      heading 격자의 눈금 간격(step = radians(fov)/(beams−1))을 결정한다.
+      빔 개수 — demo 가 시나리오 센서의 beams 로 주입한다. likelihood의 기댓값 표의 열 수이자,
+      heading grid의 눈금 간격(step = radians(fov)/(beams−1))을 결정한다.
   - name: fov_deg
     type: float
     default: 360.0
     min: 1.0
     max: 360.0
     description: >-
-      시야각(도) — demo 가 시나리오 센서의 fov_deg 로 주입한다. 관측 점을 빔 인덱스로
+      field of view(도) — demo 가 시나리오 센서의 fov_deg 로 주입한다. 관측 점을 빔 인덱스로
       되돌리는 규칙과 동일하다. 전방향(360)이면 서명이 회전 동치 불가능해진다.
   - name: range_max
     type: float
@@ -43,9 +43,9 @@ params:
     default: 0.05
     min: 0.001
     description: >-
-      빔 거리 가우시안 σ (m) — demo 가 시나리오 센서의 sigma_range 로 주입한다. 갱신의
-      우도는 Gaussian(관측 거리, 기댓값). 상태가 격자 덕분에 GT 자세를 정확히 표현할 때만
-      이 σ 가 만족된다 — heading 격자가 빔 눈금과 같은 이유다.
+      빔 거리 Gaussian σ (m) — demo 가 시나리오 센서의 sigma_range 로 주입한다. 갱신의
+      likelihood는 Gaussian(관측 거리, 기댓값). 상태가 grid 덕분에 GT pose를 정확히 표현할 때만
+      이 σ 가 만족된다 — heading grid가 빔 눈금과 같은 이유다.
 scenarios:
   - corridor01_back_and_forth
   - corridor02_ambiguous

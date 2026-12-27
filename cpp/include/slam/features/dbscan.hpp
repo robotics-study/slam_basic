@@ -8,8 +8,8 @@
 #include "slam/core/types.hpp"
 
 // dbscan — Density-Based Spatial Clustering of Applications with Noise (Ester, Kriegel,
-// Sander & Xu, KDD 1996), the features branch's first member and the answer to where
-// this repo's landmark-based branches (filter_based: ekf_slam, fastslam) get their (id,
+// Sander & Xu, KDD 1996), the features section's first member and the answer to where
+// this repo's landmark-based sections (filter_based: ekf_slam, fastslam) get their (id,
 // bearing, range) observations from. They CONSUME association as given; this page shows
 // where such an id can come from: raw scan points are density-clustered into
 // candidates, each candidate's id its discovery order, its position the mean of its
@@ -31,7 +31,7 @@
 // across languages. They can still shift between steps when an earlier-indexed blob
 // becomes core later.
 //
-// WHAT THIS BRANCH MEASURES — and what it does not: dbscan measures NO motion. The
+// WHAT THIS SECTION MEASURES — and what it does not: dbscan measures NO motion. The
 // pose that lifts robot-frame scan points into world frame is the declared start pose
 // composed with the scenario's odometry (σ_xy = σ_θ = 0 in this scenario, so the
 // integrated pose equals ground truth bit-for-bit) — exactly grid_mapping's "pose is
@@ -54,9 +54,9 @@ std::vector<std::vector<slam::core::Point>> dbscan_cluster(
     const std::vector<slam::core::Point>& points, double eps, int min_pts);
 
 // Density clustering of accumulated scan points → landmark candidates (the features
-// branch: where the landmark-based branches' ids come from). The pose is the declared
-// start pose composed with every arriving odom command (this branch CONSUMES odometry
-// — the exact opposite of the registration branch); each step's scan points are lifted
+// section: where the landmark-based sections' ids come from). The pose is the declared
+// start pose composed with every arriving odom command (this section CONSUMES odometry
+// — the exact opposite of the registration section); each step's scan points are lifted
 // to world frame in beam order, appended to the accumulation, and ALL accumulated
 // points re-clustered. The centroid is a mean over members in append order — plain
 // += loops, matching the Python side (which deliberately avoids CPython 3.12's

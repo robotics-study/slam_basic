@@ -1,6 +1,6 @@
 // 웹 라이브 TS 엔진과 저장소 python demo 의 정밀 대조.
 // public/data/traces/<algo>/<scenario>.py.jsonl.gz 에서 run_started(params·seed 포함)를
-// 읽고, 같은 입력(시나리오 JSON + 격자 + 파라미터)으로 TS 엔진을 돌려 run_finished 의
+// 읽고, 같은 입력(시나리오 JSON + grid + 파라미터)으로 TS 엔진을 돌려 run_finished 의
 // 지표를 비교한다. JS 의 Math.* 는 CPython math(libm) 와 ulp 단위로 다를 수 있어서
 // 부동소수 지표는 허용 오차 비교가 설계 사실이다 (기본 tol: 1e-9 — 정수 지표는 어떤
 // tol 보다 훨씬 크게 갈라지므로 여전히 사실상 exact). 알고리즘이 추가되면 RUNNERS 에
@@ -26,7 +26,7 @@ const engines = createRequire(import.meta.url)(bundle);
 
 // 시나리오 JSON은 브라우저 로더(libs/trace/load.ts)가 읽는 그 파일 그대로 — parity 는
 // 같은 입력을 쓴다는 계약 자체가 검사 대상이다. map 필드("../grid/<name>.yaml")에서 맵
-// 슬러그를 뽑아 격자를 만든다.
+// 슬러그를 뽑아 grid를 만든다.
 const loadScenario = (slug) => {
     const scenario = JSON.parse(
         readFileSync(join(root, "public", "data", "scenarios", `${slug}.json`), "utf-8"));

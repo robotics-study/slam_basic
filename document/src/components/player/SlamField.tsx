@@ -6,8 +6,8 @@ import {GridMap} from "../../libs/grid";
 import {mixHex, PALETTES, SlamScene} from "../../libs/trace/timeline";
 import {useTheme} from "../../libs/useTheme";
 
-// SLAM 실행 하나를 3D로 보여 준다. 로봇은 앞쪽에 2D LiDAR를 단 Jackal이다. 실제 자세는 노란 로봇, 추정
-// 자세는 비쳐 보이는 로봇으로 겹쳐 그려 추정이 얼마나 어긋났는지 보이게 한다.
+// SLAM 실행 하나를 3D로 보여 준다. 로봇은 앞쪽에 2D LiDAR를 단 Jackal이다. 실제 pose는 노란 로봇, 추정
+// pose는 비쳐 보이는 로봇으로 겹쳐 그려 추정이 얼마나 어긋났는지 보이게 한다.
 interface SlamFieldProps {
     map: GridMap;
     width: number;
@@ -36,7 +36,7 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
     const thin = span / 420         // 화면에서 2 px쯤 되는 선의 폭
     const mapping = scene.mapDiffs.length > 0
 
-    // 지도를 만드는 알고리즘에서는 실제 벽을 바닥에 깔아 두고, 추정한 점유 셀이 그 위로 자라게 한다.
+    // 지도를 만드는 알고리즘에서는 실제 벽을 바닥에 깔아 두고, 추정한 occupied cell이 그 위로 자라게 한다.
     const walls = useMemo<Layers>(() => ({
         walls: {
             kind: "cells", height: mapping ? 0.03 : WALL, color: palette.wall,
@@ -57,7 +57,7 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
         }}
     }, [belief, palette])
 
-    // 로그오즈 지도: cutoff 이하 diff를 누적하고, 점유 확률이 절반을 넘은 셀을 확률만큼 세운다.
+    // log-odds 지도: cutoff 이하 diff를 누적하고, occupancy 확률이 절반을 넘은 셀을 확률만큼 세운다.
     const diffs = until(scene.mapDiffs, cutoff).length
     const mapLayer = useMemo<Layers>(() => {
         if (diffs === 0) return {}
@@ -95,7 +95,7 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
         }
     }, [step, thin, palette])
 
-    // 정합 계열: 지금까지의 스캔을 추정 자세에 놓아 본다. 추정이 어긋난 만큼 점이 벽에서 벗어난다.
+    // registration 계열: 지금까지의 스캔을 추정 pose에 놓아 본다. 추정이 어긋난 만큼 점이 벽에서 벗어난다.
     const placed = useMemo<Layers>(() => {
         if (!["icp", "ndt"].includes(scene.algorithm)) return {}
         const points = scene.posesEst.slice(0, poses.length).flatMap(({pose: est}, k) => {
@@ -116,7 +116,7 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
         },
     }), [scene, steps.length, poses.length, thin, palette])
 
-    // 입자는 로봇에 가리지 않도록 로봇 바로 위에 띄운다. 가중치가 큰 입자일수록 짙다.
+    // particle은 로봇에 가리지 않도록 로봇 바로 위에 띄운다. Weight가 큰 particle일수록 짙다.
     const cloud = until(scene.clouds, cutoff).at(-1)
     const cloudLayer = useMemo<Layers>(() => {
         if (!cloud) return {}
@@ -143,8 +143,8 @@ const SlamField = ({map, width, scene, cutoff, onPaintCell}: SlamFieldProps) => 
         }
     }, [scene, marks, thin, palette])
 
-    // 배치 궤적(graph_based): 이벤트 seq에 도달하면 전체 폴리라인이 나타나고, 제약 간선은 양 끝 노드가
-    // 있을 때만 그린다 (odometry 간선은 옅게, loop closure는 빨갛게).
+    // 배치 trajectory(graph_based): 이벤트 seq에 도달하면 전체 폴리라인이 나타나고, 제약 edge는 양 끝 노드가
+    // 있을 때만 그린다 (odometry edge는 옅게, loop closure는 빨갛게).
     const trajectory = scene.trajectory && scene.trajectory.seq <= cutoff ? scene.trajectory.poses : null
     const edges = until(scene.constraints, cutoff).length
     const graph = useMemo<Layers>(() => {

@@ -1,9 +1,9 @@
 """ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) run as
-pairwise scan matching: the registration branch's second member and its other idea —
+pairwise scan matching: the registration section's second member —
 where ICP matched point to point, NDT never matches anything. The reference scan is
-compiled into a per-cell probability field, and the arriving scan is SCORED against
-that field directly; correspondence is not computed anywhere, it is dissolved into
-the field itself. Like Icp, this estimator reads no odometry: step 0 adopts the
+compiled into a per-cell set of normal distributions, and the arriving scan is
+SCORED against those distributions directly; no point correspondence is computed.
+Like Icp, this estimator reads no odometry: step 0 adopts the
 declared start pose (x0/y0/theta_deg) and every later step composes one recovered
 SE(2) element onto the running estimate.
 
@@ -13,7 +13,7 @@ scan order; a cell with fewer than 3 points carries no distribution at all, and 
 whose scatter determinant is EXACTLY 0.0 (a strictly degenerate cluster) carries none
 either. Every remaining cell k stores μ_k = (1/n)Σ x_j and the RAW scatter matrix
 S_k = Σ_j (x_j − μ_k)(x_j − μ_k)ᵗ — deliberately not divided by n. The score sums a
-Gaussian bump per source point over whatever distribution its transformed position
+Gaussian per source point over whatever distribution its transformed position
 lands in:
 
     score(a) = Σ_i exp(−½ · q_iᵀ S_k(i)⁻¹ q_i),   q_i = R(φ)x_i + t − μ_k(i),   a = (t, φ)
@@ -32,7 +32,7 @@ Hessian accumulate in scan order as g_j = Σ E·u_j and H_jk = Σ E(−u_j u_k +
 rule on the 3×3 system (cofactor expansion along row 0 — fixed); λ starts at lam0 and
 doubles while any Sylvester leading principal minor of H + λI is ≤ 0, which terminates
 because every entry of H is finite. Far from a peak the surface is flat along the
-aliased axis and H goes strongly indefinite — measured at step 1's second iteration:
+poorly constrained axis and H goes strongly indefinite — measured at step 1's second iteration:
 eigenvalues [−859, +70675], and λ doubles ×30 to ≈ 1.07×10³ before the solve proceeds.
 The step then passes a backtracking line search: Δ is accepted only on STRICT score
 improvement f(a+Δ) < f(a); otherwise it halves (exact in binary) until it does, and if
@@ -136,7 +136,7 @@ def ndt_score(
     ay: float,
     ang: float,
 ) -> float:
-    """score(a): raw sum of Gaussian bumps, one per source point, in scan order. A
+    """score(a): raw sum of Gaussians, one per source point, in scan order. A
     source point whose transformed position lands in a cell with no distribution
     contributes exactly 0. The quadratic form is evaluated as (dxq·u1 + dyq·u2)/2
     with u = S⁻¹q — the same expression the gradient below differentiates."""
@@ -311,7 +311,7 @@ class Ndt(Estimator):
         self._poses.append(self._pose)
         if recorder is not None:
             # No covariance — NDT carries no uncertainty model (that is what the
-            # filter_based branch adds on top of this).
+            # filter_based section adds on top of this).
             recorder.pose_estimated(step.t, self._pose)
 
     def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:

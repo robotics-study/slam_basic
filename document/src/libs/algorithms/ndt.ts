@@ -1,11 +1,11 @@
 // python/slam/registration/ndt.py의 라이브 미러 — Normal Distributions Transform
 // (Biber & Strasser, IROS 2003)을 스캔-투-필드 매칭으로: 대응을 만들지 않는다. 기준
-// 스캔을 셀별 확률 분포(평균 + RAW 산포 행렬)로 컴파일하고 도착한 스캔을 그 필드에
+// 스캔을 셀별 확률 분포(평균 + RAW scatter matrix)로 컴파일하고 도착한 스캔을 그 필드에
 // 그대로 점수화한다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9)
 // 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 스캔 순서 버킷팅, 셀마다
 // 좌결합 합산, exp(−m/2)의 m = qᵀS⁻¹q를 (dxq·u1 + dyq·u2)/2 로 고정 계산, λ 배가 루프,
-// row-0 여인수 크래머 풀이, 이진에서 정확한 절반 줄이기. 버킷 키는 "(ix,iy)" 문자열 —
+// row-0 여인수 Cramer 풀이, 이진에서 정확한 절반 줄이기. 버킷 키는 "(ix,iy)" 문자열 —
 // 조회는 키로만 이루어지므로 Map 삽입 순서는 비트에 영향 없다(python dict와 동일 계약).
 
 import {GridMap} from "../grid"
@@ -16,7 +16,7 @@ import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 
 // 한 셀의 분포: [μx, μy, Sxx, Sxy, Syy, det S] — 평균은 n으로 정규화, 산포는 RAW.
-// 점을 3개 미만 담거나 산포 행렬식(스칼라)이 정확히 0.0 인 셀은 필드에 없다.
+// 점을 3개 미만 담거나 scatter matrix의 determinant(스칼라)이 정확히 0.0 인 셀은 필드에 없다.
 export type CellDist = [number, number, number, number, number, number]
 
 // 점을 스캔 순서로 (floor(x/cell), floor(y/cell)) 버킷에 담고 셀마다 분포를 맞힌다 —
@@ -43,7 +43,7 @@ export function buildNdt(points: Point[], cellSize: number): Map<string, CellDis
             sxx += dx * dx; syy += dy * dy; sxy += dx * dy
         }
         const det = sxx * syy - sxy * sxy
-        if (det === 0.0) continue // 축에 정확히 정렬된 퇴화 클러스터 — 분포 없음
+        if (det === 0.0) continue // 축에 정확히 정렬된 퇴화 cluster — 분포 없음
         dists.set(key, [mx, my, sxx, sxy, syy, det])
     }
     return dists
@@ -73,8 +73,8 @@ export function ndtScore(source: Point[], dists: Map<string, CellDist>, cellSize
 }
 
 // NDT 해 하나: source 를 target 의 필드 위에 얹는 SE(2) 원소. 고정 순서 — 스캔 순서
-// 축적, 실베스터 주소식이 모두 양수가 될 때까지 λ 배가, row-0 여인수 크래머, 엄격한
-// 개선이 있을 때만 수용(아니면 이진 정확 절반), max|Δ| ≤ eps 면 고정점에서 선다. 빈 입력
+// 축적, 실베스터 주소식이 모두 양수가 될 때까지 λ 배가, row-0 여인수 Cramer, 엄격한
+// 개선이 있을 때만 수용(아니면 이진 정확 절반), max|Δ| ≤ eps 면 fixed point에서 선다. 빈 입력
 // 어느 한쪽이라도 identity twist — 정보 없으면 운동 없음.
 export function ndtStep(source: Point[], target: Point[], cellSize: number,
                         lam0: number, eps: number, maxIters: number): Twist {
@@ -130,7 +130,7 @@ export function ndtStep(source: Point[], target: Point[], cellSize: number,
             if (m1 > 0.0 && m2 > 0.0 && det > 0.0) break
             lam *= 2.0
         }
-        // 크래머 규칙, row-0 여인수 전개 — 고정 순서.
+        // Cramer 규칙, row-0 여인수 전개 — 고정 순서.
         const step = [0.0, 0.0, 0.0]
         for (let k = 0; k < 3; k++) {
             const aMat = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
@@ -147,7 +147,7 @@ export function ndtStep(source: Point[], target: Point[], cellSize: number,
         for (;;) { // 엄격한 개선이 있어야만 수용 — 절반 줄이기는 이진에서 정확
             if (ndtScore(source, dists, cellSize, ax + d0, ay + d1, ang + d2) > sCur) break
             if (Math.max(Math.abs(d0), Math.max(Math.abs(d1), Math.abs(d2))) <= eps)
-                return [ax, ay, ang] // 고정점: 어떤 절반 수준도 개선하지 못한다
+                return [ax, ay, ang] // fixed point: 어떤 절반 수준도 개선하지 못한다
             d0 /= 2.0; d1 /= 2.0; d2 /= 2.0
         }
         ax += d0; ay += d1; ang += d2
@@ -157,10 +157,10 @@ export function ndtStep(source: Point[], target: Point[], cellSize: number,
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 출발 자세(x0/y0/theta_deg)와 솔버 세 값만
-// 소비한다. t=0은 선언된 출발 자세를 그대로 방출하고(절대 좌표는 측정이 아니라 선언),
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — start pose(x0/y0/theta_deg)와 솔버 세 값만
+// 소비한다. t=0은 선언된 start pose를 그대로 방출하고(절대 좌표는 측정이 아니라 선언),
 // 이후 모든 스텝은 도착 스캔을 직전 스캔의 필드에 점수화해 복원한 twist를 합성한다.
-// odom은 절대 소비되지 않는다 — 그것이 이 갈래다.
+// odom은 절대 소비되지 않는다 — 그것이 이 섹션이다.
 export function runNdt(grid: GridMap, scenario: ScenarioJson,
                        params: Record<string, ParamValue>): TraceEvent[] {
     const x0 = Number(params["x0"]), y0 = Number(params["y0"])
@@ -173,7 +173,7 @@ export function runNdt(grid: GridMap, scenario: ScenarioJson,
 
     let hasPose = false
     let pose: Pose = [0.0, 0.0, 0.0]
-    let prev: Point[] = [] // 직전 스텝의 스캔(로봇 프레임) — 아직 없으면 빈 배열
+    let prev: Point[] = [] // 직전 스텝의 스캔(robot frame) — 아직 없으면 빈 배열
 
     const poses: Pose[] = []
     const events: TraceEvent[] = []
@@ -189,7 +189,7 @@ export function runNdt(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 start pose를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             prev = step.scan !== undefined ? step.scan : []
             hasPose = true
@@ -200,7 +200,7 @@ export function runNdt(grid: GridMap, scenario: ScenarioJson,
             if (step.scan !== undefined) prev = step.scan // 스캔 없는 스텝은 타건을 그대로 둔다
         }
         poses.push(pose)
-        // cov 없음 — NDT는 불확실성 모델을 싣지 않는다(그 위가 filter_based 갈래의 일).
+        // cov 없음 — NDT는 불확실성 모델을 싣지 않는다(그 위가 filter_based 섹션의 일).
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose})
     }
 

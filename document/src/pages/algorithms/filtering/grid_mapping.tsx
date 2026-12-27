@@ -26,25 +26,25 @@ const GridMapping = () => {
         <>
             <T
                 en={<p>
-                    The histogram filter estimated the robot's pose on a known map. Here the roles are swapped. The pose is{" "}
+                    The histogram filter estimated the robot's pose on a known map. Here the pose is{" "}
                     <em>given</em>, by integrating noiseless odometry from a declared start pose, and the map is unknown.
                     Each cell stores one number, the belief that it is occupied, which is updated whenever a beam passes
                     through the cell or ends in it. The cells are assumed to be independent, so the joint posterior over
                     the whole map splits into one scalar recursion per cell. Occupancy grids go back to Moravec and Elfes
                     (1985) and Elfes (1989); this page uses the log-odds form of Thrun's textbook. GMapping, in the
-                    filter_based branch, performs the same mapping along estimated poses.
+                    filter_based section, performs the same mapping along estimated poses.
                 </p>}
                 ko={<p>
-                    histogram filter는 알려진 지도에서 로봇의 자세를 추정했다. 여기서는 역할이 바뀐다. 자세는 <em>주어지고</em>
-                    (선언된 출발 자세에 노이즈 없는 오도메트리를 적분한다) 지도가 미지수다. 셀마다 점유되었을 belief를 숫자
+                    histogram filter는 알려진 지도에서 로봇의 pose를 추정했다. 여기서는 pose가 <em>주어지고</em>
+                    (선언된 start pose에 노이즈 없는 odometry를 적분한다) 지도가 미지수다. 셀마다 occupied일 확률(belief)을 숫자
                     하나로 저장하고, 빔이 그 셀을 지나거나 그 안에서 끝날 때마다 갱신한다. 셀들은 서로 독립이라고 가정한다.
-                    덕분에 지도 전체의 결합 사후분포가 셀마다 하나씩의 스칼라 재귀로 나뉜다. 점유 격자는 Moravec·Elfes(1985)와
-                    Elfes(1989)에서 나왔고, 이 페이지는 Thrun 교과서의 log-odds 형식을 따른다. filter_based 갈래의 GMapping은
-                    같은 mapping을 추정한 자세 위에서 수행한다.
+                    덕분에 지도 전체의 joint posterior가 셀마다 하나씩의 스칼라 재귀로 나뉜다. occupancy grid는 Moravec·Elfes(1985)와
+                    Elfes(1989)에서 나왔고, 이 페이지는 Thrun 교과서의 log-odds 형식을 따른다. filter_based 섹션의 GMapping은
+                    같은 mapping을 추정한 pose 위에서 수행한다.
                 </p>}
             />
 
-            <h2>{t("Bayes Update of a Cell in Log-Odds", "셀별 Bayes 갱신과 log-odds")}</h2>
+            <h2>{t("Bayes Update of a Cell in Log-Odds", "셀별 Bayes update와 log-odds")}</h2>
             <T
                 en={<>
                     <p>
@@ -64,17 +64,16 @@ const GridMapping = () => {
                 </>}
                 ko={<>
                     <p>
-                        셀 하나는 점유 또는 자유의 값을 갖는 이진 확률변수다. 독립 가정 덕분에 일반적인 재귀를 셀마다 따로
+                        셀 하나는 occupied 또는 free의 값을 갖는 이진 확률변수다. 독립 가정 덕분에 일반적인 재귀를 셀마다 따로
                         적용할 수 있고, 지도는 움직이지 않으므로 운동 항이 없다.
                     </p>
                     <BlockMath math="bel_t(m) = \eta\; p(z_t \mid m)\; bel_{t-1}(m)"/>
                     <p>
                         매 스텝 정규화하는 곱셈은 로그 공간에서 덧셈이 된다. odds{" "}
                         <InlineMath math="o = bel/(1-bel)"/>와 그 로그인 <strong>log-odds</strong>{" "}
-                        <InlineMath math="l = \log o"/>를 정의하면, 아래에서 증명하듯 관측 하나가 덧셈 한 번이 된다. 사전확률은{" "}
+                        <InlineMath math="l = \log o"/>를 정의하면, 아래에서 증명하듯 관측 하나가 덧셈 한 번이 된다. prior는{" "}
                         <InlineMath math="bel = 0.5"/>, 즉 <InlineMath math="l = 0"/>이고, <InlineMath math="l > 0"/>인
-                        셀만 점유로 본다. 빔이 한 번도 닿지 않은 셀은 <InlineMath math="l = 0"/>으로 남는다. 이런 셀은 점유로
-                        세지 않고 <strong>미지</strong>로 둔다.
+                        셀만 occupied로 본다. 빔이 한 번도 닿지 않은 셀은 <InlineMath math="l = 0"/>으로 남는다. 이런 셀은 occupied로 세지 않고 <strong>unknown</strong>으로 둔다.
                     </p>
                 </>}
             />
@@ -100,7 +99,7 @@ const GridMapping = () => {
                     </>}
                     ko={<>
                         <p>
-                            <strong>주장.</strong> 변하지 않는 이진 셀과 우도비{" "}
+                            <strong>주장.</strong> 변하지 않는 이진 셀과 likelihood ratio{" "}
                             <InlineMath math="\Lambda_t = p(z_t \mid occupied)/p(z_t \mid free)"/>에 대해 odds 갱신은{" "}
                             <InlineMath math="l_t = l_{t-1} + \log \Lambda_t"/>이다.
                         </p>
@@ -118,11 +117,11 @@ const GridMapping = () => {
                 />
             </Proof>
 
-            <h2>{t("A Beam Point Is Two Updates", "빔 점 하나가 만드는 두 가지 갱신")}</h2>
+            <h2>{t("The Inverse Sensor Model", "Inverse Sensor Model")}</h2>
             <T
                 en={<>
                     <p>
-                        One scan point carries two kinds of evidence. The cell where the beam <em>ended</em> is probably
+                        One scan point updates two kinds of cells. The cell where the beam <em>ended</em> is probably
                         occupied (probability <InlineMath math="p_{hit}"/>), and every cell the beam{" "}
                         <em>passed through</em> is probably free (probability <InlineMath math="p_{free}"/>). A beam that
                         hits nothing returns no point and updates nothing. This model does not use missed beams as evidence
@@ -150,14 +149,14 @@ const GridMapping = () => {
                 </>}
                 ko={<>
                     <p>
-                        스캔 점 하나에는 두 가지 정보가 있다. 빔이 <em>끝난</em> 셀은 점유되었을 가능성이 높고(확률{" "}
-                        <InlineMath math="p_{hit}"/>), 도중에 <em>지나간</em> 셀들은 비어 있을 가능성이 높다(확률{" "}
+                        스캔 점 하나는 두 종류의 셀을 갱신한다. 빔이 <em>끝난</em> 셀은 occupied일 가능성이 높고(확률{" "}
+                        <InlineMath math="p_{hit}"/>), 도중에 <em>지나간</em> 셀들은 free일 가능성이 높다(확률{" "}
                         <InlineMath math="p_{free}"/>). 아무것도 맞히지 못한 빔은 점을 내지 않으므로 갱신도 없다. 이 모델은
-                        빗나간 빔을 빈 공간의 증거로 쓰지 않는다.
+                        빗나간 빔을 free space의 증거로 쓰지 않는다.
                     </p>
                     <p>
                         구현은 <InlineMath math="p_{free} = p_{hit}"/>인 대칭 inverse sensor model을 쓴다. 그래서 두 갱신의
-                        크기가 <InlineMath math="L"/>로 같다. 사전확률이 0.5이면 inverse model의 odds가 위 정리의 우도비와
+                        크기가 <InlineMath math="L"/>로 같다. prior가 0.5이면 inverse model의 odds가 위 정리의 likelihood ratio와
                         같으므로 다음 식이 나온다.
                     </p>
                     <BlockMath math="L = \log \frac{p_{hit}}{1 - p_{hit}},\qquad l \mathrel{+}= +L \text{ (landing)},\qquad l \mathrel{-}= L \text{ (pass-through)}"/>
@@ -170,13 +169,13 @@ const GridMapping = () => {
                     ]}/>
                     <p>
                         거리 노이즈 때문에 빔이 벽보다 한 셀 앞에서 끝날 때도 있다. 따로 처리할 필요는 없다. 벽을 향해 그 자유
-                        셀을 지나가는 다른 빔들이 매번 <InlineMath math="L"/>을 빼므로, 잘못 맞은 점 몇 개로는 점유로 바뀌지
+                        셀을 지나가는 다른 빔들이 매번 <InlineMath math="L"/>을 빼므로, 잘못 맞은 점 몇 개로는 occupied로 바뀌지
                         않는다.
                     </p>
                 </>}
             />
 
-            <h2>{t("The Ray Walks the Grid", "광선이 지나는 셀 찾기")}</h2>
+            <h2>{t("Finding the Cells Along a Beam", "빔이 지나는 셀 찾기")}</h2>
             <T
                 en={<p>
                     The cells crossed by a beam are found with the same DDA traversal the simulator uses for raycasting,
@@ -190,14 +189,14 @@ const GridMapping = () => {
                 ko={<p>
                     빔이 지나는 셀은 시뮬레이터의 raycast와 같은 DDA 순회로 찾는다. 로봇에서 끝점까지의 선분에 직접 적용한다.
                     끝점을 다시 각도로 바꿔 광선을 새로 쏘면 불필요한 변환이 끼고, 측정된 끝 위치도 잃는다.{" "}
-                    <InlineMath math="t_{max}"/>는 다음 격자선과 만나는 광선 파라미터에서 시작해{" "}
+                    <InlineMath math="t_{max}"/>는 다음 grid line과 만나는 광선 파라미터에서 시작해{" "}
                     <InlineMath math="res/|d|"/>씩 늘어난다. 변화량이 0인 축으로는 이동하지 않고, 동률이면 Y축으로 이동한다.
-                    경계에서는 두 가지 규칙이 있다. 격자 밖에서 시작하는 선분은 아무것도 갱신하지 않는다. 끝 셀에 닿기 전에
-                    격자를 벗어나면 격자 안의 마지막 셀이 hit을 받는다.
+                    경계에서는 두 가지 규칙이 있다. grid 밖에서 시작하는 선분은 아무것도 갱신하지 않는다. 끝 셀에 닿기 전에
+                    grid를 벗어나면 grid 안의 마지막 셀이 hit을 받는다.
                 </p>}
             />
 
-            <h2>{t("What No Beam Can Reach", "빔이 닿지 않는 셀")}</h2>
+            <h2>{t("Cells That Stay Unknown", "관측되지 않는 셀")}</h2>
             <T
                 en={<>
                     <p>
@@ -209,19 +208,19 @@ const GridMapping = () => {
                         In this scenario the start pose equals the ground truth and the odometry noise is 0, so the pose
                         error is zero up to floating-point rounding. The remaining error in the map comes from range noise,
                         which can shift an end point by a cell. In real SLAM the pose drifts as well, the segments end in
-                        the wrong places, and walls become blurred. The filter_based branch deals with that by estimating
+                        the wrong places, and walls become blurred. The filter_based section deals with that by estimating
                         the pose together with the map.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        빔은 처음 만난 점유 셀에서 멈춘다. 그래서 두꺼운 벽의 내부나 사방이 막힌 모서리는 관측되지 않는다. 이런
-                        셀은 사전값 <InlineMath math="l = 0"/>을 유지하며 미지로 남는다. demo의 IoU가 1에 못 미치는 이유다.
+                        빔은 처음 만난 occupied cell에서 멈춘다. 그래서 두꺼운 벽의 내부나 사방이 막힌 모서리는 관측되지 않는다. 이런
+                        셀은 prior <InlineMath math="l = 0"/>을 유지하며 unknown으로 남는다. demo의 IoU가 1에 못 미치는 이유다.
                     </p>
                     <p>
-                        이 시나리오에서는 출발 자세가 ground truth와 같고 오도메트리 노이즈가 0이므로, 자세 오차는 부동소수점
+                        이 시나리오에서는 start pose가 ground truth와 같고 odometry 노이즈가 0이므로, pose 오차는 부동소수점
                         반올림 수준이다. 지도에 남는 오차는 끝점을 한 셀 옮길 수 있는 거리 노이즈에서 온다. 실제 SLAM에서는
-                        자세도 드리프트하므로 선분이 엉뚱한 곳에서 끝나고 벽이 번진다. filter_based 갈래에서는 자세를 지도와
+                        pose도 drift하므로 선분이 엉뚱한 곳에서 끝나고 벽이 번진다. filter_based 섹션에서는 pose를 지도와
                         함께 추정해 이 문제를 다룬다.
                     </p>
                 </>}
@@ -233,7 +232,7 @@ const GridMapping = () => {
                     For each step, the estimator integrates the odometry and then pushes every scan point through the grid.
                 </p>}
                 ko={<p>
-                    스텝마다 오도메트리를 적분해 자세를 구하고, 스캔 점 하나하나를 격자에 반영한다.
+                    스텝마다 odometry를 적분해 pose를 구하고, 스캔 점 하나하나를 grid에 반영한다.
                 </p>}
             />
             <Pseudocode code={`init: l[cell] ← 0 for every cell                          # prior = probability 0.5 (unknown)
@@ -270,15 +269,15 @@ walk(a, b):                                                     # raycast's step
                     <li><strong>Output.</strong> The pose, followed by the cells whose log-odds changed in this step.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>사전값.</strong> 모든 셀은 log-odds 0, 즉 확률 0.5에서 시작한다.{" "}
-                        <InlineMath math="l > 0"/>이면 점유로 본다.</li>
-                    <li><strong>자세.</strong> 자세는 추정하지 않고 적분한다. 스텝 0에서는 선언된 출발 자세{" "}
+                    <li><strong>Prior.</strong> 모든 셀은 log-odds 0, 즉 확률 0.5에서 시작한다.{" "}
+                        <InlineMath math="l > 0"/>이면 occupied로 본다.</li>
+                    <li><strong>Pose.</strong> pose는 추정하지 않고 적분한다. 스텝 0에서는 선언된 start pose{" "}
                         <InlineMath math="(x_0, y_0, \theta_0)"/>를 쓰고, 이후에는 시나리오의 노이즈 없는 twist를 합성한다.</li>
-                    <li><strong>점.</strong> 끝점을 현재 자세로 world 프레임에 옮기고, 선분 위의 셀을 가까운 순서로
+                    <li><strong>점.</strong> 끝점을 현재 pose로 world frame에 옮기고, 선분 위의 셀을 가까운 순서로
                         나열한다.</li>
                     <li><strong>누적.</strong> 마지막 셀을 뺀 나머지에는 <InlineMath math="-L"/>을, 마지막 셀에는{" "}
                         <InlineMath math="+L"/>을 더한다. 시작점과 끝점이 같은 셀에 있으면 그 셀이 hit을 받는다.</li>
-                    <li><strong>출력.</strong> 자세를 먼저 내보내고, 이번 스텝에 log-odds가 바뀐 셀을 이어서 내보낸다.</li>
+                    <li><strong>출력.</strong> pose를 먼저 내보내고, 이번 스텝에 log-odds가 바뀐 셀을 이어서 내보낸다.</li>
                 </ol>}
             />
 
@@ -306,7 +305,7 @@ walk(a, b):                                                     # raycast's step
                     <p>
                         아래 sandbox는 이 추정기를 브라우저에서 실행한다. 셀을 드래그해 벽을 그리거나 지우면 스캔이 바뀌고
                         추정이 스텝 0부터 다시 돈다. 프리셋은 오피스 지도의 두 방을 돌아보는 경로다. 서쪽을 보고 출발하므로 초기
-                        heading은 <InlineMath math="\pi"/>다. 추정 궤적은 ground truth와 겹친다(
+                        heading은 <InlineMath math="\pi"/>다. 추정 trajectory는 ground truth와 겹친다(
                         <InlineMath math="ate_{rmse}"/>는 0, <InlineMath math="rpe_{rmse}"/>는 반올림 오차 수준인 약{" "}
                         <InlineMath math="10^{-16}"/>). 벽이 관측되는 대로 지도가 채워진다. 막힌 내부는 끝까지 비어 있고,{" "}
                         <InlineMath math="map\_iou"/>는 약 0.91이 된다.

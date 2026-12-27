@@ -6,12 +6,12 @@ import {IAlgoData} from "../../../types/global";
 // 집필될 때 채워진다. sections 의 en/ko 문자열은 각 언어로 렌더된 본문 h2 헤딩과 정확히
 // 일치해야 사이드바/TOC/검색 앵커(slug)가 맞는다.
 // 배열 순서가 사이드바·pager의 학습 순서다 — 섹션별로 계보순: filtering 은 이산 belief →
-// 격자 매핑 → 입자 → MCL(적응 표본 수까지), registration 은 점-점 → 분포, filter_based 는
-// 증강 상태 EKF → Rao-Blackwell(FastSLAM) → 격자를 입자에 건 GMapping → 관성 긴밀 결합
+// grid mapping → particle → MCL(적응 sample 수까지), registration 은 point-to-point → 분포, filter_based 는
+// augmented state EKF → Rao-Blackwell(FastSLAM) → grid를 particle에 건 GMapping → tightly-coupled LiDAR-inertial
 // (FAST-LIO → ikd-tree FAST-LIO2), graph_based 는 pose graph 최적화(SPA) →
-// 랜드마크까지 변수로 두는 GraphSLAM → submap 매칭으로 루프를 닫는 Cartographer.
+// landmark까지 변수로 두는 GraphSLAM → submap 매칭으로 루프를 닫는 Cartographer.
 const data: IAlgoData[] = [
-    // filtering — SLAM 의 두 절반을 분리해 가르치는 뿌리.
+    // filtering — localization 과 mapping 을 따로 다룬다.
     {
         slug: "histogram_filter",
         title: {en: "Histogram Filter", ko: "Histogram Filter"},
@@ -19,11 +19,11 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/histogram_filter")),
         sections: [
-            {en: "From the Recursion to a Table", ko: "재귀에서 표로"},
-            {en: "A Beam Scan as a Likelihood", ko: "빔 스캔의 우도"},
+            {en: "Discretizing the Pose Space", ko: "Pose 공간의 이산화"},
+            {en: "Likelihood of a Beam Scan", ko: "빔 스캔의 likelihood"},
             {en: "Properties and Complexity", ko: "성질과 복잡도"},
             {en: "The Algorithm", ko: "알고리즘"},
-            {en: "Exact by Construction", ko: "이산 모델 안에서 정확한 이유"},
+            {en: "Exactness on the Discrete Model", ko: "이산 모델에서 posterior가 정확한 이유"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
             {en: "References", ko: "References"},
@@ -36,10 +36,10 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/grid_mapping")),
         sections: [
-            {en: "Bayes Update of a Cell in Log-Odds", ko: "셀별 Bayes 갱신과 log-odds"},
-            {en: "A Beam Point Is Two Updates", ko: "빔 점 하나가 만드는 두 가지 갱신"},
-            {en: "The Ray Walks the Grid", ko: "광선이 지나는 셀 찾기"},
-            {en: "What No Beam Can Reach", ko: "빔이 닿지 않는 셀"},
+            {en: "Bayes Update of a Cell in Log-Odds", ko: "셀별 Bayes update와 log-odds"},
+            {en: "The Inverse Sensor Model", ko: "Inverse Sensor Model"},
+            {en: "Finding the Cells Along a Beam", ko: "빔이 지나는 셀 찾기"},
+            {en: "Cells That Stay Unknown", ko: "관측되지 않는 셀"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -53,10 +53,10 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/particle_filter")),
         sections: [
-            {en: "From a Table to Samples", ko: "표에서 표본으로"},
-            {en: "The Bootstrap Recursion", ko: "Bootstrap 재귀"},
+            {en: "Representing the Belief with Samples", ko: "Sample로 나타낸 belief"},
+            {en: "The Bootstrap Filter", ko: "Bootstrap Filter"},
             {en: "Systematic Resampling", ko: "Systematic Resampling"},
-            {en: "Why σ Is Blunt Here", ko: "σ를 크게 잡은 이유"},
+            {en: "Why σ Is Large Here", ko: "σ를 크게 잡은 이유"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -70,16 +70,16 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filtering/mcl")),
         sections: [
-            {en: "How Many Samples Are Enough?", ko: "표본은 몇 개면 충분한가"},
-            {en: "Deriving the Sample Size Bound", ko: "표본 수의 하한 유도"},
-            {en: "The Quantile in Closed Form", ko: "분위수의 닫힌 형태 근사"},
+            {en: "Choosing the Number of Samples", ko: "Sample 수 정하기"},
+            {en: "Deriving the Sample Size Bound", ko: "Sample size bound 유도"},
+            {en: "The Wilson–Hilferty Approximation", ko: "Wilson–Hilferty 근사"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
             {en: "References", ko: "References"},
         ],
     },
-    // registration — 바퀴 없는 오도메트리.
+    // registration — 스캔만으로 pose 를 추정한다.
     {
         slug: "icp",
         title: {en: "Iterative Closest Point", ko: "Iterative Closest Point"},
@@ -87,9 +87,9 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./registration/icp")),
         sections: [
-            {en: "Odometry Without Wheels", ko: "바퀴 없는 오도메트리"},
-            {en: "The Closed Form in 2D", ko: "2D에서의 닫힌 해"},
-            {en: "Truncation, Aliasing, and the Capture Basin", ko: "대응 절단, aliasing, 수렴 영역"},
+            {en: "Scan-to-Scan Matching", ko: "Scan-to-Scan Matching"},
+            {en: "The Closed-Form Solution in 2D", ko: "2D에서의 closed-form solution"},
+            {en: "Rejecting Pairs, Wrong Correspondences, and Local Convergence", ko: "쌍 제거, 잘못된 correspondence, local convergence"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -103,16 +103,16 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./registration/ndt")),
         sections: [
-            {en: "Correspondence, Dissolved Into a Field", ko: "대응 대신 분포 필드"},
-            {en: "Newton on a Score Surface", ko: "Newton 법으로 score 최대화"},
-            {en: "Why the Scenario Is a Staircase", ko: "시나리오가 계단형인 이유"},
+            {en: "A Normal Distribution per Cell", ko: "셀별 정규분포"},
+            {en: "Maximizing the Score with Newton's Method", ko: "Newton's method로 score 최대화"},
+            {en: "Why the Scenario Uses a Staircase Room", ko: "시나리오에 계단형 방을 쓴 이유"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
             {en: "References", ko: "References"},
         ],
     },
-    // features — 랜드마크는 어디서 오는가.
+    // features — 스캔 점에서 landmark 후보를 얻는다.
     {
         slug: "dbscan",
         title: {en: "DBSCAN", ko: "DBSCAN"},
@@ -120,8 +120,8 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./features/dbscan")),
         sections: [
-            {en: "Where Landmarks Come From", ko: "랜드마크는 어디서 오는가"},
-            {en: "Density, Not Distance", ko: "밀도로 정의한 클러스터"},
+            {en: "Landmark Candidates from Scan Points", ko: "스캔 점에서 landmark 후보 얻기"},
+            {en: "A Density-Based Notion of Clusters", ko: "밀도로 정의한 cluster"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},
@@ -136,8 +136,8 @@ const data: IAlgoData[] = [
         supportedExample: {python: true, "c++": true},
         contents: lazy(() => import("./filter_based/ekf_slam")),
         sections: [
-            {en: "The Map Lives Inside the Filter", ko: "지도를 상태에 넣기"},
-            {en: "Birth Is Not an Update", ko: "새 랜드마크의 상태 증강"},
+            {en: "The Augmented State", ko: "Augmented State"},
+            {en: "State Augmentation for a New Landmark", ko: "새 landmark의 state augmentation"},
             {en: "The Algorithm", ko: "알고리즘"},
             {en: "Demo", ko: "Demo"},
             {en: "Implementation", ko: "Implementation"},

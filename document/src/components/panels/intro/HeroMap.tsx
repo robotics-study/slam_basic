@@ -167,7 +167,7 @@ const HeroMap = () => {
             {data ? <HeroMapStage {...data}/> : <div className="aspect-[4/3] sm:aspect-[2/1]"/>}
             <p className="m-0 mt-2 text-xs text-muted text-center">
                 {t("Log-odds grid mapping with known poses, computed in your browser. Drag to look around.",
-                   "자세를 알고 있을 때의 log-odds grid mapping. 브라우저에서 직접 계산한다. 끌면 돌려 볼 수 있다.")}
+                   "pose를 알고 있을 때의 log-odds grid mapping. 브라우저에서 직접 계산한다. 끌면 돌려 볼 수 있다.")}
             </p>
         </>
     )

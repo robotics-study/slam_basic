@@ -1,9 +1,9 @@
 """icp — point-to-point Iterative Closest Point (Besl & McKay, TPAMI 1992) run as
-pairwise scan matching: the registration branch's first member and its whole idea —
-pose from measurements alone, odometry without wheels.
+pairwise scan matching: the registration section's first member —
+pose from measurements alone, without wheel odometry.
 
-The filtering branch rode on odometry; this branch replaces it. There is no map to
-match against either (that is the graph_based branch's move): the reference cloud is
+The filtering section rode on odometry; this section replaces it. There is no map to
+match against either (that is the graph_based section's move): the reference cloud is
 the PREVIOUS scan. At every step t ≥ 1 the arriving scan is the source, the previous
 scan is the target, and one ICP solve returns the SE(2) element that carries one onto
 the other; composing it onto the running estimate integrates motion into a pose. The
@@ -180,7 +180,7 @@ class Icp(Estimator):
         """t = 0 adopts the declared start pose (registration measures RELATIVE
         motion — the absolute frame is a declaration, not a measurement). Every later
         step aligns the arriving scan onto the previous one and composes the result;
-        Step.odom is never read — that is the branch. A step without a scan carries
+        Step.odom is never read, which defines this section. A step without a scan carries
         the estimate forward untouched (the documented degenerate case)."""
         if self._pose is None:
             self._pose = Pose(self._x0, self._y0, math.radians(self._theta_deg))
@@ -197,7 +197,7 @@ class Icp(Estimator):
         self._poses.append(self._pose)
         if recorder is not None:
             # No covariance — ICP carries no uncertainty model (that is what the
-            # filter_based branch adds on top of this).
+            # filter_based section adds on top of this).
             recorder.pose_estimated(step.t, self._pose)
 
     def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:

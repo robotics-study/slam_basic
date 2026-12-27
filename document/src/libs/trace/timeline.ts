@@ -1,6 +1,6 @@
 // trace 이벤트 열을 재생 가능한 씬으로 접는다 — tools/viz/replay.py의 build_scene 미러.
-// 렌더러는 "seq 이하"의 이벤트만 그린다(누적 레이어). 스캔 점은 GT 자세로 world 복원,
-// 랜드마크 관측은 (range, bearing)에서 world 점으로 복원해 그린다. 색 팔레트는 replay.py와
+// 렌더러는 "seq 이하"의 이벤트만 그린다(누적 레이어). 스캔 점은 GT pose로 world 복원,
+// landmark 관측은 (range, bearing)에서 world 점으로 복원해 그린다. 색 팔레트는 replay.py와
 // 맞춰야 GIF와 브라우저 재생이 같은 실행으로 읽힌다.
 import {robotToWorld} from "../geometry";
 import {Point, Pose, TraceEvent, Twist} from "./types";
@@ -8,12 +8,12 @@ import {Point, Pose, TraceEvent, Twist} from "./types";
 export interface Palette {
     gt: string          // GT 트레일/로봇
     est: string         // 추정 트레일/로봇
-    particle: string    // 입자와 belief 색의 상한
-    map: string         // 점유 셀 색의 상한
+    particle: string    // particle과 belief 색의 상한
+    map: string         // occupied cell 색의 상한
     low: string         // 색의 하한 (확률 0)
-    landmark: string    // 랜드마크 추정 +
-    mark: string        // 실제 랜드마크 x
-    loop: string        // 루프 클로저
+    landmark: string    // landmark 추정 +
+    mark: string        // 실제 landmark x
+    loop: string        // loop closure
     beam: string
     hit: string
     wall: string
@@ -35,7 +35,7 @@ export interface StepFrame {
     seq: number;
     t: number;
     gt: Pose;
-    // 스캔/랜드마크 관측을 그 스텝의 GT 자세로 world 복원한 점들.
+    // 스캔/landmark 관측을 그 스텝의 GT pose로 world 복원한 점들.
     points: Point[];
 }
 
@@ -55,7 +55,7 @@ export interface SlamScene {
     total: number;
 }
 
-// 스캔 점은 이미 로봇 프레임 — GT 자세로 world 복원만 한다. 랜드마크 관측은 극좌표를
+// 스캔 점은 이미 robot frame — GT pose로 world 복원만 한다. landmark 관측은 극좌표를
 // 직각으로 푸른다 (replay._restore_obs와 같은 식).
 function restoreObs(gt: Pose, obs: Array<{ id: number; bearing: number; range: number }>): Point[] {
     return obs.map((o) => [gt[0] + o.range * Math.cos(gt[2] + o.bearing), gt[1] + o.range * Math.sin(gt[2] + o.bearing)])
@@ -86,7 +86,7 @@ export function buildScene(events: TraceEvent[]): SlamScene {
                 const gt = ev.gt as Pose
                 let points: Point[] = []
                 if (ev.scan) {
-                    // scan 은 로봇 프레임 — 계약의 역변환 robotToWorld 로 world 복원.
+                    // scan 은 robot frame — 계약의 역변환 robotToWorld 로 world 복원.
                     points = ev.scan.map((p) => robotToWorld(p, gt))
                 } else if (ev.obs) {
                     points = restoreObs(gt, ev.obs)
@@ -125,7 +125,7 @@ export function buildScene(events: TraceEvent[]): SlamScene {
     return scene
 }
 
-// hex (#rrggbb) 두 색의 선형 보간 — 히트맵/입자 색을 replay.py 팔레트에 맞춘다.
+// hex (#rrggbb) 두 색의 선형 보간 — 히트맵/particle 색을 replay.py 팔레트에 맞춘다.
 export function mixHex(a: string, b: string, t: number): string {
     const ch = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16)
     const r = Math.round(ch(a, 1) + (ch(b, 1) - ch(a, 1)) * t)
@@ -134,7 +134,7 @@ export function mixHex(a: string, b: string, t: number): string {
     return `rgb(${r},${g},${bl})`
 }
 
-// 색(#rrggbb 또는 rgb())에 알파를 섞는다. 히트맵/입자 레이어는 Shape 의 fill 속성 없이
+// 색(#rrggbb 또는 rgb())에 알파를 섞는다. 히트맵/particle 레이어는 Shape 의 fill 속성 없이
 // 셀마다 색을 바꿔 그린다 — Konva 는 shape 에 fill 속성이 없으면 fillStrokeShape 이
 // 아무것도 채우지 않으므로, 투명도를 색 문자열로 직접 구워 ctx.fill() 로 채운다.
 export function withAlpha(color: string, a: number): string {

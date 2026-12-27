@@ -1,10 +1,10 @@
 // python/slam/features/dbscan.py의 라이브 미러 — Density-Based Spatial Clustering of
-// Applications with Noise (Ester, Kriegel, Sander & Xu, KDD 1996), features 갈래의 첫
-// 알고리즘. filter_based 계열은 association을 주어진 것으로 쓰는데, 이 갈래는 그 id를 스캔 점에서
+// Applications with Noise (Ester, Kriegel, Sander & Xu, KDD 1996), features 섹션의 첫
+// 알고리즘. filter_based 계열은 association을 주어진 것으로 쓰는데, 이 섹션은 그 id를 스캔 점에서
 // 만드는 방법을 보인다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
 // 오름차순 인덱스 방문, 닫힌 공(dx²+dy² ≤ eps² — sqrt 없음), 자기 자신을 세는 min_pts,
-// 한번 NOISE면 끝까지 NOISE(논문의 ExpandCluster는 이런 점도 클러스터에 넣는다),
+// 한번 NOISE면 끝까지 NOISE(논문의 ExpandCluster는 이런 점도 cluster에 넣는다),
 // 발견 순서 = id, append 순서 명시적 += 중심점.
 
 import {GridMap} from "../grid"
@@ -14,7 +14,7 @@ import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent} from "../trace/types"
 
-// 라벨 센티널 — 논문의 UNCLASSIFIED / NOISE를 int로 (클러스터 id는 k ≥ 0).
+// 라벨 센티널 — 논문의 UNCLASSIFIED / NOISE를 int로 (cluster id는 k ≥ 0).
 const UNVISITED = -2
 const NOISE = -1
 
@@ -31,7 +31,7 @@ function neighborhood(points: Point[], i: number, epsSq: number): number[] {
     return nb
 }
 
-// DBSCAN을 점 목록 위 인덱스 순서로 돌린다. 클러스터는 발견 순서로 반환되고 멤버는
+// DBSCAN을 점 목록 위 인덱스 순서로 돌린다. cluster는 발견 순서로 반환되고 멤버는
 // append 순서(씨앗 먼저)로 앉는다. NOISE 라벨 점은 어디에도 나타나지 않는다. 씨앗은
 // ExpandCluster보다 먼저 라벨링되고, core인 q는 자신이 아직 UNVISITED이므로 성장 목록에
 // 자기를 다시 append 한다 — 다시 만난 중복 항목은 건너뛴다; 둘 다 언어 간 계약의 일부다.
@@ -57,7 +57,7 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
             j++
             if (labels[q] !== UNVISITED) continue // 이미 멤버(두 번일 수도)이거나 노이즈
             const qnb = neighborhood(points, q, epsSq)
-            if (qnb.length >= minPts) { // q가 core → 그 근방이 전선을 확장한다
+            if (qnb.length >= minPts) { // q가 core → 그 neighborhood가 seed 목록을 확장한다
                 for (const m of qnb) { // 오름차순 append; labels 는 처리 시점에 필터
                     if (labels[m] === UNVISITED) nb.push(m)
                 }
@@ -70,10 +70,10 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 출발 자세(x0/y0/theta_deg)와 군집 두 값만
-// 소비한다. t=0은 선언된 출발 자세를 그대로 방출하고 이후 모든 스텝은 도착한 오도메트리를
-// 합성한다(이 갈래는 오도메트리를 소비한다 — registration 갈래의 정반대). 스캔 점은 빔
-// 순서로 world로 올려 누적에 추가되고 매 스텝 전체를 다시 군집한다. 이벤트 순서는
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — start pose(x0/y0/theta_deg)와 cluster 두 값만
+// 소비한다. t=0은 선언된 start pose를 그대로 방출하고 이후 모든 스텝은 도착한 odometry를
+// 합성한다(이 섹션은 odometry를 소비한다 — registration 섹션의 정반대). 스캔 점은 빔
+// 순서로 world로 올려 누적에 추가되고 매 스텝 전체를 다시 clustering한다. 이벤트 순서는
 // pose_estimated 먼저, landmarks_updated 나중.
 export function runDbscan(grid: GridMap, scenario: ScenarioJson,
                           params: Record<string, ParamValue>): TraceEvent[] {
@@ -105,7 +105,7 @@ export function runDbscan(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 start pose를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             hasPose = true
         } else {
@@ -128,7 +128,7 @@ export function runDbscan(grid: GridMap, scenario: ScenarioJson,
             estimated.push({id: k, x: mx / n, y: my / n})
         }
         landmarks = estimated
-        // cov 없음 — dbscan은 불확실성 모델을 싣지 않는다(그 위가 filter_based 갈래의 일).
+        // cov 없음 — dbscan은 불확실성 모델을 싣지 않는다(그 위가 filter_based 섹션의 일).
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose})
         events.push({seq: seq++, event: "landmarks_updated", t: step.t, estimated})
     }

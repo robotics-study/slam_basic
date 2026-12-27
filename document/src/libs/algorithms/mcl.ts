@@ -2,8 +2,8 @@
 // Dellaert & Thrun AAAI 1999 + Fox IJRR 2003). JS 산술은 libm과 ulp 단위로 다를 수
 // 있어서(사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 —
 // 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로
-// 미러한다: t=0 고정 사전분포는 입자 오름차순 드로, t≥1 KLD 루프는 표본을 하나씩 —
-// 조상 워크(strict `>`), 가우시안 셋, x ⊕ (u + ε), 스캔 순서 우도, floor 빈 키.
+// 미러한다: t=0 고정 prior는 particle 오름차순 드로, t≥1 KLD 루프는 sample을 하나씩 —
+// ancestor 워크(strict `>`), Gaussian 셋, x ⊕ (u + ε), 스캔 순서 likelihood, floor bin 키.
 import {GridMap, worldToCell} from "../grid"
 import {poseCompose, wrap} from "../geometry"
 import {buildEpisode, raycast} from "../sim"
@@ -13,8 +13,8 @@ import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 import {invNormCdf} from "../stats"
 
-// Fox 2003 식 (14) — n = χ²_{k−1,1−δ}/2ε 의 Wilson–Hilferty 폐형. k ≤ 1 은 퇴화
-// 케이스(0.0: 빈이 하나면 n_min 말고 다른 하한이 필요 없다). 좌결합 t·t·t.
+// Fox 2003 식 (14) — n = χ²_{k−1,1−δ}/2ε 의 Wilson–Hilferty closed form. k ≤ 1 은 퇴화
+// 케이스(0.0: bin이 하나면 n_min 말고 다른 하한이 필요 없다). 좌결합 t·t·t.
 export function kldBound(k: number, epsilon: number, zQ: number): number {
     if (k <= 1) return 0.0
     const nu = k - 1.0
@@ -45,14 +45,14 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
     let xs: number[] = [], ys: number[] = [], ths: number[] = [], ws: number[] = []
     let initialized = false
 
-    // 스캔 점마다 (r, β) — 로봇 프레임 끝점의 극좌표. 고정 식: sqrt(zx²+zy²), atan2(zy,zx).
+    // 스캔 점마다 (r, β) — robot frame 끝점의 극좌표. 고정 식: sqrt(zx²+zy²), atan2(zy,zx).
     function polarPoints(scan: Point[]): Point[] {
         const points: Point[] = []
         for (const z of scan) points.push([Math.sqrt(z[0] * z[0] + z[1] * z[1]), Math.atan2(z[1], z[0])])
         return points
     }
 
-    // --- init: t=0는 고정 크기 사전분포(적응성은 첫 KLD 스텝부터) — 입자 오름차순 드로.
+    // --- init: t=0는 고정 크기 prior(적응성은 첫 KLD 스텝부터) — particle 오름차순 드로.
     function initParticles(): void {
         const [ox, oy] = grid.origin
         const res = grid.resolution
@@ -67,7 +67,7 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
         initialized = true
     }
 
-    // --- t = 0 뿐: 모든 가중치에 exp(ll − max ll)를 곱하고 정규화(particle_filter와
+    // --- t = 0 뿐: 모든 weight에 exp(ll − max ll)를 곱하고 정규화(particle_filter와
     // 같은 고정 패턴 — miss는 sentinel range_max + res).
     function weight(points: Point[]): void {
         const sentinel = rangeMax + grid.resolution
@@ -97,16 +97,16 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
         }
     }
 
-    // --- KLD-sampling 스텝 하나: 상한이 커버를 보증할 때까지(또는 상한선까지) 표본을
-    // 하나씩 resample-move-reweight. 조상 워크는 strict `>` — multinomial 리샘플 그대로,
-    // KLD는 언제 멈추는가만 바꾼다. 처음 밟은 빈은 k를 올리고 n_chi를 다시 계산한다.
+    // --- KLD-sampling 스텝 하나: 상한이 커버를 보증할 때까지(또는 상한선까지) sample을
+    // 하나씩 resample-move-reweight. ancestor 워크는 strict `>` — multinomial 리샘플 그대로,
+    // KLD는 언제 멈추는가만 바꾼다. 처음 밟은 bin은 k를 올리고 n_chi를 다시 계산한다.
     function kldUpdate(u: Twist, scan?: Point[]): void {
         const sentinel = rangeMax + grid.resolution
         const points = scan !== undefined && scan.length > 0 ? polarPoints(scan) : []
         const xOld = xs, yOld = ys, thOld = ths, wOld = ws
         const nOld = wOld.length
         const xn: number[] = [], yn: number[] = [], tn: number[] = [], lln: number[] = []
-        const seen = new Set<string>() // 빈 키 (floor(x/bin_xy), floor(y/bin_xy), floor(θ/bin_θ))
+        const seen = new Set<string>() // bin 키 (floor(x/bin_xy), floor(y/bin_xy), floor(θ/bin_θ))
         let k = 0, n = 0
         let m = Number.NEGATIVE_INFINITY
         let nChi = Number.POSITIVE_INFINITY
@@ -137,7 +137,7 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
             if (n >= nMin) nChi = kldBound(k, epsilon, zQ)
             if ((n >= nChi && n >= nMin) || n >= maxParticles) break
         }
-        // 오래된 가중치는 이미 행동했다 — 조상 워크를 굴린 것이 그들이다.
+        // 오래된 weight는 이미 행동했다 — ancestor 워크를 굴린 것이 그들이다.
         let total = 0.0
         const weighted: number[] = []
         for (let i = 0; i < n; i++) {

@@ -1,13 +1,13 @@
 # ekf_slam — 상태를 증강하는 EKF-SLAM(Smith, Self & Cheeseman, ICRA 1987; Smith & Cheeseman, IJRR
-# 1986 이 앞선 연구다). filter_based 갈래의 첫 알고리즘이다. 상태는 [x, y, θ | 랜드마크 x,y 쌍들] 이고
-# 포즈와 랜드마크가 공분산 하나를 함께 쓴다. 관측은 (id, bearing, range) 이며 association 은 주어진다.
+# 1986 이 앞선 연구다). filter_based 섹션의 첫 알고리즘이다. 상태는 [x, y, θ | landmark x,y 쌍들] 이고
+# pose와 landmark가 covariance 하나를 함께 쓴다. 관측은 (id, bearing, range) 이며 association 은 주어진다.
 #
-# 출발 자세는 안다고 선언하므로 Σ_pose,0 = 0 이고, 포즈 불확실성은 오도메트리 노이즈 Q 에서만 생긴다.
-# 처음 보는 랜드마크는 상태 증강으로 처리한다. 평균은 관측을 현재 추정 포즈로 역투영한 점이고(그래서
-# innovation 이 0 이다), 공분산에는 측정 노이즈와 포즈 불확실성을 옮긴 블록이 붙는다. 다시 관측하면
-# 포즈와 랜드마크의 상관 블록을 통해 포즈가 보정된다. σ_xy 와 σ_θ 가 모두 0 이면 포즈 공분산은 계속
-# 0 이고 포즈는 dead reckoning 과 같다. 오도메트리에도 노이즈가 없으면 포즈는 GT 와 비트 단위로 같고,
-# 랜드마크 오차만 관측 노이즈 수준으로 남는다.
+# start pose는 안다고 선언하므로 Σ_pose,0 = 0 이고, pose 불확실성은 odometry 노이즈 Q 에서만 생긴다.
+# 처음 보는 landmark는 state augmentation으로 처리한다. 평균은 관측을 현재 추정 pose로 back-projection한 점이고(그래서
+# innovation 이 0 이다), covariance에는 측정 노이즈와 pose 불확실성을 옮긴 블록이 붙는다. 다시 관측하면
+# pose와 landmark의 상관 블록을 통해 pose가 보정된다. σ_xy 와 σ_θ 가 모두 0 이면 pose covariance는 계속
+# 0 이고 pose는 dead reckoning 과 같다. odometry에도 노이즈가 없으면 pose는 GT 와 비트 단위로 같고,
+# landmark 오차만 관측 노이즈 수준으로 남는다.
 algorithm: ekf_slam
 section: filter_based
 params:
@@ -15,12 +15,12 @@ params:
     type: float
     default: 0.875
     description: >-
-      선언된 출발 자세의 x — GT 출발점과 같고 이진 부동소수로 정확히 표현된다(7/8). 출발 자세를
-      안다고 선언하므로 Σ_pose,0 = 0 이고 포즈 불확실성은 Q 에서만 생긴다.
+      선언된 start pose의 x — GT 출발점과 같고 이진 부동소수로 정확히 표현된다(7/8). start pose를
+      안다고 선언하므로 Σ_pose,0 = 0 이고 pose 불확실성은 Q 에서만 생긴다.
   - name: y0
     type: float
     default: 4.625
-    description: 선언된 출발 자세의 y — 위와 같음(37/8).
+    description: 선언된 start pose의 y — 위와 같음(37/8).
   - name: theta_deg
     type: float
     default: 0.0
@@ -32,30 +32,30 @@ params:
     min: 0.0
     max: 1.0
     description: >-
-      운동 모델의 위치 노이즈 σ(m) — 필터가 스스로 더하는 Q 의 폭이고 시나리오 odom_noise 와 같은 값을
+      motion model의 위치 노이즈 σ(m) — 필터가 스스로 더하는 Q 의 폭이고 시나리오 odom_noise 와 같은 값을
       선언한다(데모가 주입하지 않는다). 0 으로 두어도 σ_θ > 0 이면 θ 의 불확실성이 이동을 거쳐 x, y 로
-      번지므로 포즈 공분산은 0 이 아니다. σ_xy 와 σ_θ 가 모두 0 일 때만 포즈 공분산과 크로스 블록이 계속
-      0 이고, 이때 랜드마크는 포즈를 보정하지 못하며 포즈는 오도메트리의 dead reckoning 과 같다.
+      번지므로 pose covariance는 0 이 아니다. σ_xy 와 σ_θ 가 모두 0 일 때만 pose covariance와 cross-covariance 블록이 계속
+      0 이고, 이때 landmark는 pose를 보정하지 못하며 pose는 odometry의 dead reckoning 과 같다.
   - name: sigma_theta
     type: float
     default: 0.035
     min: 0.0
     max: 3.14159265358979
-    description: 운동 모델의 heading 노이즈 σ(rad) — Q 의 세 번째 대각 원소다. 0 이면 θ 의 분산과 공분산이 계속 0 이다.
+    description: motion model의 heading 노이즈 σ(rad) — Q 의 세 번째 대각 원소다. 0 이면 θ 의 분산과 covariance가 계속 0 이다.
   - name: sigma_range
     type: float
     default: 0.05
     min: 0.001
     description: >-
-      관측 거리 가우시안 σ(m) — demo 가 시나리오 센서의 sigma_range 로 주입한다. R = diag(σ_r², σ_bearing²)
-      의 첫 대각 원소다. 최솟값이 0 이 아닌 이유는 σ 가 0 이면 t=0 에 추가되는 랜드마크의 공분산이
+      관측 거리 Gaussian σ(m) — demo 가 시나리오 센서의 sigma_range 로 주입한다. R = diag(σ_r², σ_bearing²)
+      의 첫 대각 원소다. 최솟값이 0 이 아닌 이유는 σ 가 0 이면 t=0 에 추가되는 landmark의 covariance가
       특이해지고, Q 까지 0 이면 재관측 때 뒤집어야 할 S 도 특이해지기 때문이다.
   - name: sigma_bearing
     type: float
     default: 0.03
     min: 0.001
     description: >-
-      관측 방위각 가우시안 σ(rad) — demo 가 시나리오 센서의 sigma_bearing 으로 주입한다. 거리와 방위각의
-      단위가 다르다. 그래서 랜드마크의 공분산 B⁻¹ R B⁻ᵀ 는 보통 원이 아니라 타원이고, 재관측할수록 줄어든다.
+      관측 bearing Gaussian σ(rad) — demo 가 시나리오 센서의 sigma_bearing 으로 주입한다. 거리와 bearing의
+      단위가 다르다. 그래서 landmark의 covariance B⁻¹ R B⁻ᵀ 는 보통 원이 아니라 타원이고, 재관측할수록 줄어든다.
 scenarios:
   - office01_landmarks

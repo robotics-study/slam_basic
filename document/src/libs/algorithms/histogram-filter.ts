@@ -1,9 +1,9 @@
-// python/slam/filtering/histogram_filter.py의 라이브 미러 — 이산 자세 공간(자유 셀 ×
-// heading 격자) 위의 완전한 Bayes 필터. JS 산술은 libm과 ulp 단위로 다를 수 있어서
+// python/slam/filtering/histogram_filter.py의 라이브 미러 — 이산 pose 공간(free cell ×
+// heading grid) 위의 완전한 Bayes filter. JS 산술은 libm과 ulp 단위로 다를 수 있어서
 // (사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티
 // 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
-// 관측-major/state-minor 우도 누적(상태별 합승은 스캔 순서 = j 오름차순으로 동일하게
-// 쌓인다), ascending readout, 첫 최대 우선 argmax. H 테이블은 JS에서 통째로 살리지 않고
+// 관측-major/state-minor likelihood 누적(상태별 합승은 스캔 순서 = j 오름차순으로 동일하게
+// 쌓인다), ascending pose 추정값 계산, 첫 최대 우선 argmax. H 테이블은 JS에서 통째로 살리지 않고
 // R 플랫 테이블 + 회전 인덱스((b + j − off) mod B)로 gather한다 — 같은 값, 1/360 메모리.
 import {cellToWorld, GridMap, inBounds, occupiedAt, worldToCell} from "../grid"
 import {poseCompose, wrap} from "../geometry"
@@ -26,7 +26,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
     const episode = buildEpisode(grid, scenario.path, scenario.step_meters, scenario.sensor, null,
         scenario.odom_noise.sigma_xy, scenario.odom_noise.sigma_theta, scenario.seed)
 
-    // --- init_state: 균일 사전분포 + 격자 + DDA 테이블 (ascending (fi, k)) ---
+    // --- init_state: uniform prior + grid + DDA 테이블 (ascending (fi, k)) ---
     const h = grid.height, w = grid.width, res = grid.resolution
     // sim.ts의 observe()와 동일한 식 — 필터의 눈금이 스캔의 각도와 같은 방식으로 계산된다.
     const fov = fovDeg * Math.PI / 180.0
@@ -46,7 +46,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
             fiOfCell[r * w + c] = cxArr.length
             freeR.push(r)
             freeC.push(c)
-            // 자유 셀의 world 중심 — 좌표 프레임은 격자 레이어만 소유한다 (cellToWorld).
+            // free cell의 world 중심 — 좌표 프레임은 grid 레이어만 소유한다 (cellToWorld).
             const center = cellToWorld(grid, [r, c])
             cxArr.push(center[0])
             cyArr.push(center[1])
@@ -56,7 +56,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
     const nStates = nFree * bins
     const miss = rangeMax + res
 
-    // R: 자유 셀 × 격자 각도 하나의 DDA — python과 같은 (fi, k) 오름차순.
+    // R: free cell × grid 각도 하나의 DDA — python과 같은 (fi, k) 오름차순.
     const rFlat = new Float64Array(nStates)
     {
         let sIdx = 0
@@ -84,7 +84,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
                 const [qr, qc] = worldToCell(grid, [moved[0], moved[1]])
                 let qb = Math.floor((moved[2] + Math.PI) / stepA + 0.5)
                 if (qb >= bins) qb -= bins
-                // slide semantics: 격자 밖/점유 셀로의 이동은 움직이지 않는다.
+                // slide semantics: grid 밖/occupied cell로의 이동은 움직이지 않는다.
                 let qCi = freeR[fi] * w + freeC[fi]
                 if (inBounds(grid, qr, qc) && fiOfCell[qr * w + qc] >= 0) qCi = qr * w + qc
                 const q = fiOfCell[qCi] * bins + qb
@@ -159,7 +159,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
         if (step.odom !== undefined) predict(step.odom)
         if (step.scan !== undefined && step.scan.length > 0) updateScan(step.scan)
 
-        // readout (고정 순서): 상태 오름차순의 위치 평균 → 빈 주변변 argmax(첫 최대 우선)
+        // pose 추정값 (고정 순서): 상태 오름차순의 위치 평균 → bin marginal argmax(첫 최대 우선)
         // → 모수 표준편차.
         let xHat = 0.0, yHat = 0.0
         const binMarginal = new Float64Array(bins)
@@ -199,7 +199,7 @@ export function runHistogramFilter(grid: GridMap, scenario: ScenarioJson,
         const cov: [number, number, number] = [Math.sqrt(varX), Math.sqrt(varY), Math.sqrt(varT)]
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose, cov})
 
-        // EVERY cell row-major ([row, col, p]); 점유 셀은 상태가 아니다 — 정확히 0.0.
+        // EVERY cell row-major ([row, col, p]); occupied cell은 상태가 아니다 — 정확히 0.0.
         const cells: Array<[number, number, number]> = []
         for (let ci = 0; ci < h * w; ci++) {
             const fi = fiOfCell[ci]

@@ -34,15 +34,15 @@ const IcpPage = () => {
                     <em>scan-to-scan</em> rather than scan-to-map.
                 </p>}
                 ko={<p>
-                    지금까지의 필터는 모두 <em>오도메트리를 바탕으로</em> 동작했다. 이동 명령으로 추정을 옮기고 센서로 바로잡는
-                    방식이다. 이 페이지에서는 운동 모델도 지도도 쓰지 않는다. <strong>같은 벽을 본 두 스캔을 정렬할 뿐이다.</strong>{" "}
+                    지금까지의 필터는 모두 <em>odometry를 바탕으로</em> 동작했다. 이동 명령으로 추정을 옮기고 센서로 바로잡는
+                    방식이다. 이 페이지에서는 motion model도 지도도 쓰지 않는다. <strong>같은 벽을 본 두 스캔을 정렬할 뿐이다.</strong>{" "}
                     매 스텝 새 스캔이 <em>source</em>, 직전 스캔이 <em>target</em>이다. source를 target에 겹치는 SE(2) 변환을 구하면
-                    두 스캔 사이의 움직임이 되고, 이를 계속 합성하면 자세가 된다. 방법은 Iterative Closest Point(Besl &amp; McKay,
-                    1992)의 점-점 형태이며, 스캔을 지도에 맞추는 대신 <em>스캔끼리</em> 맞춘다.
+                    두 스캔 사이의 움직임이 되고, 이를 계속 합성하면 pose가 된다. 방법은 Iterative Closest Point(Besl &amp; McKay,
+                    1992)의 point-to-point 형태이며, 스캔을 지도에 맞추는 대신 <em>스캔끼리</em> 맞춘다.
                 </p>}
             />
 
-            <h2>{t("Odometry Without Wheels", "바퀴 없는 오도메트리")}</h2>
+            <h2>{t("Scan-to-Scan Matching", "Scan-to-Scan Matching")}</h2>
             <T
                 en={<>
                     <p>
@@ -64,22 +64,22 @@ const IcpPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        스캔 매칭으로는 상대적인 움직임만 알 수 있다. 그래서 절대 좌표의 출발 자세는 파라미터{" "}
+                        scan matching으로는 상대적인 움직임만 알 수 있다. 그래서 절대 좌표의 start pose는 파라미터{" "}
                         <InlineMath math="x_0, y_0, \theta_0"/>로 <strong>선언해 준다</strong>. 스텝 0에는 비교할 이전 스캔이 없으므로
-                        이 자세를 그대로 출력하고, 이후에는 스텝마다 구한 움직임을 합성한다. 시나리오의 오도메트리 노이즈는{" "}
+                        이 pose를 그대로 출력하고, 이후에는 스텝마다 구한 움직임을 합성한다. 시나리오의 odometry 노이즈는{" "}
                         <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>이다. 추정기가 <InlineMath math="u_t"/>를 읽지 않으므로 이
-                        설정이 추정에 유리하게 작용하지는 않는다. ground truth에서 벗어난 만큼이 정합 오차다.
+                        설정이 추정에 유리하게 작용하지는 않는다. ground truth에서 벗어난 만큼이 registration error다.
                     </p>
                     <p>
-                        각 source 점 <InlineMath math="q_j"/>(자기 스캔의 로봇 프레임)를 현재 추정으로 변환하고 가장 가까운 target
-                        점과 짝짓는다. 거리가 <InlineMath math="d_{\max}"/> 이하인 쌍만 남긴다. 남은 쌍에 가장 잘 맞는 강체 변환을 구한
+                        각 source 점 <InlineMath math="q_j"/>(자기 스캔의 robot frame)를 현재 추정으로 변환하고 가장 가까운 target
+                        점과 짝짓는다. 거리가 <InlineMath math="d_{\max}"/> 이하인 쌍만 남긴다. 남은 쌍에 가장 잘 맞는 rigid transform을 구한
                         다음, 나아진 추정으로 다시 짝짓는다. 추정이 더 변하지 않을 때까지 이 과정을 되풀이한다. 올바른 짝을 미리 알 수
-                        없으므로 반복이 필요하다. 결과는 <em>짝짓고 푸는</em> 과정의 고정점이다.
+                        없으므로 반복이 필요하다. 결과는 <em>짝짓고 푸는</em> 과정의 fixed point다.
                     </p>
                 </>}
             />
 
-            <h2>{t("The Closed Form in 2D", "2D에서의 닫힌 해")}</h2>
+            <h2>{t("The Closed-Form Solution in 2D", "2D에서의 closed-form solution")}</h2>
             <T
                 en={<>
                     <p>
@@ -101,12 +101,12 @@ const IcpPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        짝이 고정되어 있으면 점-점 오차를 최소로 하는 회전과 병진을 선형화 없이 구할 수 있다.
+                        짝이 고정되어 있으면 point-to-point 오차를 최소로 하는 회전과 translation을 선형화 없이 구할 수 있다.
                     </p>
                     <BlockMath math="(\hat R, \hat t) = \arg\min_{R \in SO(2),\, t} \sum_j \lVert R q_j + t - p_j \rVert^2"/>
                     <p>
-                        3D에서 Besl &amp; McKay는 4×4 행렬의 고윳값 문제를 풀어 회전을 단위 쿼터니언으로 구하고, Arun 등은
-                        교차공분산의 SVD로 구한다(orthogonal Procrustes). 2D에서는 둘 다 간단한 식으로 줄어든다. 먼저 병진이 분리된다.
+                        3D에서 Besl &amp; McKay는 4×4 행렬의 eigenvalue 문제를 풀어 회전을 unit quaternion으로 구하고, Arun 등은
+                        cross-covariance의 SVD로 구한다(orthogonal Procrustes). 2D에서는 둘 다 간단한 식으로 줄어든다. 먼저 translation이 분리된다.
                         오차는 <InlineMath math="t = \bar p - R\,\bar q"/>에서 최소이며, 중심은 남은 쌍에 대해서만 계산한다. 이제
                         회전각에 대한 최대화만 남는다. 중심을 뺀 점 <InlineMath math="z_j = q_j - \bar q"/>,{" "}
                         <InlineMath math="w_j = p_j - \bar p"/>와{" "}
@@ -137,7 +137,7 @@ const IcpPage = () => {
                         <InlineMath math="\langle Rz_j, w_j\rangle = \cos\theta(z_x w_x + z_y w_y) + \sin\theta(z_x w_y - z_y w_x)"/>이다.{" "}
                         <InlineMath math="j"/>에 대해 더하면 <InlineMath math="D\cos\theta + N\sin\theta"/> 꼴이고, 최댓값{" "}
                         <InlineMath math="\sqrt{N^2+D^2}"/>은 <InlineMath math="\hat\theta = \operatorname{atan2}(N, D)"/>에서
-                        나온다. 병진은 최적의 <InlineMath math="t"/>를 오차에 다시 대입해 확인한다.{" "}
+                        나온다. translation은 최적의 <InlineMath math="t"/>를 오차에 다시 대입해 확인한다.{" "}
                         <InlineMath math="\sum z_j = \sum w_j = 0"/>이므로 중심과의 교차항이 사라지고,{" "}
                         <InlineMath math="\sum \lVert z_j \rVert^2 + \sum \lVert w_j \rVert^2"/>은 <InlineMath math="\theta"/>와
                         무관하다. 따라서 오차를 최소화하는 것은 위의 합을 최대화하는 것과 같다. 행렬 분해는 필요 없다.{" "}
@@ -146,7 +146,7 @@ const IcpPage = () => {
                 />
             </Proof>
 
-            <h2>{t("Truncation, Aliasing, and the Capture Basin", "대응 절단, aliasing, 수렴 영역")}</h2>
+            <h2>{t("Rejecting Pairs, Wrong Correspondences, and Local Convergence", "쌍 제거, 잘못된 correspondence, local convergence")}</h2>
             <T
                 en={<>
                     <p>
@@ -162,21 +162,17 @@ const IcpPage = () => {
                         <InlineMath math="d_{\max}"/> hardly matters: any value from 0.4 to 2.0 gives the same metrics.
                     </p>
                     <p>
-                        <strong>The second is aliasing, when points are spaced more finely than the displacement.</strong> The beams are
+                        <strong>The second is a wrong correspondence, which occurs when points are spaced more finely than the displacement.</strong> The beams are
                         1° apart, so neighboring points on a wall are{" "}
                         <InlineMath math="\approx r\,\Delta\beta \approx 0.05\,\text{m}"/> apart, a fifth of the 0.25 m step. The first
                         pairing starts from the <em>identity</em>. A point on a wall parallel to the motion is then paired not with its
-                        physical counterpart but with another point of the same wall that happens to be near. Such pairs pull the solution
-                        toward the current estimate. Only the end wall, perpendicular to the motion, contributes correct information from
+                        physical counterpart but with another point of the same wall that happens to be near. Such pairs bias the solution toward the current estimate. Only the end wall, perpendicular to the motion, contributes correct information from
                         the first pass. Iteration resolves this: as the estimate improves, so do the pairs, and once it is within half a
                         point spacing of the truth, the nearest point is the physical counterpart. With a single iteration the first step
-                        comes out as +0.11 instead of +0.25, and ATE rises from 0.021 to 0.477. If <em>every</em> pair is aliased,
-                        iteration does not help. For points spaced 1.0 apart and displaced by 0.6, ICP converges to +0.1. ICP is a local
-                        method and only finds the right answer from a sufficiently close initial guess.
+                        comes out as +0.11 instead of +0.25, and ATE rises from 0.021 to 0.477. If <em>every</em> pair is wrong in this way, iteration does not help. For points spaced 1.0 apart and displaced by 0.6, ICP converges to +0.1. ICP is a local method and only finds the right answer from a sufficiently close initial guess.
                     </p>
                     <p>
-                        For this reason the scenario is a straight path through an empty room. Baffles break the
-                        correspondence. With the same sensor on <code>corridor01</code> and 0.5 m steps, the step that enters the first
+                        For this reason the scenario is a straight path through an empty room. With baffles, points lose their counterparts. With the same sensor on <code>corridor01</code> and 0.5 m steps, the step that enters the first
                         gap (x from 2.75 to 3.25) recovers 0 instead of 0.5: the baffle had hidden everything behind it, so no point has a
                         partner within <code>d_max</code>. At the second gap only 48 of 82 points find a partner, and the result is 0.87.
                         An instantaneous 90° turn cannot be recovered either: with a 90° field of
@@ -187,33 +183,32 @@ const IcpPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        ICP의 결과는 대응의 질에 달려 있고, 문제가 생기는 경우는 크게 두 가지다.{" "}
+                        ICP의 결과는 correspondence의 질에 달려 있고, 문제가 생기는 경우는 크게 두 가지다.{" "}
                         <strong>첫째는 짝이 없는 점이다.</strong> 벽이 새로 시야에 들어오면 그 점들 가운데 일부는 다른 스캔에 존재하지
-                        않는다. 억지로 짝지으면 잘못된 쌍이 최소제곱 해를 왜곡한다. 그래서 거리가{" "}
+                        않는다. 억지로 짝지으면 잘못된 쌍이 least-squares 해를 왜곡한다. 그래서 거리가{" "}
                         <InlineMath math="d_{\max}"/>보다 먼 쌍은 버린다. 원 논문은 모든 점을 사용했고, 거리로 쌍을 버리는 방법은 이후의
                         변형에서 나왔다. 간단한 예로 효과를 볼 수 있다. source가 <InlineMath math="(1, 0.5), (9, 0.5)"/>이고 target이{" "}
                         <InlineMath math="(1.25, 0.5), (2, 0.5)"/>라고 하자. <InlineMath math="d_{\max}=1"/>이면 먼 쌍이 버려지고 남은
                         쌍의 변위 +0.25가 해가 된다. <InlineMath math="d_{\max}=20"/>이면 두 쌍이 모두 남아 해가 −3.375가 되는데, 잘못된
-                        결과라는 표시는 어디에도 없다. demo에서는 <InlineMath math="d_{\max}"/>의 영향이 거의 없다. 0.4부터 2.0까지 어떤
-                        값을 써도 지표가 같다.
+                        결과라는 표시는 어디에도 없다. demo에서는 <InlineMath math="d_{\max}"/>의 영향이 거의 없다. 0.4와 2.0 사이의 어떤 값을 써도 지표가 같다.
                     </p>
                     <p>
-                        <strong>둘째는 점 간격이 변위보다 촘촘할 때 생기는 aliasing이다.</strong> 빔 간격이 1°이므로 벽 위에서 이웃한 점의
+                        <strong>둘째는 점 간격이 변위보다 작을 때 생기는 잘못된 correspondence다.</strong> 빔 간격이 1°이므로 벽 위에서 이웃한 점의
                         간격은 <InlineMath math="\approx r\,\Delta\beta \approx 0.05\,\text{m}"/>로, 스텝 0.25 m의 5분의 1이다. 첫
-                        짝짓기는 <em>항등 변환</em>에서 시작한다. 그러면 진행 방향과 평행한 벽의 점은 물리적으로 같은 점이 아니라 근처에
-                        있는 같은 벽의 다른 점과 짝지어진다. 이런 쌍은 해를 현재 추정 쪽으로 끌어당긴다. 처음부터 올바른 정보를 주는 것은
+                        짝짓기는 <em>identity transform</em>에서 시작한다. 그러면 진행 방향과 평행한 벽의 점은 물리적으로 같은 점이 아니라 근처에
+                        있는 같은 벽의 다른 점과 짝지어진다. 이런 쌍이 있으면 해가 현재 추정 쪽으로 치우친다. 처음부터 올바른 정보를 주는 것은
                         진행 방향에 수직인 끝벽뿐이다. 이 문제는 반복으로 풀린다. 추정이 나아지면 짝도 나아지고, 추정이 참값에서 점 간격의
-                        절반 안으로 들어오면 최근접 점이 실제로 같은 점이 된다. 반복을 한 번만 하면 첫 스텝이 +0.25가 아니라 +0.11로
-                        나오고 ATE는 0.021에서 0.477로 커진다. <em>모든</em> 쌍이 aliasing을 일으키면 반복해도 소용이 없다. 간격이 1.0인
-                        점들을 0.6만큼 옮기면 ICP는 +0.1로 수렴한다. ICP는 지역적인 방법이어서 초기값이 충분히 가까울 때만 옳은 답을
+                        절반 안으로 들어오면 closest point가 실제로 같은 점이 된다. 반복을 한 번만 하면 첫 스텝이 +0.25가 아니라 +0.11로
+                        나오고 ATE는 0.021에서 0.477로 커진다. <em>모든</em> 쌍이 이렇게 잘못되면 반복해도 풀리지 않는다. 간격이 1.0인
+                        점들을 0.6만큼 옮기면 ICP는 +0.1로 수렴한다. ICP는 local method여서 initial guess가 충분히 가까울 때만 옳은 답을
                         찾는다.
                     </p>
                     <p>
-                        시나리오를 빈 방을 곧게 지나는 경로로 정한 것도 이 때문이다. 칸막이가 있으면 대응이 깨진다. 같은 센서로{" "}
+                        시나리오를 빈 방을 곧게 지나는 경로로 정한 것도 이 때문이다. 칸막이가 있으면 짝이 없는 점이 많아진다. 같은 센서로{" "}
                         <code>corridor01</code>을 0.5 m씩 지나가 보면, 첫 칸막이 사이로 들어가는 스텝(x = 2.75 → 3.25)에서 변위가 0.5가 아니라 0으로
                         나온다. 칸막이 뒤쪽이 직전 스캔에서 가려져 있어서 <code>d_max</code> 안에 짝이 있는 점이 하나도 없기 때문이다. 두
                         번째 칸막이에서는 82개 점 중 48개만 짝을 찾고, 결과는 0.87이다.
-                        제자리에서 순간적으로 90° 도는 움직임도 복원할 수 없다. 시야각이 90°여서 회전 전후의 스캔에 공통으로 보이는 점이 거의
+                        제자리에서 순간적으로 90° 도는 움직임도 복원할 수 없다. field of view가 90°여서 회전 전후의 스캔에 공통으로 보이는 점이 거의
                         없다. 거리 노이즈가 없어도(<InlineMath math="\sigma_r = 0"/>) ATE는 0이 아니라 약 0.0032다. 빔이 벽을 띄엄띄엄한
                         각도로 샘플링하므로 두 스캔이 같은 점을 맞히지 않는다.
                     </p>
@@ -225,14 +220,14 @@ const IcpPage = () => {
                 en={<p>
                     Each step solves one pairwise registration and composes the result with the pose. The loop stops when{" "}
                     <InlineMath math="\max(\lvert\Delta dx\rvert, \lvert\Delta dy\rvert, \lvert\Delta d\theta\rvert)"/> falls to the
-                    tolerance. ICP has no noise model and outputs no covariance. The algorithms of the filter_based branch also estimate
+                    tolerance. ICP has no noise model and outputs no covariance. The algorithms of the filter_based section also estimate
                     the uncertainty.
                 </p>}
                 ko={<p>
-                    스텝마다 스캔 한 쌍을 정합하고 그 결과를 자세에 합성한다.{" "}
+                    스텝마다 스캔 한 쌍을 맞추고 그 결과를 pose에 합성한다.{" "}
                     <InlineMath math="\max(\lvert\Delta dx\rvert, \lvert\Delta dy\rvert, \lvert\Delta d\theta\rvert)"/>가 허용 오차
-                    이하가 되면 반복을 멈춘다. ICP에는 노이즈 모델이 없고 공분산도 출력하지 않는다. 불확실성까지 추정하는 방법은
-                    filter_based 갈래에서 다룬다.
+                    이하가 되면 반복을 멈춘다. ICP에는 노이즈 모델이 없고 covariance도 출력하지 않는다. 불확실성까지 추정하는 방법은
+                    filter_based 섹션에서 다룬다.
                 </p>}
             />
             <Pseudocode code={`solve(source, target, d_max, eps, max_iters):        # one pairwise registration
@@ -267,13 +262,13 @@ run(step):
                     <li><strong>Output.</strong> One pose per step, without covariance.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>출발 자세.</strong> registration은 상대 운동만 측정하므로{" "}
-                        <InlineMath math="x_0/y_0/\theta_0"/>로 선언해 준다. 이후의 자세는 스캔만으로 합성한다.</li>
+                    <li><strong>Start pose.</strong> registration은 상대 운동만 측정하므로{" "}
+                        <InlineMath math="x_0/y_0/\theta_0"/>로 선언해 준다. 이후의 pose는 스캔만으로 합성한다.</li>
                     <li><strong>짝짓기.</strong> <InlineMath math="d_{\max}"/>와의 비교를 포함해 거리는 모두 제곱으로 비교하므로
                         제곱근을 계산하지 않아도 된다.</li>
                     <li><strong>수렴.</strong> 어느 성분도 <InlineMath math="\varepsilon"/>보다 크게 변하지 않으면 멈춘다. 도달하는
-                        곳은 고정점이고, 그것이 참 움직임이라는 보장은 없다. <code>max_iters</code>는 반복 횟수를 제한한다.</li>
-                    <li><strong>출력.</strong> 스텝마다 자세 하나를 내보내며 공분산은 없다.</li>
+                        곳은 fixed point이고, 그것이 참 움직임이라는 보장은 없다. <code>max_iters</code>는 반복 횟수를 제한한다.</li>
+                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 covariance는 없다.</li>
                 </ol>}
             />
 
@@ -286,20 +281,19 @@ run(step):
                         noise; the rest comes from the noise.
                     </p>
                     <p>
-                        Setting <code>max_iters</code> from 64 to 1 allows a single pass starting from the identity. The aliased pairs then
-                        dominate, the first step is recovered as +0.11 instead of +0.25, and ATE rises to 0.477. Setting{" "}
+                        Setting <code>max_iters</code> from 64 to 1 allows a single pass starting from the identity. The wrong pairs then dominate, the first step is recovered as +0.11 instead of +0.25, and ATE rises to 0.477. Setting{" "}
                         <code>d_max</code> from 1.0 to 0.25 changes ATE only slightly, to about 0.020, because this scenario has few points
                         without a counterpart.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        아래 sandbox는 빈 방을 곧게 지나는 시나리오에서 이 추정기를 브라우저로 실행한다. 추정 궤적은{" "}
+                        아래 sandbox는 빈 방을 곧게 지나는 시나리오에서 이 추정기를 브라우저로 실행한다. 추정 trajectory는{" "}
                         <code>ate_rmse</code> ≈ 0.021(RPE ≈ 0.020)로 ground truth를 따라간다. 거리 노이즈가 없어도 약 0.0032의 오차는
                         남으며, 나머지는 노이즈에서 온다.
                     </p>
                     <p>
-                        <code>max_iters</code>를 64에서 1로 바꾸면 항등 변환에서 시작해 한 번만 계산한다. aliasing된 쌍의 영향이 커져서 첫
+                        <code>max_iters</code>를 64에서 1로 바꾸면 identity transform에서 시작해 한 번만 계산한다. 잘못된 쌍의 영향이 커져서 첫
                         스텝이 +0.25가 아니라 +0.11로 나오고 ATE는 0.477까지 커진다. <code>d_max</code>를 1.0에서 0.25로 바꾸면 ATE가 약
                         0.020으로 조금 변할 뿐이다. 이 시나리오에는 짝이 없는 점이 적기 때문이다.
                     </p>
@@ -325,7 +319,7 @@ run(step):
                 </p>}
                 ko={<p>
                     저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로
-                    옮긴 것이다. 출발 자세를 빼면 파라미터는 <code>d_max</code>, <code>eps</code>, <code>max_iters</code> 세 개다.
+                    옮긴 것이다. start pose를 빼면 파라미터는 <code>d_max</code>, <code>eps</code>, <code>max_iters</code> 세 개다.
                 </p>}
             />
             <CodeTabs

@@ -8,7 +8,7 @@ export interface GridMap {
     name: string;
     width: number;    // cols
     height: number;   // rows
-    // meters per cell — world 좌표 렌더링과 레이캐스트가 쓴다.
+    // meters per cell — world 좌표 렌더링과 raycast가 쓴다.
     resolution: number;
     // bottom-left 픽셀의 world 좌표 [x, y].
     origin: [number, number];
@@ -54,7 +54,7 @@ export const worldToCell = (map: GridMap, p: Point): Cell => {
 export const inBounds = (map: GridMap, row: number, col: number): boolean =>
     row >= 0 && row < map.height && col >= 0 && col < map.width
 
-// 경계 밖은 occupied가 아니다 (레이가 맵을 벗어나면 miss — 시나리오는 로봇이 자유 공간을
+// 경계 밖은 occupied가 아니다 (레이가 맵을 벗어나면 miss — 시나리오는 로봇이 free space를
 // 벗어나지 않음을 보장한다).
 export const occupiedAt = (map: GridMap, row: number, col: number): boolean =>
     inBounds(map, row, col) && map.occupied[row * map.width + col]

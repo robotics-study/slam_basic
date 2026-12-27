@@ -34,18 +34,18 @@ const NdtPage = () => {
                 </p>}
                 ko={<p>
                     ICP는 source의 점마다 target의 점을 하나씩 짝지었다. Normal Distributions Transform(Biber &amp; Strasser, 2003)은{" "}
-                    <strong>점을 짝짓지 않는다</strong>. 기준 스캔을 격자 셀로 나누고, 점이 충분히 들어 있는 셀마다 정규분포 하나를
-                    저장한다. 분포는 평균과 산포 행렬로 나타낸다. 새 스캔은 이 분포들로 채점한다. 변환된 점마다 자기가 떨어진 셀을 찾아 그
-                    셀의 Gaussian 값을 더한다. 총점이 가장 높은 자세가 정렬 결과다. ICP처럼 오도메트리는 쓰지 않는다. 스텝 0에서는 선언된
-                    출발 자세를 쓰고, 이후에는 스텝마다 구한 SE(2) 움직임을 합성한다.
+                    <strong>점을 짝짓지 않는다</strong>. 기준 스캔을 grid 셀로 나누고, 점이 충분히 들어 있는 셀마다 정규분포 하나를
+                    저장한다. 분포는 평균과 scatter matrix로 나타낸다. 새 스캔은 이 분포들로 score를 계산한다. 변환된 점마다 자기가 떨어진 셀을 찾아 그
+                    셀의 Gaussian 값을 더한다. score의 합이 가장 큰 pose가 정렬 결과다. ICP처럼 odometry는 쓰지 않는다. 스텝 0에서는 선언된
+                    start pose를 쓰고, 이후에는 스텝마다 구한 SE(2) 움직임을 합성한다.
                 </p>}
             />
 
-            <h2>{t("Correspondence, Dissolved Into a Field", "대응 대신 분포 필드")}</h2>
+            <h2>{t("A Normal Distribution per Cell", "셀별 정규분포")}</h2>
             <T
                 en={<>
                     <p>
-                        The field is built once per step from the target scan. Points are grouped into cells by the key{" "}
+                        The distributions are built once per step from the target scan. Points are grouped into cells by the key{" "}
                         <InlineMath math="(\lfloor x/c\rfloor, \lfloor y/c\rfloor)"/>. A cell with fewer than three points stores no
                         distribution, because two points cannot define a spread in the plane. A cell whose scatter determinant is exactly
                         zero, such as points lying exactly on an axis-parallel line, stores none either. Every other cell{" "}
@@ -58,14 +58,13 @@ const NdtPage = () => {
                     <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(\varphi)\,x_i + t - \mu_{k(i)}"/>
                     <p>
                         The paper uses the normalized covariance <InlineMath math="\Sigma = S/n"/>. This implementation uses{" "}
-                        <InlineMath math="S"/> itself. Since <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>, the bumps are{" "}
+                        <InlineMath math="S"/> itself. Since <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>, the Gaussians are{" "}
                         <InlineMath math="\sqrt{n}"/> times wider than the normalized ones, which helps them cover a displacement of 0.25 m.
                         With the normalized covariance the same scenario gave a larger error: ATE 0.078 instead of 0.052, and step 2
                         recovered +0.365 where the true motion is +0.25.
                     </p>
                     <p>
-                        NDT has no distance cutoff like ICP's <InlineMath math="d_{\max}"/>. How far away it can converge from depends on the
-                        width of the bumps. This is why the sensor noise matters here. With{" "}
+                        NDT has no distance threshold like ICP's <InlineMath math="d_{\max}"/>. How far away it can converge from depends on the width of the Gaussians. This is why the sensor noise matters here. With{" "}
                         <InlineMath math="\sigma_r = 0"/> ATE gets <em>worse</em> (0.149 instead of 0.052). Points measured without noise lie
                         exactly on the wall face, the scatter determinant is zero, and those cells store no distribution. Range noise gives a
                         cluster its thickness in the direction normal to the wall.
@@ -73,42 +72,41 @@ const NdtPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        분포 필드는 스텝마다 target 스캔에서 한 번 만든다. 점을{" "}
+                        정규분포는 스텝마다 target 스캔에서 한 번 만든다. 점을{" "}
                         <InlineMath math="(\lfloor x/c\rfloor, \lfloor y/c\rfloor)"/> 키에 따라 셀로 묶는다. 점이 세 개보다 적은 셀에는
-                        분포를 두지 않는다. 점 두 개로는 평면에서의 퍼짐을 정할 수 없기 때문이다. 산포 행렬식이 0인 셀, 예를 들어 점들이 축에
+                        분포를 두지 않는다. 점 두 개로는 평면에서의 퍼짐을 정할 수 없기 때문이다. scatter matrix의 determinant가 0인 셀, 예를 들어 점들이 축에
                         평행한 직선 위에 놓인 셀에도 분포를 두지 않는다. 나머지 셀 <InlineMath math="k"/>에는 다음 값을 저장한다.
                     </p>
                     <BlockMath math="\mu_k = \frac{1}{n}\sum_j x_j, \qquad S_k = \sum_j (x_j - \mu_k)(x_j - \mu_k)^{\mathsf T} \quad\text{(not divided by } n\text{)}"/>
                     <p>
-                        자세 <InlineMath math="a = (t, \varphi)"/>의 score는 다음과 같이 계산한다.
+                        pose <InlineMath math="a = (t, \varphi)"/>의 score는 다음과 같이 계산한다.
                     </p>
                     <BlockMath math="\operatorname{score}(a) = \sum_i \exp\!\left(-\tfrac{1}{2}\, q_i^{\mathsf T} S_{k(i)}^{-1} q_i\right), \qquad q_i = R(\varphi)\,x_i + t - \mu_{k(i)}"/>
                     <p>
-                        논문은 정규화한 공분산 <InlineMath math="\Sigma = S/n"/>을 쓰지만 이 구현은 <InlineMath math="S"/>를 그대로 쓴다.{" "}
+                        논문은 정규화한 covariance <InlineMath math="\Sigma = S/n"/>을 쓰지만 이 구현은 <InlineMath math="S"/>를 그대로 쓴다.{" "}
                         <InlineMath math="\Sigma^{-1} = n\,S^{-1}"/>이므로 Gaussian의 폭은 정규화했을 때보다{" "}
-                        <InlineMath math="\sqrt{n}"/>배 넓고, 0.25 m의 변위도 덮기 쉽다. 같은 시나리오에서 정규화한 공분산을 쓰면 오차가 더
+                        <InlineMath math="\sqrt{n}"/>배 넓고, 0.25 m의 변위도 덮기 쉽다. 같은 시나리오에서 정규화한 covariance를 쓰면 오차가 더
                         컸다. ATE는 0.052 대신 0.078이었고, 스텝 2의 움직임은 참값 +0.25 대신 +0.365로 나왔다.
                     </p>
                     <p>
-                        NDT에는 ICP의 <InlineMath math="d_{\max}"/> 같은 거리 제한이 없다. 얼마나 먼 초기값에서 수렴할 수 있는지는
+                        NDT에는 ICP의 <InlineMath math="d_{\max}"/> 같은 거리 threshold가 없다. 얼마나 먼 initial guess에서 수렴할 수 있는지는
                         Gaussian의 폭에 달려 있다. 센서 노이즈가 중요한 것도 이 때문이다. <InlineMath math="\sigma_r = 0"/>으로 두면 ATE가
-                        오히려 <em>나빠진다</em>(0.052 대신 0.149). 노이즈가 없으면 점들이 벽면 위에 일직선으로 놓여 산포 행렬식이 0이 되고,
+                        오히려 <em>나빠진다</em>(0.052 대신 0.149). 노이즈가 없으면 점들이 벽면 위에 일직선으로 놓여 scatter matrix의 determinant가 0이 되고,
                         그 셀에는 분포가 저장되지 않는다. 거리 노이즈가 있어야 벽에 수직인 방향으로 두께가 생긴다.
                     </p>
                 </>}
             />
             <T
                 en={<p>
-                    A source point that lands in a cell without a distribution contributes 0. There is no nearest-neighbor search and no
-                    truncation radius. The score is smooth in the pose except where a point moves from one cell to another.
+                    A source point that lands in a cell without a distribution contributes 0. There is no nearest-neighbor search and no distance threshold. The score is smooth in the pose except where a point moves from one cell to another.
                 </p>}
                 ko={<p>
-                    분포가 없는 셀에 떨어진 source 점은 0을 더한다. 최근접 점 탐색도 절단 반경도 없다. score는 점이 한 셀에서 다른 셀로 넘어가는
-                    곳을 빼면 자세에 대해 매끄럽다.
+                    분포가 없는 셀에 떨어진 source 점은 0을 더한다. nearest neighbor 탐색도 거리 threshold도 없다. score는 점이 한 셀에서 다른 셀로 넘어가는
+                    곳을 빼면 pose에 대해 매끄럽다.
                 </p>}
             />
 
-            <h2>{t("Newton on a Score Surface", "Newton 법으로 score 최대화")}</h2>
+            <h2>{t("Maximizing the Score with Newton's Method", "Newton's method로 score 최대화")}</h2>
             <T
                 en={<>
                     <p>
@@ -134,7 +132,7 @@ const NdtPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        score의 최대화는 <InlineMath math="f = -\operatorname{score}"/>의 최소화와 같으며, damped Newton 법으로 푼다.{" "}
+                        score의 최대화는 <InlineMath math="f = -\operatorname{score}"/>의 최소화와 같으며, damped Newton's method로 푼다.{" "}
                         <InlineMath math="E = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>, <InlineMath math="u_j = (S^{-1}q)\cdot J_j"/>라고 하고{" "}
                         <InlineMath math="J_1 = e_1"/>, <InlineMath math="J_2 = e_2"/>,{" "}
                         <InlineMath math="J_3 = \partial R(\varphi)x/\partial\varphi"/>라고 하면, gradient와 Hessian은 source 점들에 대한
@@ -142,15 +140,15 @@ const NdtPage = () => {
                     </p>
                     <BlockMath math="g_j = \sum_i E_i\,u_j^{(i)}, \qquad H_{jk} = \sum_i E_i\left(-u_j u_k + W_{jk}\right)"/>
                     <p>
-                        최댓값에서 떨어진 곳에서는 <InlineMath math="H"/>가 부정부호(indefinite)인 경우가 많고, 이때 Newton 스텝을 그대로
-                        쓰면 엉뚱한 방향으로 갈 수 있다. 예를 들어 demo의 스텝 1, 두 번째 반복에서는 고윳값이{" "}
-                        <InlineMath math="-859"/>와 <InlineMath math="+70675"/>다. 그래서 감쇠항을 더한다.{" "}
+                        최댓값에서 떨어진 곳에서는 <InlineMath math="H"/>가 indefinite인 경우가 많고, 이때 Newton step을 그대로
+                        쓰면 엉뚱한 방향으로 갈 수 있다. 예를 들어 demo의 스텝 1, 두 번째 반복에서는 eigenvalue가{" "}
+                        <InlineMath math="-859"/>와 <InlineMath math="+70675"/>다. 그래서 damping term을 더한다.{" "}
                         <InlineMath math="\lambda"/>를 <InlineMath math="\lambda_0 = 10^{-6}"/>에서 시작해{" "}
-                        <InlineMath math="H + \lambda I"/>가 양의 정부호가 될 때까지 두 배씩 키운다. 판정에는 선행 주소행렬식(Sylvester
+                        <InlineMath math="H + \lambda I"/>가 positive definite가 될 때까지 두 배씩 키운다. 판정에는 leading principal minor(Sylvester
                         판정법)을 쓴다. 위의 예에서는 30번 키워 약 1.07×10³이 된다. 이어서 backtracking line search를 한다.{" "}
                         <InlineMath math="f(a+\Delta) < f(a)"/>일 때만 스텝 Δ를 받아들이고, 아니면 절반으로 줄인다.{" "}
                         <InlineMath math="\max(\lvert\Delta dx\rvert,\lvert\Delta dy\rvert,\lvert\Delta d\theta\rvert) \le \varepsilon"/>이면
-                        멈춘다. 이렇게 도달한 점은 지역해이며 참 움직임이라는 보장은 없다. demo의 네 스텝은 각각 8, 13, 6, 11번 만에 끝나
+                        멈춘다. 이렇게 도달한 점은 local solution이며 참 움직임이라는 보장은 없다. demo의 네 스텝은 각각 8, 13, 6, 11번 만에 끝나
                         상한 64에 한참 못 미친다.
                     </p>
                 </>}
@@ -175,7 +173,7 @@ const NdtPage = () => {
                         <InlineMath math="E(q) = \exp(-\tfrac12 q^{\mathsf T}S^{-1}q)"/>,{" "}
                         <InlineMath math="q(a) = R(\varphi)x + t - \mu"/>이고 <InlineMath math="\partial q/\partial a_j = J_j"/>다.{" "}
                         <InlineMath math="S^{-1}"/>가 대칭이므로{" "}
-                        <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/>이고, 연쇄법칙에서{" "}
+                        <InlineMath math="\partial_q(\tfrac12 q^{\mathsf T}S^{-1}q) = S^{-1}q"/>이고, chain rule에서{" "}
                         <InlineMath math="\partial E/\partial a_j = -E\,u_j"/>를 얻는다. 따라서{" "}
                         <InlineMath math="\partial f_i/\partial a_j = E_i\,u_j"/>이고, 모든 점에 대해 더하면{" "}
                         <InlineMath math="g_j = \sum E_i u_j"/>가 된다. Hessian은 곱의 미분을 한 번 더 적용한다.{" "}
@@ -195,16 +193,16 @@ const NdtPage = () => {
                     round cluster fixes the position and not the heading; several cells, or elongated ones, are needed for that.
                 </p>}
                 ko={<p>
-                    score의 최댓값이 항상 한 곳에만 있는 것은 아니다. 점 네 개가 십자 모양을 이루는 클러스터 하나가 있고, source는 그 십자를 x로
+                    score의 최댓값이 항상 한 곳에만 있는 것은 아니다. 점 네 개가 십자 모양을 이루는 cluster 하나가 있고, source는 그 십자를 x로
                     −0.25 옮긴 것이라고 하자. 이 십자의 산포는 모든 방향으로 같다(
                     <InlineMath math="\sigma_{\text{eff}} = \sqrt{0.125} \approx 0.354"/>). 그래서 source를 중심점 둘레로 돌려도 score가
                     변하지 않는다. solver는 dx = 0.4000, dy = −0.2037, 회전 0.0936 rad에서 멈춘다. 십자의 중심은 +0.25만큼 옮겨져 제자리에
-                    오지만 회전은 임의로 정해진 값이고, score는 순수 병진과 같다. 둥근 클러스터 하나는 위치만 정할 수 있고 방향은 정하지 못한다.
+                    오지만 회전은 임의로 정해진 값이고, score는 순수 translation과 같다. 둥근 cluster 하나는 위치만 정할 수 있고 방향은 정하지 못한다.
                     방향까지 정하려면 셀이 여러 개 있거나 분포가 길쭉해야 한다.
                 </p>}
             />
 
-            <h2>{t("Why the Scenario Is a Staircase", "시나리오가 계단형인 이유")}</h2>
+            <h2>{t("Why the Scenario Uses a Staircase Room", "시나리오에 계단형 방을 쓴 이유")}</h2>
             <T
                 en={<>
                     <p>
@@ -227,40 +225,40 @@ const NdtPage = () => {
                 ko={<>
                     <p>
                         ICP에서 쓴 지도 room01_straight에서는 모든 벽이 축에 평행하고, 이 추정기의 성능이 좋지 않다. 여덟 스텝 중 여섯은
-                        복원되지만 스텝 2의 결과는 항등 변환에 가깝다(참값 +0.25에 대해 dx = −0.0011). 그 스텝의 gradient를 보면 이유를 알 수
+                        복원되지만 스텝 2의 결과는 identity transform에 가깝다(참값 +0.25에 대해 dx = −0.0011). 그 스텝의 gradient를 보면 이유를 알 수
                         있다. heading 쪽 gradient는 220이고 <InlineMath math="\lvert\partial\text{score}/\partial y\rvert = 169"/>인데{" "}
                         <InlineMath math="\lvert\partial\text{score}/\partial x\rvert = 0.037"/>에 불과하다. 긴 벽의 점들은 벽을 따라 셀을
                         채우므로, 스캔을 벽 <em>방향으로</em> 밀어도 score가 거의 변하지 않는다. 스텝이 복원되는지는 보이는 구간의 양 끝이 어떻게
                         걸리느냐에 좌우된다. ATE는 0.334이고, 같은 지도에서 ICP는 0.021이다.
                     </p>
                     <p>
-                        계단형 방에서는 계단의 수직면이 한 행 높이밖에 되지 않는다. 클러스터가 <em>두 방향 모두</em> 짧게 끊기므로 score가 x와 y를
+                        계단형 방에서는 계단의 수직면이 한 행 높이밖에 되지 않는다. cluster가 <em>두 방향 모두</em> 짧게 끊기므로 score가 x와 y를
                         함께 구속한다. 0.25 m씩 네 스텝에서 dx = +0.2439, +0.2211, +0.2377, +0.2593이 복원된다. 경로는 x = 2.75에서 끝난다. 그
-                        행의 자유 공간이 x = 3.5의 면에서 끝나기 때문이다. x = 3.25까지 늘려도 동작하지만 마지막 스텝의 y와 θ 오차가
+                        행의 free space가 x = 3.5의 면에서 끝나기 때문이다. x = 3.25까지 늘려도 동작하지만 마지막 스텝의 y와 θ 오차가
                         커진다(twist +0.2498/+0.0498/+0.0103, ATE 0.052 대신 0.055). 정면의 수직면이 시야를 거의 채워 수평면이 가려지기 때문이다.
                     </p>
                 </>}
             />
             <T
                 en={<p>
-                    The two algorithms thus prefer different scenes. The end wall of the straight room gives ICP enough correct pairs, while NDT
+                    The two algorithms thus work well in different scenes. The end wall of the straight room gives ICP enough correct pairs, while NDT
                     needs clusters that are bounded in both directions.
                 </p>}
                 ko={<p>
                     두 알고리즘에 유리한 장면은 이처럼 다르다. 곧은 방에서 ICP는 끝벽 덕분에 올바른 짝을 충분히 얻지만, NDT에는 두 방향으로 모두
-                    짧게 끊긴 클러스터가 필요하다.
+                    짧게 끊긴 cluster가 필요하다.
                 </p>}
             />
 
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    Each step builds the field from the previous scan, maximizes the score of the new scan, and composes the result with the pose.
+                    Each step builds the distributions from the previous scan, maximizes the score of the new scan, and composes the result with the pose.
                     Like ICP, NDT as implemented here has no noise model and outputs no covariance.
                 </p>}
                 ko={<p>
-                    스텝마다 직전 스캔으로 분포 필드를 만들고, 새 스캔의 score를 최대화한 다음, 결과를 자세에 합성한다. ICP와 마찬가지로 이
-                    구현에는 노이즈 모델이 없고 공분산도 출력하지 않는다.
+                    스텝마다 직전 스캔으로 셀별 정규분포를 만들고, 새 스캔의 score를 최대화한 다음, 결과를 pose에 합성한다. ICP와 마찬가지로 이
+                    구현에는 노이즈 모델이 없고 covariance도 출력하지 않는다.
                 </p>}
             />
             <Pseudocode code={`build_field(points, cell):                                  # one distribution per cell
@@ -294,21 +292,21 @@ run(step):
                         <InlineMath math="x_0/y_0/\theta_0"/>, and later poses are composed from scans alone. The scenario's{" "}
                         <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/> has no influence, because the estimator never reads{" "}
                         <InlineMath math="u_t"/>.</li>
-                    <li><strong>Scoring.</strong> No list of correspondences is kept. A point in a cell without a distribution contributes 0,
+                    <li><strong>Score.</strong> No list of correspondences is kept. A point in a cell without a distribution contributes 0,
                         and the others contribute the value of their cell's Gaussian.</li>
                     <li><strong>Damped Newton.</strong> λ is doubled until H+λI is positive definite, and the line search accepts only steps
                         that improve the score. Convergence is to a local solution, and <code>max_iters</code> bounds the running time.</li>
                     <li><strong>Output.</strong> One pose per step, without covariance.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>출발 자세.</strong> ICP와 같이 <InlineMath math="x_0/y_0/\theta_0"/>로 선언하고, 이후의 자세는 스캔만으로
+                    <li><strong>Start pose.</strong> ICP와 같이 <InlineMath math="x_0/y_0/\theta_0"/>로 선언하고, 이후의 pose는 스캔만으로
                         합성한다. 추정기가 <InlineMath math="u_t"/>를 읽지 않으므로 시나리오의{" "}
                         <InlineMath math="\sigma_{xy} = \sigma_\theta = 0"/>은 결과에 영향을 주지 않는다.</li>
-                    <li><strong>채점.</strong> 대응 목록을 만들지 않는다. 분포가 없는 셀의 점은 0을, 나머지 점은 자기 셀의 Gaussian 값을
+                    <li><strong>Score.</strong> correspondence 목록을 만들지 않는다. 분포가 없는 셀의 점은 0을, 나머지 점은 자기 셀의 Gaussian 값을
                         더한다.</li>
-                    <li><strong>Damped Newton.</strong> H+λI가 양의 정부호가 될 때까지 λ를 두 배씩 키우고, line search는 score가 좋아지는
-                        스텝만 받아들인다. 지역해로 수렴하며, <code>max_iters</code>는 반복 횟수를 제한한다.</li>
-                    <li><strong>출력.</strong> 스텝마다 자세 하나를 내보내며 공분산은 없다.</li>
+                    <li><strong>Damped Newton.</strong> H+λI가 positive definite가 될 때까지 λ를 두 배씩 키우고, line search는 score가 좋아지는
+                        스텝만 받아들인다. local solution으로 수렴하며, <code>max_iters</code>는 반복 횟수를 제한한다.</li>
+                    <li><strong>출력.</strong> 스텝마다 pose 하나를 내보내며 covariance는 없다.</li>
                 </ol>}
             />
 
@@ -333,10 +331,10 @@ run(step):
                         +0.2593이고, ATE ≈ 0.052, RPE ≈ 0.062다.
                     </p>
                     <p>
-                        <code>cell_size</code>의 영향이 뚜렷하다. 0.5에서 1.0으로 키우면 클러스터가 커지고 Gaussian이 넓어져 ATE가 약 0.030으로
-                        줄어든다(칩에는 없지만 0.25로 줄이면 약 0.040이다). <code>max_iters</code>를 64에서 1로 바꾸면 스캔마다 Newton 스텝을 한
+                        <code>cell_size</code>의 영향이 뚜렷하다. 0.5에서 1.0으로 키우면 cluster가 커지고 Gaussian이 넓어져 ATE가 약 0.030으로
+                        줄어든다(칩에는 없지만 0.25로 줄이면 약 0.040이다). <code>max_iters</code>를 64에서 1로 바꾸면 스캔마다 Newton step을 한
                         번만 밟아 ATE가 약 0.216으로 커진다. <code>lam0</code>를 1e-6에서 1e-3으로 바꾸면 초기 감쇠가 천 배 커지고 ATE는 약
-                        0.087이 된다. λ가 달라지면 스텝이 달라져 다른 지역해에 도달할 수 있다.
+                        0.087이 된다. λ가 달라지면 스텝이 달라져 다른 local solution에 도달할 수 있다.
                     </p>
                 </>}
             />
@@ -360,7 +358,7 @@ run(step):
                 </p>}
                 ko={<p>
                     저장소의 Python·C++ 소스다. 두 구현은 같은 연산을 같은 순서로 수행하며, 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴
-                    것이다. 출발 자세를 빼면 파라미터는 <code>cell_size</code>, <code>lam0</code>, <code>eps</code>, <code>max_iters</code> 네
+                    것이다. start pose를 빼면 파라미터는 <code>cell_size</code>, <code>lam0</code>, <code>eps</code>, <code>max_iters</code> 네
                     개다.
                 </p>}
             />
@@ -423,7 +421,7 @@ run(step):
                         <em>Evaluation of 3D registration reliability and speed — a comparison of ICP and NDT</em>
                     </a>,
                     Proc. IEEE International Conference on Robotics and Automation (ICRA), 3907–3912, 2009 — an experimental comparison of the two
-                    methods in this branch.
+                    methods in this section.
                 </li>
             </ol>
         </>
