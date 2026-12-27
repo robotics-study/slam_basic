@@ -1,5 +1,5 @@
-// python/slam/filtering/grid_mapping.py의 라이브 미러 — 알려진 자세(무노이즈 오도메트리 +
-// 선언된 출발 자세) 위의 log-odds 점유 격자. JS 산술은 libm과 ulp 단위로 다를 수 있어서
+// python/slam/filtering/grid_mapping.py의 라이브 미러 — 알려진 pose(무노이즈 odometry +
+// 선언된 start pose) 위의 log-odds occupancy grid. JS 산술은 libm과 ulp 단위로 다를 수 있어서
 // (사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의
 // 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 스캔 순서,
 // 셀 근접→원거리 보행(tie 는 Y, delta 0 축은 스텝 안 함), 도착 순서 누적, touched 집합을
@@ -12,7 +12,7 @@ import {ScenarioJson} from "../trace/load"
 import {Cell, ParamValue, Point, Pose, TraceEvent} from "../trace/types"
 
 // from_pt → to_pt 닫힌 선분이 지나는 셀들을 근접→원거리 순으로 — 마지막이 착지 셀(hit).
-// core/sim raycast 와 같은 DDA 보행 규칙을 세그먼트 벡터 위에 그대로 쓴다: tMax는 다음 격자선
+// core/sim raycast 와 같은 DDA 보행 규칙을 세그먼트 벡터 위에 그대로 쓴다: tMax는 다음 grid line
 // 교차의 ray 파라미터에서 시작해 res/|d| 만큼 전진하고, delta 가 0인 축은 절대 스텝하지 않으며,
 // tie(tMaxX == tMaxY)는 Y 를 택한다. 보행이 래스터를 벗어나면 마지막 경계 내 셀이 hit 을 흡수하고,
 // 시작 셀 자체가 경계 밖이면 아무것도 갱신하지 않는다.
@@ -100,7 +100,7 @@ export function runGridMapping(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
 
-        // 자세는 주어진 것 — t=0 에는 선언된 앵커가 곧 자세이고, 이후 무노이즈 오도메트리를 적분한다.
+        // pose는 주어진 것 — t=0 에는 선언된 앵커가 곧 pose이고, 이후 무노이즈 odometry를 적분한다.
         let pose: Pose
         if (step.odom === undefined) {
             pose = [x0, y0, thetaDeg * Math.PI / 180]

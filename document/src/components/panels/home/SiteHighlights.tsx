@@ -6,14 +6,14 @@ const SiteHighlights = () => {
 
     const cards: Array<{kicker: string; title: string; desc: string}> = [
         {
-            kicker: t("Bayes filter", "Bayes 필터"),
+            kicker: t("Bayes filter", "Bayes filter"),
             title: t("Different ways to represent a belief", "belief를 표현하는 여러 방법"),
             desc: t(
                 "Localization and filter-based SLAM share the predict–update recursion and differ in " +
                 "how they represent the belief: a histogram over cells, a set of particles, or a " +
                 "Gaussian. Graph-based SLAM instead optimizes all poses together.",
-                "국소화와 필터 기반 SLAM은 predict–update 재귀를 공유하고, belief를 격자 히스토그램, " +
-                "입자, 가우시안 중 무엇으로 표현하느냐가 다르다. 그래프 기반 SLAM은 모든 자세를 한꺼번에 최적화한다.",
+                "Localization과 filter-based SLAM은 predict–update 재귀를 공유하고, belief를 grid histogram, " +
+                "particle, Gaussian 중 무엇으로 표현하느냐가 다르다. graph-based SLAM은 모든 pose를 한꺼번에 최적화한다.",
             ),
         },
         {
@@ -25,7 +25,7 @@ const SiteHighlights = () => {
             ),
         },
         {
-            kicker: t("live demos", "라이브 데모"),
+            kicker: t("live demos", "Live demo"),
             title: t("Run it in the browser", "브라우저에서 바로 실행"),
             desc: t(
                 "Draw or erase walls and change the parameters. " +

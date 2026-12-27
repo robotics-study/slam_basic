@@ -9,22 +9,22 @@
 # 2.5 m 안에 옆벽만 있어 x 방향 정보가 없다. 그래서 기본 p_slip=0.1 에서는 belief 가 x 방향 몇 셀로
 # 번졌다가, 돌아오는 길에 기둥이 다시 보이면(x = 11.75) 한 셀로 모인다. p_slip=0 이면 번지지 않는다.
 # 출발점 (4.25,1.75)는 첫 구간(열 7–9)의 가운데 셀 c8 이며, 구별되지 않는 세 구간 중 하나다.
-# 오도메트리 노이즈는 corridor01 과 같은 기준으로 정했다. 웨이포인트는 셀 중심, step 은 셀 크기(0.5),
+# odometry 노이즈는 corridor01 과 같은 기준으로 정했다. waypoint는 셀 중심, step 은 셀 크기(0.5),
 # sigma_xy 0.05 는 셀보다 훨씬 작고 sigma_theta 는 0 이다. 이 시나리오는 운동의 불확실성이 아니라 관측의
 # 정보 부족을 다룬다.
 map: ../grid/corridor02.yaml
-path:                        # 웨이포인트(world 좌표, 셀 중심) — 왕복
+path:                        # waypoint(world 좌표, 셀 중심) — 왕복
   - [4.25, 1.75]             # cell (r3,c8)  — 첫 구간의 중심, 출발
   - [13.25, 1.75]            # cell (r3,c26) — 넓은 방의 중심에서 회전
   - [4.25, 1.75]             # cell (r3,c8)  — 귀환
-step_meters: 0.5             # 등아크 재샘플 간격 = 셀 크기 → 왕복 36 이동 + 출발 = 37 스텝
+step_meters: 0.5             # 등간격(arc length) resampling 간격 = 셀 크기 → 왕복 36 이동 + 출발 = 37 스텝
 sensor:
-  type: beam                 # 빔 스캔 — 알고리즘은 자기 추정 자세로 world 를 복원해야 한다
+  type: beam                 # 빔 스캔 — 알고리즘은 자기 추정 pose로 world 를 복원해야 한다
   beams: 361                 # fov 를 양끝 포함 균일 각도로 쪼갠다 (1° 간격)
   fov_deg: 360.0             # 전방향 — 구간이 앞뒤 대칭이라 θ=0 과 π 는 움직여야 구별된다
   range_max: 2.5             # 구간 중심에서 양옆 기둥만 보이게 하는 값 (위 주석)
-  sigma_range: 0.05          # 빔 거리 가우시안 σ (m) — 셀 크기보다 훨씬 작다
-odom_noise:                  # 알고리즘이 소비하는 noisy 오도메트리 (spec/data_formats.md 의 드로 순서)
+  sigma_range: 0.05          # 빔 거리 Gaussian σ (m) — 셀 크기보다 훨씬 작다
+odom_noise:                  # 알고리즘이 소비하는 noisy odometry (spec/data_formats.md 의 드로 순서)
   sigma_xy: 0.05             # 위치 노이즈 — 셀 크기보다 훨씬 작아 셀 경계를 넘지 않는다
-  sigma_theta: 0.0           # heading 은 격자의 정수배만 쓴다 (corridor01 주석)
+  sigma_theta: 0.0           # heading 은 grid의 정수배만 쓴다 (corridor01 주석)
 seed: 42

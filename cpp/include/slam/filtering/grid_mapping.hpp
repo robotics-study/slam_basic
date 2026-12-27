@@ -11,7 +11,7 @@
 // Computer 1989). The C++ mirror of python/slam/filtering/grid_mapping.py, operation
 // for operation.
 //
-// This is the OTHER half of the filtering branch: the histogram filter put its
+// This is the mapping part of the filtering section: the histogram filter put its
 // belief over the ROBOT on a given map; this puts a belief over the MAP on a
 // given pose. The recursion per cell is the same Bayes product, but cells are
 // independent (the naive independence assumption IS the model) so each keeps one

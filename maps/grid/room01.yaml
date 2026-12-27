@@ -1,4 +1,4 @@
-# registration 갈래의 첫 지도 — 빈 직사각형 방. 최근접 점 대응이 맞으려면 이어지는 두 스캔에 같은 물리
+# registration 섹션의 첫 지도 — 빈 직사각형 방. closest point 대응이 맞으려면 이어지는 두 스캔에 같은 물리
 # 구조가 보여야 한다. 진행 방향에 수직인 끝벽(x=4)이 늘 사거리 안에 있어 dx 를 정하고, 양옆의 긴 벽이 y 와
 # 회전을 정한다.
 # 통로에 칸막이가 있으면 이 조건이 깨진다. 로봇이 칸막이 사이로 들어가는 스텝에서는 직전 스캔에서 가려져
@@ -7,5 +7,5 @@
 # dx = 0 이 나오고, 둘째 칸막이(x 6.25 → 6.75)에서는 82점 중 48점만 짝을 찾아 dx ≈ 0.87 이 나온다.
 type: occupancy_grid
 image: room01.pgm       # 0(검정)=occupied, 255(흰색)=free
-resolution: 0.5         # meters / pixel → world 5.0 x 3.5 m (내부 자유 공간 x∈(1,4), y∈(0.5,3))
+resolution: 0.5         # meters / pixel → world 5.0 x 3.5 m (내부 free space x∈(1,4), y∈(0.5,3))
 origin: [0.0, 0.0]      # 이미지 좌하단 픽셀의 world pose — θ 는 쓰지 않는다

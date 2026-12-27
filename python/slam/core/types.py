@@ -99,7 +99,7 @@ class SensorConfig:
 
 @dataclass(frozen=True)
 class LogOddsGrid:
-    """A log-odds occupancy map (the mapping branch's output): one float per cell on
+    """A log-odds occupancy map (the mapping section's output): one float per cell on
     the SAME raster geometry as the ground-truth grid it is scored against. A cell
     counts occupied iff log_odds > 0 (unknown stays at its prior, never "occupied")."""
 
@@ -154,7 +154,7 @@ class Episode:
 @dataclass(frozen=True)
 class EstimateResult:
     """What an estimator returns. `poses` is the per-step estimated pose sequence
-    (index == step t). `landmarks` / `grid` are set only by branches that estimate
+    (index == step t). `landmarks` / `grid` are set only by sections that estimate
     them; metrics skip the matching metric when absent."""
 
     poses: tuple[Pose, ...]

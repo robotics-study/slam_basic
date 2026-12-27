@@ -1,9 +1,9 @@
 # ndt — Normal Distributions Transform(Biber & Strasser, IROS 2003)을 스캔-투-필드 매칭으로.
-# registration 갈래의 두 번째 알고리즘이며 대응을 만들지 않는다. 기준 스캔을 셀별 확률 분포(평균 +
-# 산포 행렬)로 바꾸고, 도착한 스캔이 그 분포에 얼마나 맞는지 점수를 매긴다. t=0 에는 선언된 출발 자세
-# (x0/y0/theta_deg — GT 출발 자세와 같은 값)를 그대로 쓰고, t≥1 에는 복원된 twist 만 합성한다.
-# ICP 와 마찬가지로 오도메트리는 쓰지 않는다. 솔버는 f = −score 의 뉴턴 단계 Δ = (H+λI)⁻¹(−g) 를
-# 크래머 규칙으로 푼다. λ 는 H+λI 의 선도 주소행렬식이 모두 양수가 될 때까지 2배씩 키운다. 점수가
+# registration 섹션의 두 번째 알고리즘이며 대응을 만들지 않는다. 기준 스캔을 셀별 확률 분포(평균 +
+# scatter matrix)로 바꾸고, 도착한 스캔이 그 분포에 얼마나 맞는지 점수를 매긴다. t=0 에는 선언된 start pose
+# (x0/y0/theta_deg — GT start pose와 같은 값)를 그대로 쓰고, t≥1 에는 복원된 twist 만 합성한다.
+# ICP 와 마찬가지로 odometry는 쓰지 않는다. 솔버는 f = −score 의 Newton 단계 Δ = (H+λI)⁻¹(−g) 를
+# Cramer 규칙으로 푼다. λ 는 H+λI 의 leading principal minor가 모두 양수가 될 때까지 2배씩 키운다. 점수가
 # 나아지지 않으면 Δ 를 절반씩 줄이고, max|Δ| ≤ eps 면 멈춘다. 멈춘 곳이 참 움직임이라는 보장은 없다.
 algorithm: ndt
 section: registration
@@ -12,13 +12,13 @@ params:
     type: float
     default: 1.75
     description: >-
-      선언된 출발 자세의 x — 등록은 상대 운동만 측정하므로 절대 좌표는 선언으로 정한다. 기본값은
+      선언된 start pose의 x — 등록은 상대 운동만 측정하므로 절대 좌표는 선언으로 정한다. 기본값은
       시나리오 출발점과 같고 이진 부동소수로 정확히 표현된다. 데모는 값을 주입하지 않고 이 기본값을
-      쓴다(추정과 GT 의 차이가 곧 등록 오차다).
+      쓴다(추정과 GT 의 차이가 곧 registration error다).
   - name: y0
     type: float
     default: 1.75
-    description: 선언된 출발 자세의 y — 중심선 y=1.75, 정확한 이진 부동소수.
+    description: 선언된 start pose의 y — 중심선 y=1.75, 정확한 이진 부동소수.
   - name: theta_deg
     type: float
     default: 0.0
@@ -29,7 +29,7 @@ params:
     default: 0.5
     min: 0.25
     description: >-
-      분포 셀 크기 — ICP 의 d_max 같은 절단이 없으므로, 얼마나 떨어진 초기값에서 수렴하는지는 셀
+      분포 셀 크기 — ICP 의 d_max 같은 거리 threshold가 없으므로, 얼마나 떨어진 initial guess에서 수렴하는지는 셀
       크기와 그 셀에 맞춘 Gaussian 의 폭에 달려 있다. 기본값은 지도 해상도(0.5)와 같다. 계단에서는
       한 셀에 수직면과 수평면이 함께 들어와 분포가 두 축 모두에서 유한한 폭을 갖는다.
   - name: lam0
@@ -38,16 +38,16 @@ params:
     min: 1.0e-12
     max: 1.0
     description: >-
-      정칙화 시작값 — H+λI 의 선도 주소행렬식이 모두 양수가 될 때까지 λ 를 2배씩 키운다(H 의 원소가
-      유한하므로 유한 번에 끝난다). 최댓값에서 먼 곳에서는 H 가 부정부호일 수 있다. 데모의 스텝 1
-      반복 2 에서는 고유값이 [−859, +70675] 이고, λ 를 30번 키워 약 1.07×10³ 이 된 뒤에 풀린다.
+      정칙화 시작값 — H+λI 의 leading principal minor가 모두 양수가 될 때까지 λ 를 2배씩 키운다(H 의 원소가
+      유한하므로 유한 번에 끝난다). 최댓값에서 먼 곳에서는 H 가 indefinite일 수 있다. 데모의 스텝 1
+      반복 2 에서는 eigenvalue가 [−859, +70675] 이고, λ 를 30번 키워 약 1.07×10³ 이 된 뒤에 풀린다.
   - name: eps
     type: float
     default: 1.0e-9
     min: 1.0e-12
     max: 0.1
     description: >-
-      고정점 수렴 기준 — 엄격한 개선 없이 max(|Δdx|, |Δdy|, |Δθ|) ≤ eps 에 닿으면 현재 추정을
+      fixed point 수렴 기준 — 엄격한 개선 없이 max(|Δdx|, |Δdy|, |Δθ|) ≤ eps 에 닿으면 현재 추정을
       그대로 반환하고 멈춘다. 절반씩 줄이기는 이진에서 정확하므로 나눗셈 반올림이 없다.
   - name: max_iters
     type: int
@@ -55,7 +55,7 @@ params:
     min: 1
     max: 1024
     description: >-
-      스텝당 반복 상한 — 고정점이 참 움직임이라는 보장은 없다. 데모의 네 스텝은 8/13/6/11 회에
+      스텝당 반복 상한 — fixed point가 참 움직임이라는 보장은 없다. 데모의 네 스텝은 8/13/6/11 회에
       끝나므로 상한(64)에 걸리지 않는다.
 scenarios:
   - room02_diagonal

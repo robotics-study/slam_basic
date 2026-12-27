@@ -1,10 +1,10 @@
-// python/slam/registration/icp.py의 라이브 미러 — 점-점 ICP 스캔 매칭(Besl & McKay
-// 1992), registration 갈래의 첫 알고리즘: 오도메트리 없이 직전 스캔→도착 스캔 페어링만으로
-// 자세를 복원한다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
+// python/slam/registration/icp.py의 라이브 미러 — point-to-point ICP scan matching(Besl & McKay
+// 1992), registration 섹션의 첫 알고리즘: odometry 없이 직전 스캔→도착 스캔 페어링만으로
+// pose를 복원한다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9)
 // 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 소스 점을 스캔 순서로,
 // 최근접 탐색은 오름차순 strict `<`(타이는 낮은 인덱스), d_max² 초과 쌍 폐기, 중심 정렬
-// 합승 오름차순, atan2 하나, 갱신 후 max(|Δdx|,|Δdy|,|Δθ|) ≤ eps 고정점 판정.
+// 합승 오름차순, atan2 하나, 갱신 후 max(|Δdx|,|Δdy|,|Δθ|) ≤ eps fixed point 판정.
 import {GridMap} from "../grid"
 import {poseCompose} from "../geometry"
 import {buildEpisode} from "../sim"
@@ -15,7 +15,7 @@ import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 // ICP 해 하나: source를 target에 얹는 SE(2) 원소. 고정 순서 — 소스 점을 스캔 순서로
 // 돌며 현재 추정으로 변환하고(코사인 먼저), 제곱 거리 최근접 대상점을 오름차순
 // strict `<`로 찾고(타이는 낮은 인덱스), 그 거리가 d_max² 이하면 쌍을 보존하고,
-// 남은 쌍 위에서 폐형해(중심 정렬 + atan2 하나)를 반복. sqrt는 어디에도
+// 남은 쌍 위에서 closed-form solution(중심 정렬 + atan2 하나)를 반복. sqrt는 어디에도
 // 없다 — 거리 비교는 전부 제곱 그대로. 빈 입력/전원 폐기는 정체(identity) 반환.
 export function icpStep(source: Point[], target: Point[], dMax: number, eps: number, maxIters: number): Twist {
     if (source.length === 0 || target.length === 0) return [0.0, 0.0, 0.0]
@@ -38,7 +38,7 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
                     bestJ = j
                 }
             }
-            if (bestD <= dm2) { // 거리 절단: d_max를 넘으면 쌍이 없다
+            if (bestD <= dm2) { // 거리 threshold: d_max를 넘으면 쌍이 없다
                 qx.push(s[0]); qy.push(s[1])
                 px.push(target[bestJ][0]); py.push(target[bestJ][1])
             }
@@ -61,7 +61,7 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
             num += zx * wy - zy * wx
             den += zx * wx + zy * wy
         }
-        // 2D에서는 회전의 폐형해가 atan2 하나로 줄어든다. 이동은 중심을 맞추는 값이다.
+        // 2D에서는 회전의 closed-form solution이 atan2 하나로 줄어든다. 이동은 중심을 맞추는 값이다.
         const dNew = Math.atan2(num, den)
         const cr = Math.cos(dNew)
         const sr = Math.sin(dNew)
@@ -70,16 +70,16 @@ export function icpStep(source: Point[], target: Point[], dMax: number, eps: num
         // 수렴: 세 성분의 max, 갱신 AFTER 판정.
         const moved = Math.max(Math.abs(axNew - ax), Math.abs(ayNew - ay), Math.abs(dNew - ang))
         ax = axNew; ay = ayNew; ang = dNew
-        if (moved <= eps) break // "대응한 뒤 푼다"의 고정점
+        if (moved <= eps) break // "대응한 뒤 푼다"의 fixed point
     }
     return [ax, ay, ang]
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 스캔 점은 그대로 소비되고, 출발 자세
-// (x0/y0/theta_deg)로 절대 좌표를 선언한다. t=0은 선언된 출발 자세를 그대로 방출하고
+// 이 알고리즘은 센서 파라미터를 선언하지 않는다 — 스캔 점은 그대로 소비되고, start pose
+// (x0/y0/theta_deg)로 절대 좌표를 선언한다. t=0은 선언된 start pose를 그대로 방출하고
 // (절대 좌표는 측정이 아니라 선언이다), 이후 모든 스텝은 도착 스캔을 직전 스캔에 맞춰
-// 복원한 twist를 합성한다. odom은 절대 소비되지 않는다 — 그것이 이 갈래다.
+// 복원한 twist를 합성한다. odom은 절대 소비되지 않는다 — 그것이 이 섹션이다.
 export function runIcp(grid: GridMap, scenario: ScenarioJson,
                        params: Record<string, ParamValue>): TraceEvent[] {
     const x0 = Number(params["x0"]), y0 = Number(params["y0"])
@@ -92,7 +92,7 @@ export function runIcp(grid: GridMap, scenario: ScenarioJson,
 
     let hasPose = false
     let pose: Pose = [0.0, 0.0, 0.0]
-    let prev: Point[] = [] // 직전 스텝의 스캔(로봇 프레임) — 아직 없으면 빈 배열
+    let prev: Point[] = [] // 직전 스텝의 스캔(robot frame) — 아직 없으면 빈 배열
 
     const poses: Pose[] = []
     const events: TraceEvent[] = []
@@ -108,7 +108,7 @@ export function runIcp(grid: GridMap, scenario: ScenarioJson,
                      ...(step.scan !== undefined ? {scan: step.scan} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!hasPose) {
-            // t = 0은 선언된 출발 자세를 채택한다 — math.radians와 같은 식.
+            // t = 0은 선언된 start pose를 채택한다 — math.radians와 같은 식.
             pose = [x0, y0, thetaDeg * Math.PI / 180]
             prev = step.scan !== undefined ? step.scan : []
             hasPose = true
@@ -118,7 +118,7 @@ export function runIcp(grid: GridMap, scenario: ScenarioJson,
             if (step.scan !== undefined) prev = step.scan // 스캔 없는 스텝은 타건을 그대로 둔다
         }
         poses.push(pose)
-        // cov 없음 — ICP는 불확실성 모델을 싣지 않는다(그 위가 filter_based 갈래의 일).
+        // cov 없음 — ICP는 불확실성 모델을 싣지 않는다(그 위가 filter_based 섹션의 일).
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose})
     }
 

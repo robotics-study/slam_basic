@@ -1,8 +1,8 @@
-// python/slam/filtering/particle_filter.py의 라이브 미러 — 연속 자세 (x, y, θ) 위의
-// 부트스트랩 입자 필터. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
+// python/slam/filtering/particle_filter.py의 라이브 미러 — 연속 pose (x, y, θ) 위의
+// bootstrap particle filter. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9)
-// 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 입자 오름차순 드로
-// (가우시안 = 균일 2드로), 스캔 순서 우도 누적(max-shifted exp, 옴부 정렬), 체계적
+// 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: particle 오름차순 드로
+// (Gaussian = 균일 2드로), 스캔 순서 likelihood 누적(max-shifted exp, 옴부 정렬), systematic
 // 리샘플의 strict `>` 워크와 마지막 무사용 u += 1/N 까지. Rng 는 splitmix64 BigInt 미러라
 // 드로 자체는 비트 단위로 같다.
 import {GridMap, worldToCell} from "../grid"
@@ -33,7 +33,7 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
     let xs: number[] = [], ys: number[] = [], ths: number[] = [], ws: number[] = []
     let initialized = false
 
-    // --- init: 출발 셀(x0/y0 가 속한 셀) 균일 × heading [−π, π) 전체 — 입자 오름차순 드로.
+    // --- init: 출발 셀(x0/y0 가 속한 셀) 균일 × heading [−π, π) 전체 — particle 오름차순 드로.
     function initParticles(): void {
         const [ox, oy] = grid.origin
         const res = grid.resolution
@@ -44,11 +44,11 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
             ys.push(oy + ((h - 1 - row0) + rng.uniform01()) * res)
             ths.push(rng.uniform01() * (2.0 * Math.PI) - Math.PI)
         }
-        ws = new Array<number>(n).fill(invN) // 균일 사전분포 — 정확히 1/N
+        ws = new Array<number>(n).fill(invN) // uniform prior — 정확히 1/N
         initialized = true
     }
 
-    // --- predict: x ⊕ (u + ε), 입자 오름차순 드로(가우시안마다 균일 두 번).
+    // --- predict: x ⊕ (u + ε), particle 오름차순 드로(Gaussian마다 균일 두 번).
     function move(u: Twist): void {
         for (let i = 0; i < n; i++) {
             const ex = rng.gaussian(0.0, sigmaXy)
@@ -59,8 +59,8 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
         }
     }
 
-    // --- update: 스캔 점마다 (r, β)를 스캔 순서로 재구성하고 입자 자체 자세에서 raycast
-    // 기댓값의 가우시안을 곱한다(miss 는 sentinel range_max + res 그대로). max-shifted exp를
+    // --- update: 스캔 점마다 (r, β)를 스캔 순서로 재구성하고 particle 자체 pose에서 raycast
+    // 기댓값의 Gaussian을 곱한다(miss 는 sentinel range_max + res 그대로). max-shifted exp를
     // 오름차순으로 쌓아 오름차순 정규화; 합이 0이면 믿음이 그대로 남는다(문서화된 퇴화 케이스).
     function weight(scan: Point[]): void {
         const res = grid.resolution
@@ -96,7 +96,7 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
         }
     }
 
-    // --- resample: ESS = 1/Σw² 가 N/2 아래로 떨어지면 체계적 리샘플 — 단일 드로를
+    // --- resample: ESS = 1/Σw² 가 N/2 아래로 떨어지면 systematic 리샘플 — 단일 드로를
     // [0, 1/N)에 스케일하고 누적 가중치 워크는 strict `>`, 매 복사 후 u += 1/N(마지막은 무사용).
     function resampleIfEffective(): void {
         let essDen = 0.0

@@ -68,7 +68,7 @@ std::map<std::pair<int, int>, CellDist> build_ndt(const std::vector<Point>& poin
 double ndt_score(const std::vector<Point>& source,
                  const std::map<std::pair<int, int>, CellDist>& dists, double cell_size,
                  double ax, double ay, double ang) {
-  // score(a): raw sum of Gaussian bumps in scan order; a point landing in a cell with
+  // score(a): raw sum of Gaussians in scan order; a point landing in a cell with
   // no distribution contributes exactly 0. m = q^T S^-1 q evaluated as (dxq*u1 +
   // dyq*u2)/2 with u = S^-1 q — the same expression the gradient differentiates.
   double s = 0.0;
@@ -217,7 +217,7 @@ void Ndt::update(const Step& step, TraceRecorder* recorder) {
   poses_.push_back(pose_);
   if (recorder != nullptr) {
     // No covariance — NDT carries no uncertainty model (that is what the
-    // filter_based branch adds on top of this).
+    // filter_based section adds on top of this).
     recorder->pose_estimated(step.t, pose_);
   }
 }

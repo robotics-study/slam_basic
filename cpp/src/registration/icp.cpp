@@ -124,7 +124,7 @@ void Icp::update(const Step& step, TraceRecorder* recorder) {
   poses_.push_back(pose_);
   if (recorder != nullptr) {
     // No covariance — ICP carries no uncertainty model (that is what the
-    // filter_based branch adds on top of this).
+    // filter_based section adds on top of this).
     recorder->pose_estimated(step.t, pose_);
   }
 }

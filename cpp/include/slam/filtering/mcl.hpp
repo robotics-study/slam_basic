@@ -15,7 +15,7 @@
 // Burgard & Fox 2005 ch. 8). The C++ mirror of python/slam/filtering/mcl.py,
 // operation for operation.
 //
-// The filtering branch's fourth step. The particle_filter page ended on a question:
+// The filtering section's fourth step. The particle_filter page ended on a question:
 // how large should a fixed N be? Too few samples and the true mode dies, too many waste
 // raycasts. MCL keeps the SAME filter (local prior over the declared cell ×
 // full heading, bootstrap motion model, beam-likelihood weighting, weighted-mean

@@ -83,10 +83,10 @@ Dbscan::Dbscan(slam::core::ParamSet params)
       min_pts_(static_cast<int>(params_.get_int("min_pts"))) {}
 
 void Dbscan::update(const Step& step, TraceRecorder* recorder) {
-  // Integrate odometry onto the declared start pose (this branch measures NO motion), lift
+  // Integrate odometry onto the declared start pose (this section measures NO motion), lift
   // this scan's points into world frame in beam order, append them to the
   // accumulation, re-cluster ALL accumulated points, and emit this step's events
-  // (pose first, landmarks second — same event order as the other branches).
+  // (pose first, landmarks second — same event order as the other sections).
   if (poses_.empty()) {
     // t = 0 adopts the declared start pose. math.radians(theta_deg) is exactly
     // x * (pi / 180) — the same expression CPython evaluates, bit-for-bit.
@@ -123,7 +123,7 @@ void Dbscan::update(const Step& step, TraceRecorder* recorder) {
 
   if (recorder != nullptr) {
     // No covariance — dbscan carries no uncertainty model (that is what the
-    // filter_based branch adds on top of this).
+    // filter_based section adds on top of this).
     recorder->pose_estimated(step.t, pose_);
     recorder->landmarks_updated(step.t, landmarks_);
   }

@@ -2,9 +2,9 @@ import * as THREE from "three"
 import {loadRobot, robotFile} from "./robotModel"
 
 interface Stride {
-    frames: number      // 한 주기의 자세 수
+    frames: number      // 한 주기의 pose 수
     length: number      // 한 주기에 나아가는 거리(m)
-    poses: number[]     // 몸통의 바닥 위치와 방향을 기준으로 한 body들의 자세
+    poses: number[]     // 몸통의 바닥 위치와 방향을 기준으로 한 body들의 pose
 }
 
 let stride: Promise<Stride> | null = null

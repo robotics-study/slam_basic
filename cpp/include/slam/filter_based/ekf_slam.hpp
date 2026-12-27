@@ -8,7 +8,7 @@
 
 // ekf_slam — Extended Kalman Filter SLAM with an augmented state (Smith, Self &
 // Cheeseman, ICRA 1987, building on Smith & Cheeseman, IJRR 1986). The filter_based
-// branch's first member: the map is part of the state. Observations are (id, bearing,
+// section's first member: the map is part of the state. Observations are (id, bearing,
 // range) with association given; a new id augments the state and a known id corrects
 // it. The state vector is x = [px, py, θ | l_0x, l_0y, l_1x, ...]: the pose plus one
 // (x, y) pair per landmark discovered so far, and ONE dense covariance Σ over all of it

@@ -6,7 +6,7 @@
 
 문서 사이트에서 알고리즘별 유도, 성질과 증명, 라이브 sandbox, 구현 소스를 볼 수 있다. (한국어/English)
 
-**단일 로봇 SLAM과 상태 추정 알고리즘을 C++과 Python으로 각각 구현한 스터디**
+**단일 로봇 SLAM과 state estimation 알고리즘을 C++과 Python으로 각각 구현한 스터디**
 
 두 언어가 같은 설계를 따르고 같은 trace 포맷을 쓴다. 추정 과정을 재생해 볼 수 있고,<br>
 (scenario × algorithm) 매트릭스로 벤치마크한다. 경로 계획은 자매 저장소<br>
@@ -27,13 +27,13 @@ deterministic traces across both languages, and a benchmark matrix (ATE · RPE �
 
 ## ✨ 특징
 
-- **📐 공통 추상화**: 모든 알고리즘은 `Estimator`를 상속하고, 필요한 센서 capability(`BEAM` 빔 스캔 / `LANDMARKS` 점 랜드마크 관측)만 선언한다. 구체적인 맵 클래스는 알지 못한다. GT 궤적 재샘플, 오도메트리 노이즈, DDA 레이캐스트는 core의 시뮬레이터가 맡고, 알고리즘은 `u_noisy`와 측정만 본다.
-- **🎲 결정적 난수**: 난수 생성 순서(splitmix64 → uniform01 → Box-Muller)를 spec에 정해 두었다. Python/C++/TS가 비트 단위로 같은 수열을 만들기 때문에, 입자와 노이즈가 들어가는 알고리즘도 언어 간 결과를 비교할 수 있다.
+- **📐 공통 추상화**: 모든 알고리즘은 `Estimator`를 상속하고, 필요한 센서 capability(`BEAM` 빔 스캔 / `LANDMARKS` 점 landmark 관측)만 선언한다. 구체적인 맵 클래스는 알지 못한다. GT trajectory resampling, odometry 노이즈, DDA raycast는 core의 시뮬레이터가 맡고, 알고리즘은 `u_noisy`와 측정만 본다.
+- **🎲 결정적 난수**: 난수 생성 순서(splitmix64 → uniform01 → Box-Muller)를 spec에 정해 두었다. Python/C++/TS가 비트 단위로 같은 수열을 만들기 때문에, particle과 노이즈가 들어가는 알고리즘도 언어 간 결과를 비교할 수 있다.
 - **🪞 언어 미러링**: C++과 Python이 설계, 파라미터, trace 이벤트를 공유하고 코드는 각 언어의 관용을 따른다. 스키마(`spec/`), 파라미터(`configs/`), 맵과 시나리오(`maps/`)는 양쪽이 같은 파일을 읽는다.
-- **🎬 Trace 기반 시각화**: 알고리즘은 추정 과정을 JSON Lines 이벤트로 남긴다. 추정 궤적, 입자 구름, log-odds 지도, 제약 간선을 `tools/viz/replay.py` 하나로 재생한다.
+- **🎬 Trace 기반 시각화**: 알고리즘은 추정 과정을 JSON Lines 이벤트로 남긴다. 추정 trajectory, particle cloud, log-odds 지도, 제약 edge를 `tools/viz/replay.py` 하나로 재생한다.
 - **📊 벤치마크 매트릭스**: `tools/bench/run_matrix.py`가 (scenario × algorithm) 조합을 실행해 ATE RMSE, RPE RMSE, map IoU를 리포트로 정리한다.
 - **🌐 브라우저 데모**: 문서 사이트의 데모는 TypeScript로 옮긴 엔진이 브라우저에서 직접 계산한다. Python trace와 결과가 같은지 parity 스크립트로 검증한다.
-- **📦 외부 라이브러리**: 두 언어 모두 직접 구현하는 것이 원칙이다. 팩터 그래프 최적화기처럼 규모가 큰 시스템은 라이브러리를 감싸 쓸 수 있지만, 두 언어가 같은 네이티브 코드를 호출할 때만 비트 단위 일치가 유지된다. 한 언어에만 있는 라이브러리를 쓰면 아래 표에 단일 언어 구현으로 표시한다.
+- **📦 외부 라이브러리**: 두 언어 모두 직접 구현하는 것이 원칙이다. factor graph 최적화기처럼 규모가 큰 시스템은 라이브러리를 감싸 쓸 수 있지만, 두 언어가 같은 네이티브 코드를 호출할 때만 비트 단위 일치가 유지된다. 한 언어에만 있는 라이브러리를 쓰면 아래 표에 단일 언어 구현으로 표시한다.
 
 ## 🗺️ 구현 현황 (parity)
 
@@ -53,11 +53,11 @@ deterministic traces across both languages, and a benchmark matrix (ATE · RPE �
 | filter_based | FastSLAM 1.0 | — | — | Montemerlo, Thrun, Koller & Wegbreit (AAAI 2002) |
 | filter_based | FastSLAM 2.0 | — | — | Montemerlo, Thrun, Koller & Wegbreit (IJCAI 2003) |
 | filter_based | GMapping | — | — | Grisetti, Stachniss & Burgard (T-RO 2007) |
-| filter_based | FAST-LIO | — | — | Xu & Zhang (RA-L 2021): 반복 칼만 필터로 라이다와 IMU를 긴밀 결합 (2D로 단순화 예정) |
-| filter_based | FAST-LIO2 | — | — | Xu, Cai, He, Lin & Zhang (T-RO 2022): 특징 추출 없이 원시 점을 정합, 증분 k-d 트리(ikd-Tree) 지도 |
+| filter_based | FAST-LIO | — | — | Xu & Zhang (RA-L 2021): iterated Kalman filter로 LiDAR와 IMU를 tightly-coupled 방식으로 융합 (2D로 단순화 예정) |
+| filter_based | FAST-LIO2 | — | — | Xu, Cai, He, Lin & Zhang (T-RO 2022): feature extraction 없이 raw point를 지도에 registration, incremental k-d tree(ikd-Tree) 지도 |
 | graph_based | SPA (pose graph) | — | — | Konolige, Grisetti, Kümmerle, Burgard, Limketkai & Vincent (IROS 2010) |
 | graph_based | GraphSLAM (information form) | — | — | Thrun & Montemerlo (IJRR 2006) · 해설 논문 Grisetti, Kümmerle, Stachniss & Burgard (IEEE ITS Magazine 2010) |
-| graph_based | Cartographer | — | — | Hess, Kohler, Rapp & Andor (ICRA 2016): 서브맵, branch-and-bound 스캔 매칭 기반 루프 폐쇄, 희소 자세 조정 |
+| graph_based | Cartographer | — | — | Hess, Kohler, Rapp & Andor (ICRA 2016): submap, branch-and-bound scan matching 기반 loop closure, Sparse Pose Adjustment |
 
 > 사이트 소스는 `document/` (React + Vite SPA). `main` 에 push 되면 GitHub Actions 가
 > 빌드해 GitHub Pages 로 배포한다 (`.github/workflows/deploy.yml`).

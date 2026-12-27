@@ -68,7 +68,7 @@ def load_scenario(path: str | Path) -> Scenario:
     if stype not in ("beam", "landmarks"):
         raise ValueError(f"scenario {path} sensor.type must be beam|landmarks, got {stype!r}")
     # Optional on EITHER sensor type: a beam scenario may declare GT landmark points
-    # too (the features branch scores against them — the algorithm never reads them).
+    # too (the features section scores against them — the algorithm never reads them).
     landmarks: tuple[Point, ...] | None = None
     if "landmarks" in raw:
         landmarks = tuple((float(p[0]), float(p[1])) for p in raw["landmarks"])

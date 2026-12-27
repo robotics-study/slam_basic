@@ -1,11 +1,11 @@
 // python/slam/filter_based/ekf_slam.py의 라이브 미러 — 상태를 증강하는 EKF-SLAM(Smith, Self &
-// Cheeseman, ICRA 1987; Smith & Cheeseman, IJRR 1986이 앞선 연구다). filter_based 갈래의 첫
+// Cheeseman, ICRA 1987; Smith & Cheeseman, IJRR 1986이 앞선 연구다). filter_based 섹션의 첫
 // 알고리즘으로, 지도가 상태의 일부다. association은 주어지며, 처음 보는 id는 상태를 증강하고 아는
-// id는 상태를 보정한다. 상태 벡터는 x = [px, py, θ | l_0x, l_0y, l_1x, …]이고 포즈와 랜드마크가
+// id는 상태를 보정한다. 상태 벡터는 x = [px, py, θ | l_0x, l_0y, l_1x, …]이고 pose와 landmark가
 // 공분산 Σ 하나를 함께 쓴다. JS 산술은 libm과 ulp 단위로
 // 다를 수 있어서(사이트 문서의 사실) 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 —
 // 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
-// k 오름차순 행렬곱, 상삼각만 계산하고 하삼각은 복사, Joseph 형식, 새 랜드마크는 갱신이 아니라 상태 증강.
+// k 오름차순 행렬곱, 상삼각만 계산하고 하삼각은 복사, Joseph 형식, 새 landmark는 갱신이 아니라 state augmentation.
 
 import {GridMap} from "../grid"
 import {poseCompose, robotToWorld, wrap} from "../geometry"
@@ -14,7 +14,7 @@ import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Pose, TraceEvent} from "../trace/types"
 
-// 계약의 고정 순서 그대로인 조밀 행렬곱: out[i][j]는 a[i][k]·b[k][j]를 k 오름차순으로 +0.0에서
+// 계약의 고정 순서 그대로인 dense 행렬곱: out[i][j]는 a[i][k]·b[k][j]를 k 오름차순으로 +0.0에서
 // 시작하는 누적기에 더한다. 어떤 항도 건너뛰지 않는다 — 합 자체들이 계약이다.
 function matmul(a: number[][], b: number[][]): number[][] {
     const n = a.length, m = b[0].length
@@ -32,7 +32,7 @@ function matmul(a: number[][], b: number[][]): number[][] {
     return out
 }
 
-// out[i][j] = Σ_k a[i][k]·h[j][k], k 오름차순 — 오른쪽 인자가 전치된 곱 (양쪽 갈래의 ΣH,
+// out[i][j] = Σ_k a[i][k]·h[j][k], k 오름차순 — 오른쪽 인자가 전치된 곱 (양쪽 섹션의 ΣH,
 // predict의 A Fᵀ, 증강의 −G B⁻ᵀ).
 function matmulAtB(a: number[][], h: number[][]): number[][] {
     const n = a.length, m = h.length
@@ -58,19 +58,19 @@ function invert2(m: number[][]): number[][] {
 }
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// t = 0은 선언된 출발 자세를 공분산 0으로 채택하고, 이후 스텝은
-// predict(포즈 합성 + FΣFᵀ + Q) 후 관측을 id 오름차순으로 소비한다: 알려진 slot은 Joseph
-// 형식 표준 갱신, 알려지지 않은 id는 상태 증강(평균 = 역투영 — innovation이 0이므로 평균 보정이
+// t = 0은 선언된 start pose를 공분산 0으로 채택하고, 이후 스텝은
+// predict(pose 합성 + FΣFᵀ + Q) 후 관측을 id 오름차순으로 소비한다: 알려진 slot은 Joseph
+// 형식 표준 갱신, 알려지지 않은 id는 state augmentation(평균 = back-projection — innovation이 0이므로 평균 보정이
 // 없고, 공분산만 B⁻¹WB⁻ᵀ 블록 + 크로스 −GB⁻ᵀ로 자란다). 이벤트 순서는 pose_estimated(cov)
 // 먼저, landmarks_updated(slot 순서, sx/sy 포함) 나중.
 export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                            params: Record<string, ParamValue>): TraceEvent[] {
     const x0 = Number(params["x0"]), y0 = Number(params["y0"])
     const thetaDeg = Number(params["theta_deg"])
-    // Q — 필터가 스스로 선언하는 운동 노이즈(시나리오가 주입하는 값과 같은 값을 선언한다).
+    // Q — 필터가 스스로 선언하는 motion noise(시나리오가 주입하는 값과 같은 값을 선언한다).
     const sigmaXy = Number(params["sigma_xy"]), sigmaTheta = Number(params["sigma_theta"])
     const qPos = sigmaXy * sigmaXy, qTheta = sigmaTheta * sigmaTheta
-    // R — 관측 노이즈, 관측 공간에서 대각(거리 m, 방위각 rad — 단위가 다르므로 비등방).
+    // R — 관측 노이즈, 관측 공간에서 대각(거리 m, bearing rad — 단위가 다르므로 비등방).
     const sigmaRange = Number(params["sigma_range"]), sigmaBearing = Number(params["sigma_bearing"])
     const rRange = sigmaRange * sigmaRange, rBearing = sigmaBearing * sigmaBearing
 
@@ -78,21 +78,21 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
         scenario.landmarks ?? null,
         scenario.odom_noise.sigma_xy, scenario.odom_noise.sigma_theta, scenario.seed)
 
-    // 상태: x[0..2]는 포즈, 그다음 발견된 랜드마크마다 (x, y) 쌍 — 관측 순서. ids는 slot k →
+    // 상태: x[0..2]는 pose, 그다음 발견된 landmark마다 (x, y) 쌍 — 관측 순서. ids는 slot k →
     // 시나리오 landmark id(id가 순서 밖으로 올 때 slot ≠ id — 교육점이고 숨기지 않는다).
     let x: number[] = []
-    let p: number[][] = [] // 조밀 공분산 — 같은 slot 레이아웃
+    let p: number[][] = [] // dense 공분산 — 같은 slot 레이아웃
     const ids: number[] = []
     const poses: Pose[] = []
 
-    // predict: x̂ ← x ⊕ u(pose_compose — 시뮬레이터가 오도메트리를 만들 때 쓰는 pose_minus의 역), Σ̄ = FΣFᵀ + Q.
+    // predict: x̂ ← x ⊕ u(pose_compose — 시뮬레이터가 odometry를 만들 때 쓰는 pose_minus의 역), Σ̄ = FΣFᵀ + Q.
     function predict(dxO: number, dyO: number, dThetaO: number): void {
         const px = x[0], py = x[1], th = x[2]
         const c = Math.cos(th), s = Math.sin(th)
         // J = ∂(x ⊕ u)/∂x를 사전 평균에서 — 고정 식.
         const j02 = -((s * dxO) + (c * dyO))
         const j12 = (c * dxO) - (s * dyO)
-        // 포즈는 pose_compose로 전파하고, 랜드마크는 움직이지 않으므로 평균을 그대로
+        // pose는 pose_compose로 전파하고, landmark는 움직이지 않으므로 평균을 그대로
         // 복사한다.
         const pNew = poseCompose([px, py, th], [dxO, dyO, dThetaO])
         const newX = [pNew[0], pNew[1], pNew[2]]
@@ -105,7 +105,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
         f[1][1] = 1.0
         f[1][2] = j12
         f[2][2] = 1.0
-        for (let i = 3; i < n; i++) f[i][i] = 1.0 // 정적 랜드마크 — 항등 행/열
+        for (let i = 3; i < n; i++) f[i][i] = 1.0 // 정적 landmark — 항등 행/열
         const a = matmul(f, p) // A = FΣ (오름차승 k; 곱해진 0 항은 아무것도 바꾸지 않는다)
         const pNext: number[][] = Array.from({length: n}, () => new Array<number>(n).fill(0.0))
         for (let i = 0; i < n; i++) { // Σ̄ = A·Fᵀ — 상삼각 오름차승 계산, 하삼각은 복사(정확)
@@ -118,14 +118,14 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                 pNext[j][i] = acc
             }
         }
-        pNext[0][0] += qPos // Q는 포즈 대각에 slot 순서로 앉는다
+        pNext[0][0] += qPos // Q는 pose 대각에 slot 순서로 앉는다
         pNext[1][1] += qPos
         pNext[2][2] += qTheta
         p = pNext
     }
 
-    // 하나의 관측, id 오름차순. 알려진 slot → 표준 EKF 갱신(Joseph 형식); 알려지지 않음 →
-    // 상태 증강(분산이 무한대인 improper prior의 극한).
+    // 하나의 관측, id 오름차순. 알려진 slot → 표준 EKF update(Joseph 형식); 알려지지 않음 →
+    // state augmentation(분산이 무한대인 improper prior의 극한).
     function observe(obsId: number, zRange: number, zBearing: number): void {
         const px = x[0], py = x[1], th = x[2]
         let slot = -1
@@ -138,8 +138,8 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
 
         const n0 = x.length
         if (slot < 0) {
-            // ---- 상태 증강. 평균: 관측을 현재 포즈로 역투영한 점. 측정 모델의 역이므로 이 관측의
-            // innovation은 0이고 평균 보정이 없다(처음 보는 랜드마크의 첫 관측은 포즈에 대한
+            // ---- state augmentation. 평균: 관측을 현재 pose로 back-projection한 점. measurement model의 역이므로 이 관측의
+            // innovation은 0이고 평균 보정이 없다(처음 보는 landmark의 첫 관측은 pose에 대한
             // 정보를 주지 않는다).
             const zx = zRange * Math.cos(zBearing)
             const zy = zRange * Math.sin(zBearing)
@@ -150,8 +150,8 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
             const beta = Math.atan2(dy, dx)
             const cb = Math.cos(beta), sb = Math.sin(beta)
             const n = n0
-            // H를 현재 평균에서 — 행 3.. 은 영(이 랜드마크는 아직 상태에 없다) — 그래서 증강은
-            // 포즈를 바꾸지 않는다.
+            // H를 현재 평균에서 — 행 3.. 은 영(이 landmark는 아직 상태에 없다) — 그래서 증강은
+            // pose를 바꾸지 않는다.
             const h: number[][] = Array.from({length: n}, () => [0.0, 0.0])
             h[0][0] = -cb
             h[1][0] = -sb
@@ -171,7 +171,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
             wMat[1][0] = w01 // 대칭은 복사로(정확)
             wMat[0][0] += rRange
             wMat[1][1] += rBearing
-            // B = ∂h/∂landmark(det = 1/r̂ ≠ 0): 행 0은 거리 기울기, 행 1은 방위각 기울기.
+            // B = ∂h/∂landmark(det = 1/r̂ ≠ 0): 행 0은 거리 기울기, 행 1은 bearing 기울기.
             const bInv = invert2([[cb, sb], [-sb / rHat, cb / rHat]])
             // 새 대각 블록 B⁻¹WB⁻ᵀ(범용 곱; 상삼각 계산 후 하삼각 복사), 크로스 열 −GB⁻ᵀ —
             // t = 0에서는 Σ_pp가 아직 영이라 정확히 ±0.
@@ -202,7 +202,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
             return
         }
 
-        // ---- 재관측: 기존 slot에 표준 EKF 갱신.
+        // ---- 재관측: 기존 slot에 표준 EKF update.
         const c1 = 3 + 2 * slot
         const lx = x[c1], ly = x[c1 + 1]
         const dx = lx - px, dy = ly - py
@@ -210,7 +210,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
         const beta = Math.atan2(dy, dx)
         const cb = Math.cos(beta), sb = Math.sin(beta)
         const yR = zRange - rHat // 거리는 감지 않는다(wrap 없음)
-        const yB = wrap(zBearing - wrap(beta - th)) // 방위각은 시뮬레이터처럼 감싼다
+        const yB = wrap(zBearing - wrap(beta - th)) // bearing은 시뮬레이터처럼 감싼다
         const n = n0
         const h: number[][] = Array.from({length: n}, () => [0.0, 0.0])
         h[0][0] = -cb
@@ -292,7 +292,7 @@ export function runEkfSlam(grid: GridMap, scenario: ScenarioJson,
                      ...(step.odom !== undefined ? {odom: step.odom} : {}),
                      ...(step.obs !== undefined ? {obs: step.obs} : {})})
         if (!initialized) {
-            // t = 0은 선언된 출발 자세를 공분산 0으로 채택한다. 이 저장소에서는 출발 자세를
+            // t = 0은 선언된 start pose를 공분산 0으로 채택한다. 이 저장소에서는 start pose를
             // 안다고 가정한다.
             x = [x0, y0, thetaDeg * Math.PI / 180]
             p = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]

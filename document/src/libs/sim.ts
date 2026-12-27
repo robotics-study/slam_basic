@@ -1,7 +1,7 @@
-// python/slam/core/sim.py의 정확한 미러 — GT 궤적 재샘플, 오도메트리 노이즈, DDA 레이캐스트,
-// 랜드마크 관측 생성. 드로 순서(결정성 계약): 각 스텝에서 관측 노이즈를 먼저 그리고
+// python/slam/core/sim.py의 정확한 미러 — GT trajectory resampling, odometry 노이즈, DDA raycast,
+// landmark 관측 생성. 드로 순서(결정성 계약): 각 스텝에서 관측 노이즈를 먼저 그리고
 // (beam: 빔 0..beams-1 순서; landmarks: id 오름차순, range then bearing) 다음에 다음 이동의
-// 오도메트리 노이즈를 그린다. 스텝 0은 도착한 명령이 없어 odom이 없고 마지막 스텝은 드로하지 않는다.
+// odometry 노이즈를 그린다. 스텝 0은 도착한 명령이 없어 odom이 없고 마지막 스텝은 드로하지 않는다.
 import {GridMap, inBounds, occupiedAt, worldToCell} from "./grid"
 import {poseMinus, segmentIntersectsRect, worldToRobot, wrap} from "./geometry"
 import {Rng} from "./rng"
@@ -21,7 +21,7 @@ export interface Episode {
     grid: GridMap;
 }
 
-// 웨이포인트 폴리라인의 등아크 재샘플 (계약 정확한 순서). 마지막 점은 항상 폴리라인 끝.
+// waypoint 폴리라인의 등간격(arc length) resampling (계약 정확한 순서). 마지막 점은 항상 폴리라인 끝.
 export function resample(path: Point[], stepMeters: number): Pose[] {
     const segLen: number[] = []
     let total = 0.0
@@ -124,7 +124,7 @@ export function raycast(map: GridMap, x: number, y: number, phi: number, rangeMa
     }
 }
 
-// 세그먼트 from→lm가 점유 셀 정사각형과 만나지 않으면 보인다 (bbox 스킵 순서까지 미러).
+// 세그먼트 from→lm가 occupied cell 정사각형과 만나지 않으면 보인다 (bbox 스킵 순서까지 미러).
 export function landmarkVisible(map: GridMap, from: Point, lm: Point): boolean {
     const minX = Math.min(from[0], lm[0])
     const maxX = Math.max(from[0], lm[0])
@@ -165,7 +165,7 @@ function observe(rng: Rng, map: GridMap, gt: Pose, sensor: SensorConfig,
             if (rHit === null) continue // miss는 점을 내지 않는다
             const rNoisy = rHit + rng.gaussian(0.0, sensor.sigma_range)
             const e: Point = [gt[0] + Math.cos(phi) * rNoisy, gt[1] + Math.sin(phi) * rNoisy]
-            scan.push(worldToRobot(e, gt)) // 스캔 점은 로봇 프레임으로 저장된다 (world→robot)
+            scan.push(worldToRobot(e, gt)) // 스캔 점은 robot frame으로 저장된다 (world→robot)
         }
         return {scan}
     }

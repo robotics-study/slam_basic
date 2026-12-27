@@ -108,7 +108,7 @@ struct SensorConfig {
   double sigma_bearing = 0.0;
 };
 
-// A log-odds occupancy map (the mapping branch's output): one float per cell on the
+// A log-odds occupancy map (the mapping section's output): one float per cell on the
 // SAME raster geometry as the ground-truth grid it is scored against. A cell counts
 // occupied iff log_odds > 0 (unknown stays at its prior, never "occupied").
 struct LogOddsGrid {

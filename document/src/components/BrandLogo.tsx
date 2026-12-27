@@ -1,4 +1,4 @@
-// 스캔 팬 모티프 로고 — 한 점에서 퍼져 나가는 빔과 궤적. robotics-study 허브의 브랜드와
+// 스캔 팬 모티프 로고 — 한 점에서 퍼져 나가는 빔과 trajectory. robotics-study 허브의 브랜드와
 // 같은 indigo→cyan 그라디언트를 쓴다. 같은 페이지에 두 개가 동시에 렌더될 수 있어
 // 그라디언트 id를 인스턴스마다 달리 받는다.
 const BrandLogo = ({size = 26, gradId = "navLogo"}: { size?: number; gradId?: string }) => (

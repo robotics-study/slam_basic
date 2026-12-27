@@ -33,23 +33,23 @@ const ParticleFilterPage = () => {
                     the sensor likelihood, computed with the same beam model as the simulator but at each particle's own
                     pose. This page treats <strong>local</strong> localization. The prior is uniform over one declared
                     cell, and the heading is completely unknown. The number of particles is fixed. If it is too small,
-                    there may be no particle near the true pose at all. Choosing the number at every step is the subject
+                    there may be no particle near the true pose at all (particle deprivation). Choosing the number at every step is the subject
                     of the next page (MCL with KLD-sampling).
                 </p>}
                 ko={<p>
-                    histogram filter가 상태마다 확률을 저장할 수 있었던 것은 자유 셀 × heading 빈을 모두 열거할 수 있었기
-                    때문이다. 연속 자세 <InlineMath math="(x, y, \theta)"/>는 열거할 수 없다. 하지만 재귀 Bayes 필터에
-                    이산 상태가 꼭 필요한 것은 아니다. belief를 나타낼 방법만 있으면 된다. particle filter는 이를 가중
-                    표본 <InlineMath math="N"/>개로 나타내고, 표본 하나가 자세 가설 하나가 된다. 나머지는 같다. predict는
-                    모든 가설을 운동 모델에 통과시키고, update는 센서 우도를 곱한다. 우도는 시뮬레이터와 같은 빔 모델을
-                    입자 각자의 자세에서 계산한 값이다. 이 페이지는 <strong>local</strong> localization을 다룬다.
-                    사전분포는 선언된 셀 하나 안에서 균일하고 heading은 전혀 모른다. 입자 수는 고정이며, 너무 적으면 참
-                    자세 근처에 입자가 하나도 없을 수 있다. 입자 수를 스텝마다 정하는 방법은 다음 페이지(KLD-sampling을
+                    histogram filter가 상태마다 확률을 저장할 수 있었던 것은 free cell × heading bin을 모두 열거할 수 있었기
+                    때문이다. 연속 pose <InlineMath math="(x, y, \theta)"/>는 열거할 수 없다. 하지만 recursive Bayes filter에
+                    이산 상태가 꼭 필요한 것은 아니다. belief를 나타낼 방법만 있으면 된다. particle filter는 이를 weighted
+                    sample <InlineMath math="N"/>개로 나타내고, sample 하나가 pose 가설 하나가 된다. 나머지는 같다. predict는
+                    모든 가설을 motion model에 통과시키고, update는 센서 likelihood를 곱한다. likelihood는 시뮬레이터와 같은 빔 모델을
+                    particle 각자의 pose에서 계산한 값이다. 이 페이지는 <strong>local</strong> localization을 다룬다.
+                    prior는 선언된 셀 하나 안에서 균일하고 heading은 전혀 모른다. particle 수는 고정이며, 너무 적으면 true
+                    pose 근처에 particle이 하나도 없을 수 있다(particle deprivation). particle 수를 스텝마다 정하는 방법은 다음 페이지(KLD-sampling을
                     쓰는 MCL)에서 다룬다.
                 </p>}
             />
 
-            <h2>{t("From a Table to Samples", "표에서 표본으로")}</h2>
+            <h2>{t("Representing the Belief with Samples", "Sample로 나타낸 belief")}</h2>
             <T
                 en={<>
                     <p>
@@ -62,8 +62,7 @@ const ParticleFilterPage = () => {
                     <p>
                         Prediction needs no discretization. Each sample is moved by the command plus its own noise draw.
                         Because the proposal distribution is the motion model itself, this version is called the{" "}
-                        <strong>bootstrap</strong> filter. Expectations become weighted sums, as the readout in the next
-                        section shows. The drawback is that finitely many samples cover the state space only by chance, and
+                        <strong>bootstrap</strong> filter. Expectations become weighted sums, as the pose estimate in the next section shows. The drawback is that finitely many samples cover the state space only by chance, and
                         a hypothesis survives only if its predicted scan resembles the observed one. The cost per step is{" "}
                         <InlineMath math="O(N \cdot K)"/> raycasts for <InlineMath math="K"/> beams. The number of raycasts
                         does not depend on the size of the map, unlike the state count of the histogram filter.
@@ -71,16 +70,16 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        histogram filter의 belief는 자유 셀 × heading 빈마다 확률 하나를 담은 표였다. 격자를{" "}
-                        <em>열거할 수 있어서</em> 가능한 방법이다. 자세는 연속 좌표 세 개로 이루어지므로 표로 전부 덮을 수
-                        없다. 재귀에 필요한 것은 (a) 운동 모델에 통과시킬 수 있고 (b) 우도를 곱할 수 있는 표현이다. 가중
-                        표본은 둘 다 가능하다.
+                        histogram filter의 belief는 free cell × heading bin마다 확률 하나를 담은 표였다. grid를{" "}
+                        <em>열거할 수 있어서</em> 가능한 방법이다. pose는 연속 좌표 세 개로 이루어지므로 표로 전부 덮을 수
+                        없다. 재귀에 필요한 것은 (a) motion model에 통과시킬 수 있고 (b) likelihood를 곱할 수 있는 표현이다. weighted
+                        sample은 둘 다 가능하다.
                     </p>
                     <BlockMath math="\mathrm{bel}_t(x) \;\approx\; \sum_{i=1}^{N} w^i_t\, \delta(x - x^i_t)"/>
                     <p>
-                        예측에는 이산화가 필요 없다. 각 표본을 명령과 자기 몫의 노이즈만큼 옮기면 된다. 제안 분포로 운동
-                        모델을 그대로 쓰는 이 방식을 <strong>bootstrap</strong> filter라고 부른다. 기댓값은 가중합이 되며,
-                        다음 절의 추정값 계산이 그 예다. 단점은 유한한 표본이 상태 공간을 우연에 의존해 덮는다는 것이다.
+                        예측에는 이산화가 필요 없다. 각 sample을 명령과 자기 몫의 노이즈만큼 옮기면 된다. proposal distribution으로 motion
+                        model을 그대로 쓰는 이 방식을 <strong>bootstrap</strong> filter라고 부른다. 기댓값은 가중합이 되며,
+                        다음 절의 추정값 계산이 그 예다. 단점은 유한한 sample이 상태 공간을 우연에 의존해 덮는다는 것이다.
                         가설은 예측한 스캔이 관측과 비슷할 때만 살아남는다. 스텝당 비용은 빔이 <InlineMath math="K"/>개일
                         때 raycast <InlineMath math="O(N \cdot K)"/>번이다. histogram filter의 상태 수와 달리 raycast
                         횟수는 지도 크기와 무관하다.
@@ -88,7 +87,7 @@ const ParticleFilterPage = () => {
                 </>}
             />
 
-            <h2>{t("The Bootstrap Recursion", "Bootstrap 재귀")}</h2>
+            <h2>{t("The Bootstrap Filter", "Bootstrap Filter")}</h2>
             <T
                 en={<>
                     <p>
@@ -121,29 +120,29 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        <strong>Predict.</strong> 모든 입자를 명령과 각자의 노이즈만큼 옮긴다. 노이즈는 입자마다 Gaussian에서
+                        <strong>Predict.</strong> 모든 particle을 명령과 각자의 노이즈만큼 옮긴다. 노이즈는 particle마다 Gaussian에서
                         세 번 뽑는다.
                     </p>
                     <BlockMath math="x^i \leftarrow x^i \oplus (u + \varepsilon),\qquad \varepsilon \sim \mathcal{N}(0,\ \operatorname{diag}(\sigma_{xy}^2,\ \sigma_\theta^2))"/>
                     <p>
-                        이 시나리오의 오도메트리에는 노이즈가 없다(시뮬레이터 쪽{" "}
-                        <InlineMath math="\sigma_{xy}=\sigma_\theta=0"/>). 운동 노이즈는 필터의 모델에만 있다. 그래도 이
-                        노이즈는 필요하다. 리샘플링으로 똑같은 입자가 여러 개 생긴 뒤 이들을 다시 퍼뜨리는 역할을 한다.
+                        이 시나리오의 odometry에는 노이즈가 없다(시뮬레이터 쪽{" "}
+                        <InlineMath math="\sigma_{xy}=\sigma_\theta=0"/>). motion noise는 필터의 모델에만 있다. 그래도 이
+                        노이즈는 필요하다. resampling으로 똑같은 particle이 여러 개 생긴 뒤 이들을 다시 퍼뜨리는 역할을 한다.
                     </p>
                     <p>
-                        <strong>Update.</strong> 스캔 점은 로봇 프레임의 끝점이다. 각 점을 극좌표로 바꾸고, 입자마다 자기
-                        자세에서 시뮬레이터와 같은 raycast를 한다.
+                        <strong>Update.</strong> 스캔 점은 robot frame의 끝점이다. 각 점을 극좌표로 바꾸고, particle마다 자기
+                        pose에서 시뮬레이터와 같은 raycast를 한다.
                     </p>
                     <BlockMath math="r = \sqrt{z_x^2 + z_y^2},\qquad \beta = \operatorname{atan2}(z_y, z_x),\qquad ll^i = \sum_{\text{beams}} -\tfrac{1}{2}\left(\frac{r - e(x^i,\ \theta^i + \beta)}{\sigma_r}\right)^2"/>
                     <p>
-                        입자에서 쏜 광선이 아무것도 맞히지 못하면 예상 거리로 sentinel{" "}
-                        <InlineMath math="e = \text{range}_{\max} + \mathrm{res}"/>를 쓴다. 이 입자가 빈 공간으로 예상한 곳에서
-                        점이 관측된 것이므로 큰 벌점을 받는다. 이어서 최댓값을 뺀 우도를 가중치에 곱하고 정규화한다.
+                        particle에서 쏜 광선이 아무것도 맞히지 못하면 예상 거리로 sentinel{" "}
+                        <InlineMath math="e = \text{range}_{\max} + \mathrm{res}"/>를 쓴다. 이 particle이 free space로 예상한 곳에서
+                        점이 관측된 것이므로 큰 penalty를 받는다. 이어서 최댓값을 뺀 likelihood를 가중치에 곱하고 정규화한다.
                     </p>
                     <BlockMath math="w^i \leftarrow \frac{w^i \exp(ll^i - m)}{\sum_j w^j \exp(ll^j - m)},\qquad m = \max_j ll^j"/>
                     <p>
-                        <InlineMath math="m"/>을 빼면 모든 인자가 <InlineMath math="\le 1"/>이고 가장 좋은 입자의 인자는 1이
-                        되므로 지수 계산이 오버플로하지 않는다. 그래도 합이 0이면 정규화할 수 없으므로 belief를 바꾸지 않고
+                        <InlineMath math="m"/>을 빼면 모든 인자가 <InlineMath math="\le 1"/>이고 가장 좋은 particle의 인자는 1이
+                        되므로 지수 계산이 overflow하지 않는다. 그래도 합이 0이면 정규화할 수 없으므로 belief를 바꾸지 않고
                         그대로 둔다.
                     </p>
                 </>}
@@ -151,7 +150,7 @@ const ParticleFilterPage = () => {
             <T
                 en={<>
                     <p>
-                        <strong>Readout.</strong> Position is the weighted mean and heading is the circular mean. An
+                        <strong>Pose estimate.</strong> Position is the weighted mean and heading is the circular mean. An
                         arithmetic mean of angles fails at the <InlineMath math="\pm\pi"/> boundary. For example, the mean of{" "}
                         <InlineMath math="3.1"/> and <InlineMath math="-3.1"/> is <InlineMath math="0"/>, which points east
                         although both hypotheses point west. The heading is therefore computed from the sums of sines and
@@ -169,7 +168,7 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        <strong>Readout.</strong> 위치는 가중 평균, heading은 circular mean으로 구한다. 각도를 산술 평균하면{" "}
+                        <strong>Pose estimate.</strong> 위치는 가중 평균, heading은 circular mean으로 구한다. 각도를 산술 평균하면{" "}
                         <InlineMath math="\pm\pi"/> 경계에서 잘못된 값이 나온다. 예를 들어 <InlineMath math="3.1"/>과{" "}
                         <InlineMath math="-3.1"/>은 둘 다 서쪽을 가리키지만 평균은 동쪽인 <InlineMath math="0"/>이다. 그래서
                         heading은 sin과 cos의 합으로 계산한다.
@@ -178,8 +177,8 @@ const ParticleFilterPage = () => {
                     <p>
                         퍼짐은 <InlineMath math="x"/>, <InlineMath math="y"/>, <InlineMath math="\theta"/>의 가중 표준편차로
                         나타낸다. heading의 편차는 먼저 <InlineMath math="\operatorname{wrap}"/>을 거치므로 경계를 넘어도
-                        값이 부풀지 않는다. 이 세 값 <InlineMath math="[\sigma_x,\ \sigma_y,\ \sigma_\theta]"/>를 자세와 함께
-                        출력한다. 입자가 두 무리로 나뉘어 있으면 <InlineMath math="\sigma_\theta"/>가 커서 방향이 아직 정해지지
+                        값이 부풀지 않는다. 이 세 값 <InlineMath math="[\sigma_x,\ \sigma_y,\ \sigma_\theta]"/>를 pose와 함께
+                        출력한다. particle이 두 무리로 나뉘어 있으면 <InlineMath math="\sigma_\theta"/>가 커서 방향이 아직 정해지지
                         않았음을 알 수 있다.
                     </p>
                 </>}
@@ -189,7 +188,7 @@ const ParticleFilterPage = () => {
             <T
                 en={<>
                     <p>
-                        Without resampling, the weights degenerate: after a few steps nearly all the weight sits on one
+                        Without resampling, weight degeneracy occurs: after a few steps nearly all the weight sits on one
                         particle and the others contribute nothing. The effective sample size measures how concentrated the
                         weights are, and the filter resamples only when it falls below half the number of particles:
                     </p>
@@ -205,17 +204,17 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        리샘플링을 하지 않으면 가중치가 퇴화한다. 몇 스텝만 지나도 거의 모든 가중치가 입자 하나에 몰리고
-                        나머지는 추정에 기여하지 못한다. 가중치가 몰린 정도는 유효 표본 수(effective sample size)로 잰다. 이
-                        값이 입자 수의 절반 아래로 떨어질 때만 리샘플링한다.
+                        resampling을 하지 않으면 weight degeneracy가 생긴다. 몇 스텝만 지나도 거의 모든 가중치가 particle 하나에 몰리고
+                        나머지는 추정에 기여하지 못한다. 가중치가 몰린 정도는 effective sample size(ESS)로 잰다. 이
+                        값이 particle 수의 절반 아래로 떨어질 때만 resampling한다.
                     </p>
                     <BlockMath math="\mathrm{ESS} = \frac{1}{\sum_i (w^i)^2},\qquad \text{resample when } \mathrm{ESS} < \frac{N}{2}"/>
                     <p>
-                        리샘플링에는 multinomial 대신 <em>systematic</em> 방식을 쓴다. 균일 난수{" "}
-                        <InlineMath math="u \in [0, 1/N)"/> 하나로 등간격 문턱값 <InlineMath math="u + j/N"/>이 모두 정해진다.
-                        누적 가중치를 따라가면서 문턱값이 누적합보다 크면(<InlineMath math="\gt;"/>) 다음 입자로 넘어가는
-                        식으로 조상을 고른다. 난수 하나로 <InlineMath math="[0,1)"/>의 모든 구간에 문턱값이 하나씩 놓이므로,
-                        대개 독립적으로 뽑는 multinomial 방식보다 분산이 작다. 리샘플링이 끝나면 가중치는 모두{" "}
+                        resampling에는 multinomial 대신 <em>systematic</em> 방식을 쓴다. 균일 난수{" "}
+                        <InlineMath math="u \in [0, 1/N)"/> 하나로 등간격 threshold <InlineMath math="u + j/N"/>이 모두 정해진다.
+                        누적 가중치를 따라가면서 threshold가 누적합보다 크면(<InlineMath math="\gt;"/>) 다음 particle로 넘어가는
+                        식으로 ancestor를 고른다. 난수 하나로 <InlineMath math="[0,1)"/>의 모든 구간에 threshold가 하나씩 놓이므로,
+                        대개 독립적으로 뽑는 multinomial 방식보다 분산이 작다. resampling이 끝나면 가중치는 모두{" "}
                         <InlineMath math="1/N"/>이 된다.
                     </p>
                 </>}
@@ -242,7 +241,7 @@ const ParticleFilterPage = () => {
                     ko={<>
                         <p>
                             <strong>주장.</strong> 합이 1인 가중치에 대해{" "}
-                            <InlineMath math="1 \le \mathrm{ESS} \le N"/>이다. 왼쪽 등호는 입자 하나가 가중치를 모두 가질
+                            <InlineMath math="1 \le \mathrm{ESS} \le N"/>이다. 왼쪽 등호는 particle 하나가 가중치를 모두 가질
                             때, 오른쪽 등호는 모든 가중치가 같을 때만 성립한다.
                         </p>
                         <p>
@@ -251,14 +250,14 @@ const ParticleFilterPage = () => {
                             <InlineMath math="\mathrm{ESS} \ge 1"/>을 얻는다. <InlineMath math="1 = \sum w^i \cdot 1"/>에
                             Cauchy–Schwarz 부등식을 적용하면 <InlineMath math="1 \le N \sum (w^i)^2"/>이므로{" "}
                             <InlineMath math="\mathrm{ESS} \le N"/>이다. 등호 조건은 두 부등식의 등호 조건에서 나온다. 특히
-                            가중치가 균일하면 <InlineMath math="\ \mathrm{ESS} < N/2"/>를 만족할 수 없으므로 리샘플링이
+                            가중치가 균일하면 <InlineMath math="\ \mathrm{ESS} < N/2"/>를 만족할 수 없으므로 resampling이
                             일어나지 않는다. <InlineMath math="\blacksquare"/>
                         </p>
                     </>}
                 />
             </Proof>
 
-            <h2>{t("Why σ Is Blunt Here", "σ를 크게 잡은 이유")}</h2>
+            <h2>{t("Why σ Is Large Here", "σ를 크게 잡은 이유")}</h2>
             <T
                 en={<>
                     <p>
@@ -266,8 +265,7 @@ const ParticleFilterPage = () => {
                         filter and grid mapping pages. The large value is deliberate. When{" "}
                         <InlineMath math="\sigma_r"/> is small, a particle survives a scan only if its predicted ranges agree
                         with the observed ones to within a few centimeters on every beam. Samples drawn uniformly over
-                        (cell × full heading) rarely land that close to the truth. The filter then locks onto whichever
-                        particle happened to be closest, and the result changes with the seed. With coarse sampling, one needs
+                        (cell × full heading) rarely land that close to the truth. The filter then follows whichever particle happened to be closest, and the result changes with the seed. With coarse sampling, one needs
                         a broad likelihood, more particles, or a better proposal distribution.
                     </p>
                     <p>
@@ -288,20 +286,20 @@ const ParticleFilterPage = () => {
                     <p>
                         이 시나리오는 <InlineMath math="\sigma_r = 0.3"/>을 쓴다. histogram filter와 grid mapping 페이지의 빔
                         노이즈보다 여섯 배 크다. 일부러 크게 잡은 값이다. <InlineMath math="\sigma_r"/>이 작으면 모든 빔에서
-                        예측 거리가 관측과 몇 cm 안으로 맞는 입자만 살아남는다. (셀 × 전체 heading)에서 균일하게 뽑은 표본이
-                        참값에 그만큼 가까이 놓이는 일은 드물다. 그러면 필터는 우연히 가장 가까웠던 입자에 고정되고, 결과가
-                        시드에 따라 달라진다. 표본이 성기면 우도를 넓게 잡거나, 입자를 늘리거나, 더 좋은 제안 분포를 써야 한다.
+                        예측 거리가 관측과 몇 cm 안으로 맞는 particle만 살아남는다. (셀 × 전체 heading)에서 균일하게 뽑은 sample이
+                        참값에 그만큼 가까이 놓이는 일은 드물다. 그러면 필터는 우연히 가장 가까웠던 particle만 따라가고, 결과가
+                        시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다.
                     </p>
                     <p>
-                        우도를 넓게 잡으면 손해도 있다. 참값 근처의 입자들이 모두 비슷한 점수를 받으므로, 유효한 빔이{" "}
+                        likelihood를 넓게 잡으면 손해도 있다. 참값 근처의 particle들이 모두 비슷한 점수를 받으므로, 유효한 빔이{" "}
                         <InlineMath math="k"/>개일 때 위치 오차는 대략 <InlineMath math="\sigma_r/\sqrt{k}"/> 수준보다 크게
                         줄지 않는다(demo의 ATE는 약 0.057 m). 전방 부채꼴 스캔으로 정해지지 않는 방향의 퍼짐도 남는다. demo의{" "}
-                        <InlineMath math="t=0"/>에는 동쪽을 보는 입자와 서쪽을 보는 입자가 함께 남아 있다(리샘플링 후 서로
-                        다른 입자 42개, heading 표준편차 ≈ 1.36 rad). 첫 <em>동쪽 이동</em>에서 서쪽을 보는 입자가 탈락한다.
-                        이때 리샘플링 후 남는 서로 다른 입자가 하나뿐이어서 공분산은 반올림 오차 수준으로 떨어진다. 그 뒤로는
-                        운동 노이즈 <InlineMath math="\sigma_{xy}"/>, <InlineMath math="\sigma_\theta"/>가 입자를 다시
-                        퍼뜨리며 추적이 이어진다. <code>n_particles</code>를 바꿔도 지표는 거의 변하지 않는다. 여기서 정확도를
-                        제한하는 것은 <InlineMath math="N"/>이 아니라 우도이기 때문이다.
+                        <InlineMath math="t=0"/>에는 동쪽을 보는 particle과 서쪽을 보는 particle이 함께 남아 있다(resampling 후 서로
+                        다른 particle 42개, heading 표준편차 ≈ 1.36 rad). 첫 <em>동쪽 이동</em>에서 서쪽을 보는 particle이 제거된다.
+                        이때 resampling 후 남는 서로 다른 particle이 하나뿐이어서 공분산은 반올림 오차 수준으로 떨어진다. 그 뒤로는
+                        motion noise <InlineMath math="\sigma_{xy}"/>, <InlineMath math="\sigma_\theta"/>가 particle을 다시
+                        퍼뜨리며 tracking이 이어진다. <code>n_particles</code>를 바꿔도 지표는 거의 변하지 않는다. 여기서 정확도를
+                        제한하는 것은 <InlineMath math="N"/>이 아니라 likelihood이기 때문이다.
                     </p>
                 </>}
             />
@@ -309,11 +307,11 @@ const ParticleFilterPage = () => {
             <h2>{t("The Algorithm", "알고리즘")}</h2>
             <T
                 en={<p>
-                    Each step runs predict, update, resampling if needed, and readout. Step 0 has no motion command and
+                    Each step runs predict, update, resampling if needed, and the pose estimate. Step 0 has no motion command and
                     starts from the update.
                 </p>}
                 ko={<p>
-                    스텝마다 predict, update, 필요하면 리샘플링, 추정값 읽기를 차례로 수행한다. 스텝 0에는 이동 명령이 없으므로
+                    스텝마다 predict, update, 필요하면 resampling, pose 추정값 계산을 차례로 수행한다. 스텝 0에는 이동 명령이 없으므로
                     update부터 시작한다.
                 </p>}
             />
@@ -339,7 +337,7 @@ resample_if_effective():                               # systematic (low-varianc
                       copy particle i into slot j; u ← u + 1/N
         every w^j ← 1/N
 
-readout: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos θ)
+estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos θ)
          spread = population std (θ deviations wrapped); emit pose+cov, then the cloud`}/>
             <T
                 en={<ol>
@@ -355,14 +353,14 @@ readout: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos
                         ([x, y, θ, w] each) of the same step.</li>
                 </ol>}
                 ko={<ol>
-                    <li><strong>사전분포.</strong> 선언된 출발 셀 × 전체 heading에서 균일하다. 위치는 셀 하나 범위로 알고,
-                        방향은 전혀 모른다. 입자마다 난수를 세 번 뽑으며 가중치는 모두 <InlineMath math="1/N"/>이다.</li>
-                    <li><strong>우도.</strong> 시뮬레이터와 같은 DDA raycast를 입자의 자세에서{" "}
+                    <li><strong>Prior.</strong> 선언된 출발 셀 × 전체 heading에서 균일하다. 위치는 셀 하나 범위로 알고,
+                        방향은 전혀 모른다. particle마다 난수를 세 번 뽑으며 가중치는 모두 <InlineMath math="1/N"/>이다.</li>
+                    <li><strong>Likelihood.</strong> 시뮬레이터와 같은 DDA raycast를 particle의 pose에서{" "}
                         <InlineMath math="\theta^i + \beta"/> 방향으로 수행한다. 아무것도 맞히지 못하면 sentinel{" "}
                         <InlineMath math="\text{range}_{\max}+\mathrm{res}"/>를 예상 거리로 쓴다.</li>
-                    <li><strong>리샘플링.</strong> 매 스텝 하지 않고 ESS가 <InlineMath math="N/2"/> 아래로 떨어질 때만 한다.
-                        균일 난수 하나가 모든 문턱값을 정한다.</li>
-                    <li><strong>출력.</strong> 자세와 표준편차를 먼저 내보내고, 같은 스텝의 입자 목록(입자마다{" "}
+                    <li><strong>Resampling.</strong> 매 스텝 하지 않고 ESS가 <InlineMath math="N/2"/> 아래로 떨어질 때만 한다.
+                        균일 난수 하나가 모든 threshold를 정한다.</li>
+                    <li><strong>출력.</strong> pose와 표준편차를 먼저 내보내고, 같은 스텝의 particle 목록(particle마다{" "}
                         [x, y, θ, w])을 이어서 내보낸다.</li>
                 </ol>}
             />
@@ -388,11 +386,11 @@ readout: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos
                 ko={<>
                     <p>
                         아래 sandbox는 이 추정기를 브라우저에서 실행한다. 셀을 드래그해 벽을 그리거나 지우면 스캔이 바뀌고
-                        추정이 스텝 0부터 다시 돈다. 점은 입자이고 색은 <InlineMath math="w \cdot N"/>을 나타낸다. 가중치가
-                        크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 궤적이다. 출발 셀 주변이 점대칭이라{" "}
-                        <InlineMath math="t=0"/>에는 두 방향의 입자가 모두 살아남는다(서로 다른 입자 42개, heading 표준편차 ≈
-                        1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 탈락하고, 이후로는 추적이 이어진다(
-                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>가 큰 것(≈1.05)은 추적 오차보다는 그 무리가
+                        추정이 스텝 0부터 다시 돈다. 점은 particle이고 색은 <InlineMath math="w \cdot N"/>을 나타낸다. 가중치가
+                        크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 출발 셀 주변이 점대칭이라{" "}
+                        <InlineMath math="t=0"/>에는 두 방향의 particle이 모두 살아남는다(서로 다른 particle 42개, heading 표준편차 ≈
+                        1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 제거되고, 이후로는 tracking이 이어진다(
+                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>가 큰 것(≈1.05)은 tracking 오차보다는 그 무리가
                         사라지는 순간 추정 heading이 크게 바뀌기 때문이다.
                     </p>
                     <p>
@@ -408,7 +406,7 @@ readout: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos
                 chips={[{key: "n_particles", values: [150, 500]}]}
                 label={t(
                     "Particle filter: dots are particles colored by w·N. The west-facing group disappears at the first move.",
-                    "particle filter: 점은 입자, 색은 w·N을 나타낸다. 첫 이동에서 서쪽을 보는 무리가 사라진다.",
+                    "particle filter: 점은 particle, 색은 w·N을 나타낸다. 첫 이동에서 서쪽을 보는 무리가 사라진다.",
                 )}
             />
 
@@ -421,7 +419,7 @@ readout: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·cos
                     separate random streams.
                 </p>}
                 ko={<p>
-                    저장소의 Python·C++ 소스다. 두 구현은 같은 난수 생성기에서 같은 순서로 난수를 뽑으므로, 시드가 같으면 입자도
+                    저장소의 Python·C++ 소스다. 두 구현은 같은 난수 생성기에서 같은 순서로 난수를 뽑으므로, 시드가 같으면 particle도
                     같다. 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 시드는 시나리오에서 가져온다. 시뮬레이터와
                     필터는 시드 값만 공유하고 난수 스트림은 따로 쓴다.
                 </p>}
