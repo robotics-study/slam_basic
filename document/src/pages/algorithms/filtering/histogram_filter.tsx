@@ -1,7 +1,7 @@
-import {ReactNode} from "react";
 import {T, useTr} from "../../../libs/i18n";
 import Terms from "../../../components/math/Terms";
 import {BlockMath, InlineMath} from "../../../components/math/Tex";
+import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
 import CodeTabs from "../../../components/CodeTabs";
 import {SandboxScene} from "../../../components/panels/Sandbox";
@@ -11,14 +11,6 @@ import cppImpl from "../../../../../cpp/include/slam/filtering/histogram_filter.
 import cppSrc from "../../../../../cpp/src/filtering/histogram_filter.cpp?raw";
 
 const REPO = "https://github.com/robotics-study/slam_basic"
-
-// 접이식 증명 블록 — 본문 흐름은 직관 중심으로 유지하고, 형식 증명은 원할 때만 편다.
-const Proof = ({title, children}: {title: string; children: ReactNode}) => (
-    <details className="border border-border rounded-xl px-4 py-3 my-4 bg-surface">
-        <summary className="font-semibold cursor-pointer select-none">{title}</summary>
-        <div className="pt-3">{children}</div>
-    </details>
-)
 
 const HistogramFilter = () => {
     const t = useTr()
@@ -44,6 +36,30 @@ const HistogramFilter = () => {
                 </p>}
             />
 
+            <T
+                en={<>
+                    <p>
+                        <strong>Given</strong> are the map, the odometry <InlineMath math="u_t"/> and the scans{" "}
+                        <InlineMath math="z_t"/>. <strong>Sought</strong> is the posterior over the pose, starting
+                        from complete ignorance. The assumptions are the two of the recursive Bayes filter: the next
+                        pose depends only on the current pose and the command, and the scan depends only on the
+                        current pose. The Kalman filter solves the same problem in closed form, but only for linear
+                        models with Gaussian noise and a single hypothesis. A robot that does not know which of
+                        several similar places it is in has a belief with several maxima, and a table of probabilities
+                        can represent that.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <strong>주어지는 것</strong>은 지도, odometry <InlineMath math="u_t"/>, 스캔 <InlineMath math="z_t"/>다.{" "}
+                        <strong>구하는 것</strong>은 아무것도 모르는 상태에서 시작한 pose의 posterior다. 가정은 recursive Bayes filter의 두 가지다.
+                        다음 pose는 현재 pose와 명령에만 의존하고, 스캔은 현재 pose에만 의존한다. Kalman filter는 같은 문제를 closed form으로 풀지만, 모델이
+                        선형이고 노이즈가 Gaussian이며 가설이 하나일 때만 가능하다. 비슷한 장소 여럿 중 어디에 있는지 모르는 로봇의 belief에는 최댓값이 여러 개 있다. 확률의
+                        표로는 이런 belief를 나타낼 수 있다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Discretizing the Pose Space", "Pose 공간의 이산화")}</h2>
             <T
                 en={<>
@@ -55,7 +71,47 @@ const HistogramFilter = () => {
                         belief is a vector with one number per state. The robot cannot be inside a wall, so occupied
                         cells are not states and always have zero probability.
                     </p>
+                </>}
+                ko={<>
+                    <p>
+                        상태는 이산화한 pose다. 위치는 지도의 free cell 중 하나이고, heading은 센서의 빔 간격{" "}
+                        <InlineMath math="w"/>와 같은 간격으로 나눈 각도 grid의 값이다. 상태는 free cell{" "}
+                        <InlineMath math="f"/>와 grid 각도 <InlineMath math="\theta_b = -\pi + b\,w"/>의 쌍{" "}
+                        <InlineMath math="s = (f, b)"/>이고, belief는 상태마다 숫자 하나를 담은 벡터다. 로봇은 벽 안에
+                        있을 수 없으므로 occupied cell은 상태에 넣지 않는다. 그 확률은 항상 0이다.
+                    </p>
+                </>}
+            />
+            <BlockMath math="p(x_t \in s \mid \cdot) = \int_s p(x_t \mid \cdot)\,dx_t, \qquad p(z_t \mid x_t \in s) \approx p(z_t \mid \hat x_s), \qquad p(x_t \in s \mid u_t, x_{t-1} \in s') \approx p(x_t \in s \mid u_t, \hat x_{s'})"/>
+            <Terms items={[
+                ["s,\\ s'", t("new term: regions into which the pose space is divided, one per state", "새로 추가된 항. pose 공간을 나눈 영역. 상태마다 하나씩이다")],
+                ["\\hat x_s", t("new term: representative pose of a region: the center of the cell and the lattice angle", "새로 추가된 항. 영역을 대표하는 pose. 셀의 중심과 grid 각도다")],
+                ["u_t,\\ z_t", <T en={<>motion command and scan at time <InlineMath math="t"/></>} ko={<>시각 <InlineMath math="t"/>의 이동 명령과 스캔</>}/>],
+            ]}/>
+            <T
+                en={<>
+                    <p>
+                        The two approximations replace every pose inside a region by its representative. They are good
+                        when the likelihood and the motion model vary little within a region, and they are the only
+                        approximations in this filter. With them the recursion becomes
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        두 근사는 영역 안의 모든 pose를 대표 pose로 바꾼다. likelihood와 motion model이 영역 안에서 거의 변하지 않으면 좋은 근사이고, 이 필터에
+                        다른 근사는 없다. 이를 쓰면 재귀는 다음과 같이 된다.
+                    </p>
+                </>}
+            />
+            <T
+                en={<>
                     <BlockMath math="bel(x_t) = \eta\; p(z_t \mid x_t)\!\sum_{s' \in S} p(x_t \mid u_t, s')\, bel(s')"/>
+                    <Terms items={[
+                        ["S", "new term: the set of states: free cells times lattice angles"],
+                        ["bel(s')", <>probability of state <InlineMath math="s'"/> after the previous step</>],
+                        ["p(x_t \\mid u_t, s')", <>motion model: <InlineMath math="1 - p_{\text{slip}}"/> for the state reached by the command, <InlineMath math="p_{\text{slip}}"/> for staying</>],
+                        ["p(z_t \\mid x_t),\\ \\eta", "likelihood of the scan and the normalizer"],
+                    ]}/>
                     <p>
                         The integral of the general recursion has become a finite sum, which can be evaluated without
                         further approximation.
@@ -75,14 +131,13 @@ const HistogramFilter = () => {
                     </p>
                 </>}
                 ko={<>
-                    <p>
-                        상태는 이산화한 pose다. 위치는 지도의 free cell 중 하나이고, heading은 센서의 빔 간격{" "}
-                        <InlineMath math="w"/>와 같은 간격으로 나눈 각도 grid의 값이다. 상태는 free cell{" "}
-                        <InlineMath math="f"/>와 grid 각도 <InlineMath math="\theta_b = -\pi + b\,w"/>의 쌍{" "}
-                        <InlineMath math="s = (f, b)"/>이고, belief는 상태마다 숫자 하나를 담은 벡터다. 로봇은 벽 안에
-                        있을 수 없으므로 occupied cell은 상태에 넣지 않는다. 그 확률은 항상 0이다.
-                    </p>
                     <BlockMath math="bel(x_t) = \eta\; p(z_t \mid x_t)\!\sum_{s' \in S} p(x_t \mid u_t, s')\, bel(s')"/>
+                    <Terms items={[
+                        ["S", "새로 추가된 항. 상태의 집합. free cell × grid 각도다"],
+                        ["bel(s')", <>직전 스텝 뒤 상태 <InlineMath math="s'"/>의 확률</>],
+                        ["p(x_t \\mid u_t, s')", <>motion model. 명령대로 도착한 상태는 <InlineMath math="1 - p_{\text{slip}}"/>, 제자리는 <InlineMath math="p_{\text{slip}}"/>이다</>],
+                        ["p(z_t \\mid x_t),\\ \\eta", "스캔의 likelihood와 정규화 상수"],
+                    ]}/>
                     <p>
                         일반적인 재귀의 적분이 유한 합으로 바뀌었다. 유한 합은 추가 근사 없이 계산할 수 있다.
                     </p>
@@ -101,6 +156,91 @@ const HistogramFilter = () => {
                 </>}
             />
 
+            <h3>{t("A Corridor with Five Cells", "셀 다섯 개짜리 복도")}</h3>
+            <T
+                en={<>
+                    <p>
+                        A robot stands in a corridor of five cells, numbered 0 to 4. There are doors at cells 0, 1 and
+                        3. The sensor reports "door" with probability 0.8 at a door and 0.2 elsewhere. The robot sees
+                        a door, moves one cell to the right (<InlineMath math="p_{\text{slip}} = 0.1"/>; at cell 4 it
+                        stays), and sees a door again.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        로봇이 셀 다섯 개(0–4)로 된 복도에 있다. 문은 셀 0, 1, 3에 있다. 센서는 문이 있는 셀에서 0.8, 없는 셀에서 0.2의 확률로 "문"이라고 알린다.
+                        로봇은 문을 보고, 오른쪽으로 한 셀 이동하고(<InlineMath math="p_{\text{slip}} = 0.1"/>, 셀 4에서는 제자리에 남는다), 다시 문을
+                        본다.
+                    </p>
+                </>}
+            />
+            <table>
+                <thead>
+                <tr>
+                    <th>{t("cell", "셀")}</th>
+                    <th>0</th>
+                    <th>1</th>
+                    <th>2</th>
+                    <th>3</th>
+                    <th>4</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>prior</td>
+                    <td>0.200</td>
+                    <td>0.200</td>
+                    <td>0.200</td>
+                    <td>0.200</td>
+                    <td>0.200</td>
+                </tr>
+                <tr>
+                    <td>{t("after seeing a door", "문을 본 뒤")}</td>
+                    <td>0.286</td>
+                    <td>0.286</td>
+                    <td>0.071</td>
+                    <td>0.286</td>
+                    <td>0.071</td>
+                </tr>
+                <tr>
+                    <td>{t("after the move", "이동 뒤")}</td>
+                    <td>0.029</td>
+                    <td>0.286</td>
+                    <td>0.264</td>
+                    <td>0.093</td>
+                    <td>0.329</td>
+                </tr>
+                <tr>
+                    <td>{t("after seeing a door again", "문을 다시 본 뒤")}</td>
+                    <td>0.051</td>
+                    <td><strong>0.515</strong></td>
+                    <td>0.119</td>
+                    <td>0.167</td>
+                    <td>0.148</td>
+                </tr>
+                </tbody>
+            </table>
+            <T
+                en={<>
+                    <p>
+                        The first row is multiplied by 0.8 or 0.2 and divided by the sum 0.56. After the first
+                        observation three cells are equally likely. For the move, cell 1 receives{" "}
+                        <InlineMath math="0.9\cdot0.286"/> from cell 0 and keeps <InlineMath math="0.1\cdot0.286"/> of
+                        its own. The second normalizer is 0.444. Cell 1 is now the most probable, because it is the
+                        only door whose left neighbor is also a door. Neither observation could have shown this alone.
+                        The motion links the two.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        첫 행에 0.8 또는 0.2를 곱하고 합 0.56으로 나눈다. 첫 관측 뒤에는 세 셀의 확률이 같다. 이동할 때 셀 1은 셀 0에서{" "}
+                        <InlineMath math="0.9\cdot0.286"/>을 받고 자기 확률의 <InlineMath math="0.1\cdot0.286"/>을 남긴다. 둘째 정규화
+                        상수는 0.444다. 이제 셀 1의 확률이 가장 높다. 왼쪽 이웃에도 문이 있는 문은 셀 1뿐이기 때문이다. 관측 하나만으로는 알 수 없고, 이동이 두 관측을 이어 준
+                        덕분에 알 수 있다.
+                    </p>
+                </>}
+            />
+
             <h2>{t("Likelihood of a Beam Scan", "빔 스캔의 likelihood")}</h2>
             <T
                 en={<>
@@ -115,6 +255,9 @@ const HistogramFilter = () => {
                     </p>
                     <BlockMath math="H[j][s] = R\big[f(s)\,\big]\big[(b + j - off) \bmod B\big],\qquad p(z \mid s) = \mathcal{N}(r;\, H[j][s],\, \sigma^2)"/>
                     <Terms items={[
+                        ["H[j][s]", <>range that beam <InlineMath math="j"/> would return from state <InlineMath math="s"/></>],
+                        ["r,\\ \\sigma", "measured range and standard deviation of the range noise"],
+                        ["f(s),\\ b", "free cell of the state and index of its heading"],
                         ["R[f][k]", <>precomputed range from the center of cell <InlineMath math="f"/> along lattice angle <InlineMath math="\theta_k"/>; a miss stores the sentinel <InlineMath math="range_{max} + res"/></>],
                         ["B,\\ w,\\ off", <>lattice size <InlineMath math="B = 2\pi/w"/> and offset <InlineMath math="off\,w = fov/2"/>; the lattice is the beam grid extended to a full circle</>],
                         ["(b + j - off) \\bmod B", <>rotation written as index arithmetic: with heading <InlineMath math="b"/>, beam <InlineMath math="j"/> reads the entry at absolute angle <InlineMath math="\theta_b + \text{beam angle}"/></>],
@@ -147,6 +290,9 @@ const HistogramFilter = () => {
                     </p>
                     <BlockMath math="H[j][s] = R\big[f(s)\,\big]\big[(b + j - off) \bmod B\big],\qquad p(z \mid s) = \mathcal{N}(r;\, H[j][s],\, \sigma^2)"/>
                     <Terms items={[
+                        ["H[j][s]", <>상태 <InlineMath math="s"/>에서 빔 <InlineMath math="j"/>가 돌려줄 거리</>],
+                        ["r,\\ \\sigma", "측정한 거리와 거리 노이즈의 표준편차"],
+                        ["f(s),\\ b", "상태의 free cell과 heading의 인덱스"],
                         ["R[f][k]", <>미리 계산한 거리. 셀 <InlineMath math="f"/>의 중심에서 grid 각도 <InlineMath math="\theta_k"/>로 raycast한 값이며, miss이면 sentinel <InlineMath math="range_{max} + res"/>를 저장한다</>],
                         ["B,\\ w,\\ off", <>grid 크기 <InlineMath math="B = 2\pi/w"/>와 오프셋 <InlineMath math="off\,w = fov/2"/>. 빔 간격을 원 전체로 확장한 grid다</>],
                         ["(b + j - off) \\bmod B", <>회전을 인덱스 연산으로 쓴 것. heading이 <InlineMath math="b"/>이면 빔 <InlineMath math="j"/>는 절대각 <InlineMath math="\theta_b + \text{beam angle}"/>의 항목을 읽는다</>],
@@ -164,6 +310,78 @@ const HistogramFilter = () => {
                         heading grid에서는 그렇지 않다. 20° 간격이라면 벽을 스치는 빔이 전혀 다른 벽에 맞을 수 있어서, 참값에
                         가장 가까운 상태조차 거리를 틀리게 예측한다. 같은 이유로 beams, fov_deg, range_max, sigma_range는
                         필터가 자유롭게 정하는 파라미터가 아니다. 시나리오의 센서 설정을 그대로 가져온다.
+                    </p>
+                </>}
+            />
+
+            <h2>{t("The Error of the Discretization", "이산화 오차")}</h2>
+            <T
+                en={<>
+                    <p>
+                        The estimate cannot be better than the grid. Suppose the true position within a cell is
+                        uniformly distributed. Reporting the center then makes an error with standard deviation
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        추정은 grid보다 정확할 수 없다. 셀 안에서 실제 위치가 균일하게 분포한다고 하자. 셀 중심을 추정값으로 내면 오차의 표준편차는 다음과 같다.
+                    </p>
+                </>}
+            />
+            <BlockMath math="\sqrt{\frac1{res}\int_{-res/2}^{res/2} \xi^2\,d\xi} = \frac{res}{\sqrt{12}}"/>
+            <Terms items={[
+                ["res", t("new term: cell size (m)", "새로 추가된 항. 셀 크기(m)")],
+                ["\\xi", t("new term: offset of the true position from the center of its cell", "새로 추가된 항. 실제 위치가 셀 중심에서 벗어난 거리")],
+            ]}/>
+            <T
+                en={<>
+                    <p>
+                        For <InlineMath math="res = 0.5"/> m this is 0.144 m per axis, three times the odometry noise
+                        of 0.05 m in the demo. The motion step has two errors of its own.
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>Rounding.</strong> The composed pose is moved to the nearest cell center. If the
+                            displacement is not a multiple of the cell size, every step adds an error of this order. A
+                            displacement below half a cell is rounded to no motion at all, however often it is
+                            repeated. A robot that moves 0.2 m per step on a 0.5 m grid would never leave its cell in
+                            the prediction. The remedy is to accumulate odometry until the motion is comparable to a
+                            cell, or to spread the mass over several neighboring cells in proportion to the overlap.
+                        </li>
+                        <li>
+                            <strong>Likelihood at the center only.</strong> Between the center and the edge of a 0.5 m
+                            cell the range to a wall changes by up to 0.25 m, five times the range noise{" "}
+                            <InlineMath math="\sigma = 0.05"/> m. If the robot is not at a cell center, even the
+                            correct state predicts ranges that are off by many standard deviations and may lose to a
+                            wrong one. With a coarse grid <InlineMath math="\sigma"/> must therefore be enlarged to
+                            about the size of the cell error.
+                        </li>
+                    </ul>
+                    <p>
+                        The scenarios on this page avoid both, as the lemma after the algorithm shows, so the small
+                        errors of the demo are not typical of a real robot.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        <InlineMath math="res = 0.5"/> m이면 축마다 0.144 m이고, demo의 odometry 노이즈 0.05 m의 약 세 배다. 이동 단계에는 두
+                        가지 오차가 더 있다.
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>반올림.</strong> 합성한 pose를 가장 가까운 셀 중심으로 옮긴다. 변위가 셀 크기의 배수가 아니면 스텝마다 이 정도의 오차가 더해진다.
+                            셀의 절반보다 작은 변위는 아무리 되풀이해도 움직이지 않은 것으로 반올림된다. 0.5 m grid에서 스텝마다 0.2 m씩 움직이는 로봇은 prediction에서
+                            자기 셀을 결코 벗어나지 못한다. 움직임이 셀 크기와 비슷해질 때까지 odometry를 모으거나, 겹치는 비율에 따라 확률을 이웃한 여러 셀에 나누어 주면 된다.
+                        </li>
+                        <li>
+                            <strong>중심에서만 계산하는 likelihood.</strong> 0.5 m 셀의 중심과 가장자리에서 벽까지의 거리는 최대 0.25 m 차이가 나며, 이는
+                            거리 노이즈 <InlineMath math="\sigma = 0.05"/> m의 다섯 배다. 로봇이 셀 중심에 있지 않으면 올바른 상태조차 표준편차의 여러 배만큼
+                            어긋난 거리를 예측해 틀린 상태에 질 수 있다. 그래서 grid가 성기면 <InlineMath math="\sigma"/>를 셀 오차 정도로 키워야 한다.
+                        </li>
+                    </ul>
+                    <p>
+                        이 페이지의 시나리오에서는 두 문제가 모두 생기지 않는다. 알고리즘 뒤의 보조정리에서 확인한다. 따라서 demo의 작은 오차가 실제 로봇에서도 나온다고 기대해서는 안
+                        된다.
                     </p>
                 </>}
             />
@@ -203,6 +421,72 @@ const HistogramFilter = () => {
                             이 정도인데, 상태에 landmark를 하나만 추가해도 landmark가 놓일 수 있는 위치 수만큼 곱해진다.
                             차원이 높아지면 sample(particle filter)이나 분해된 표현을 써야 한다.</li>
                     </ul>
+                </>}
+            />
+
+            <T
+                en={<>
+                    <p>
+                        The table shows how the number of states depends on the map and the grid. Memory is given for
+                        8 bytes per state.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        표는 상태 수가 지도와 grid에 따라 어떻게 달라지는지 보여 준다. 메모리는 상태마다 8바이트로 계산했다.
+                    </p>
+                </>}
+            />
+            <table>
+                <thead>
+                <tr>
+                    <th>{t("map", "지도")}</th>
+                    <th>grid</th>
+                    <th>{t("states", "상태 수")}</th>
+                    <th>{t("memory", "메모리")}</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>corridor01 (demo)</td>
+                    <td>0.5 m, 1°</td>
+                    <td>37,080</td>
+                    <td>0.3 MB</td>
+                </tr>
+                <tr>
+                    <td>corridor02 (demo)</td>
+                    <td>0.5 m, 1°</td>
+                    <td>51,840</td>
+                    <td>0.4 MB</td>
+                </tr>
+                <tr>
+                    <td>20 × 20 m</td>
+                    <td>0.5 m, 1°</td>
+                    <td>576,000</td>
+                    <td>4.6 MB</td>
+                </tr>
+                <tr>
+                    <td>20 × 20 m</td>
+                    <td>0.1 m, 1°</td>
+                    <td>14,400,000</td>
+                    <td>115 MB</td>
+                </tr>
+                </tbody>
+            </table>
+            <T
+                en={<>
+                    <p>
+                        The time grows faster than the memory looks: at 0.1 m, one scan of 361 points requires about{" "}
+                        <InlineMath math="5\cdot10^9"/> evaluations. Practical systems therefore use few beams, update
+                        only states whose probability exceeds a small threshold, or search a coarse grid first and
+                        refine the promising regions.
+                    </p>
+                </>}
+                ko={<>
+                    <p>
+                        메모리보다 시간이 더 문제다. 0.1 m grid에서 점 361개짜리 스캔 하나를 반영하려면 약 <InlineMath math="5\cdot10^9"/>번을 계산해야
+                        한다. 실제 시스템에서는 빔을 적게 쓰거나, 확률이 작은 threshold를 넘는 상태만 갱신하거나, 성긴 grid에서 먼저 찾고 유망한 영역만 세분한다.
+                    </p>
                 </>}
             />
 
@@ -304,12 +588,20 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                             distributes each state's mass over its successors:
                         </p>
                         <BlockMath math="\tilde{bel}_t(q) = \sum_{s} p(x_t = q \mid u_t, x_{t-1} = s)\, bel_{t-1}(s)"/>
+                        <Terms items={[
+                            ["\\tilde{bel}_t(q)", <>new term: probability of state <InlineMath math="q"/> after the prediction</>],
+                            ["s", <>a state at time <InlineMath math="t - 1"/></>],
+                        ]}/>
                         <p>
                             By the law of total probability this equals{" "}
                             <InlineMath math="p(x_t = q \mid z_{1:t-1}, u_{1:t})"/>. Update then multiplies
                             by the likelihood and renormalizes, which is Bayes' rule on a discrete space:
                         </p>
                         <BlockMath math="bel_t(q) = \frac{p(z_t \mid x_t = q)\;\tilde{bel}_t(q)}{\sum_{q'} p(z_t \mid x_t = q')\,\tilde{bel}_t(q')} = p(x_t = q \mid z_{1:t}, u_{1:t})"/>
+                        <Terms items={[
+                            ["\\tilde{bel}_t(q),\\ bel_t(q)", <>probability of state <InlineMath math="q"/> before and after the scan is used</>],
+                            ["q'", "summation index over all states"],
+                        ]}/>
                         <p>
                             Subtracting <InlineMath math="m"/> in log space scales the numerator and the denominator by the
                             same factor, so it does not change the ratio.{" "}
@@ -329,12 +621,20 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                             predict는 각 상태의 확률을 다음 상태들에 분배한다.
                         </p>
                         <BlockMath math="\tilde{bel}_t(q) = \sum_{s} p(x_t = q \mid u_t, x_{t-1} = s)\, bel_{t-1}(s)"/>
+                        <Terms items={[
+                            ["\\tilde{bel}_t(q)", <>새로 추가된 항. prediction 뒤 상태 <InlineMath math="q"/>의 확률</>],
+                            ["s", <>시각 <InlineMath math="t - 1"/>의 상태</>],
+                        ]}/>
                         <p>
                             law of total probability에 따라 이 값은{" "}
                             <InlineMath math="p(x_t = q \mid z_{1:t-1}, u_{1:t})"/>와 같다. 이어서 update는 likelihood를
                             곱하고 정규화한다. 이산 공간에서의 Bayes 정리다.
                         </p>
                         <BlockMath math="bel_t(q) = \frac{p(z_t \mid x_t = q)\;\tilde{bel}_t(q)}{\sum_{q'} p(z_t \mid x_t = q')\,\tilde{bel}_t(q')} = p(x_t = q \mid z_{1:t}, u_{1:t})"/>
+                        <Terms items={[
+                            ["\\tilde{bel}_t(q),\\ bel_t(q)", <>스캔을 반영하기 전과 후의 상태 <InlineMath math="q"/>의 확률</>],
+                            ["q'", "모든 상태에 대한 합의 인덱스"],
+                        ]}/>
                         <p>
                             로그 공간에서 <InlineMath math="m"/>을 빼면 분자와 분모에 같은 배율이 곱해지므로 비는 변하지
                             않는다.{" "}
@@ -378,11 +678,11 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                         change and the estimator runs again from step 0. There are two presets:
                     </p>
                     <ul>
-                        <li><code>corridor01_back_and_forth</code> — the pillars are unevenly spaced, so the scan looks
+                        <li><code>corridor01_back_and_forth</code>: the pillars are unevenly spaced, so the scan looks
                             different from every position. The first scan already moves the uniform prior onto the true
                             cell, and the estimate then follows ground truth to machine precision
                             (<InlineMath math="ate_{rmse} \approx 10^{-16}"/>).</li>
-                        <li><code>corridor02_ambiguous</code> — four identical baffles stand 4 cells apart, and the 2.5 m
+                        <li><code>corridor02_ambiguous</code>: four identical baffles stand 4 cells apart, and the 2.5 m
                             range does not reach the second-nearest one. Three positions therefore produce the same scan.
                             At step 0 the belief is split equally over three cells, and the position estimate is their{" "}
                             <em>mean</em>, which is not the true position. The ambiguity lasts while the robot sees only
@@ -403,10 +703,10 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                         추정이 스텝 0부터 다시 돈다. 프리셋은 두 가지다.
                     </p>
                     <ul>
-                        <li><code>corridor01_back_and_forth</code> — 기둥 간격이 일정하지 않아 위치마다 스캔이 다르게
+                        <li><code>corridor01_back_and_forth</code>: 기둥 간격이 일정하지 않아 위치마다 스캔이 다르게
                             보인다. 균일했던 prior가 첫 스캔만으로 true cell에 모이고, 이후 추정은 machine precision 수준으로
                             ground truth를 따라간다(<InlineMath math="ate_{rmse} \approx 10^{-16}"/>).</li>
-                        <li><code>corridor02_ambiguous</code> — 똑같은 칸막이 4개가 4셀 간격으로 서 있고, 측정 거리 2.5 m로는
+                        <li><code>corridor02_ambiguous</code>: 똑같은 칸막이 4개가 4셀 간격으로 서 있고, 측정 거리 2.5 m로는
                             두 번째로 가까운 칸막이까지 닿지 않는다. 그래서 세 위치에서 같은 스캔이 나온다. 스텝 0에서 belief는
                             세 셀에 똑같이 나뉘고, 위치 추정값은 세 셀의 <em>평균</em>이 되어 실제 위치와 다르다. 모호성은
                             로봇이 주기적인 구간만 보는 동안 계속되다가 비대칭 구조가 측정 거리에 들어오면 풀린다. 끝의 열린
