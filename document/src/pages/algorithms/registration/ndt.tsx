@@ -350,7 +350,7 @@ const NdtPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="m = \frac{0.16}{4} + \frac{0.01}{0.04} = 0.29, \quad E = e^{-m/2} = 0.865, \quad u = S^{-1}q = \begin{bmatrix} 0.1 \\ 2.5 \end{bmatrix}, \quad g = Eu = \begin{bmatrix} 0.087 \\ 2.163 \end{bmatrix}, \quad H = E\,(S^{-1} - uu^\top) = \begin{bmatrix} 0.208 & -0.216 \\ -0.216 & 16.219 \end{bmatrix}"/>
+            <BlockMath math="\begin{gathered} m = \frac{0.16}{4} + \frac{0.01}{0.04} = 0.29, \quad E = e^{-m/2} = 0.865, \\[6pt] u = S^{-1}q = \begin{bmatrix} 0.1 \\ 2.5 \end{bmatrix}, \quad g = Eu = \begin{bmatrix} 0.087 \\ 2.163 \end{bmatrix}, \\[6pt] H = E\,(S^{-1} - uu^\top) = \begin{bmatrix} 0.208 & -0.216 \\ -0.216 & 16.219 \end{bmatrix} \end{gathered}"/>
             <Terms items={[
                 ["m", <T en={<>new term: squared Mahalanobis distance of the point, measured with <InlineMath math="S"/></>} ko={<>새로 추가된 항. <InlineMath math="S"/>로 잰 점의 Mahalanobis distance의 제곱</>}/>],
                 ["E,\\ u", <T en={<>value of the Gaussian and the vector <InlineMath math="S^{-1}q"/></>} ko={<>Gaussian 값과 벡터 <InlineMath math="S^{-1}q"/></>}/>],

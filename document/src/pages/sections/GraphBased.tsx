@@ -171,7 +171,7 @@ const GraphBased = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="e_{ij}(x + \Delta) \approx e_{ij} - A_{ij}\Delta_i - B_{ij}\Delta_j, \qquad H\Delta = -b, \qquad H = \sum_{(i,j)} J_{ij}^\top\Omega_{ij}J_{ij}, \quad b = \sum_{(i,j)} J_{ij}^\top\Omega_{ij}e_{ij}"/>
+            <BlockMath math="\begin{gathered} e_{ij}(x + \Delta) \approx e_{ij} - A_{ij}\Delta_i - B_{ij}\Delta_j, \\[6pt] H\Delta = -b, \qquad H = \sum_{(i,j)} J_{ij}^\top\Omega_{ij}J_{ij}, \quad b = \sum_{(i,j)} J_{ij}^\top\Omega_{ij}e_{ij} \end{gathered}"/>
             <Terms items={[
                 ["e_{ij}", <T en={<>new term: error of an edge, with the angle wrapped to <InlineMath math="[-\pi, \pi)"/></>} ko={<>새로 추가된 항. edge의 오차. 각도는 <InlineMath math="[-\pi, \pi)"/>로 wrap한다</>}/>],
                 ["A_{ij},\\ B_{ij}", <T en={<>new term: Jacobians of <InlineMath math="h"/> with respect to <InlineMath math="x_i"/> and <InlineMath math="x_j"/></>} ko={<>새로 추가된 항. <InlineMath math="h"/>를 <InlineMath math="x_i"/>, <InlineMath math="x_j"/>로 미분한 Jacobian</>}/>],

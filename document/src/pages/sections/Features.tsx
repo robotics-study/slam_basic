@@ -284,7 +284,7 @@ const Features = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="\min_{\lVert n\rVert = 1,\ c}\ \sum_j (n^\top x_j - c)^2 \quad\Longrightarrow\quad c = n^\top\bar x, \qquad n = \text{eigenvector of } M = \sum_j (x_j - \bar x)(x_j - \bar x)^\top \text{ with the smallest eigenvalue}"/>
+            <BlockMath math="\begin{gathered} \min_{\lVert n\rVert = 1,\ c}\ \sum_j (n^\top x_j - c)^2 \quad\Longrightarrow\quad c = n^\top\bar x, \\[6pt] n = \text{eigenvector of } M = \sum_j (x_j - \bar x)(x_j - \bar x)^\top \\ \text{with the smallest eigenvalue} \end{gathered}"/>
             <Terms items={[
                 ["n,\\ c", t("new term: unit normal of the line and its signed distance from the origin", "새로 추가된 항. 직선의 단위 법선과 원점까지의 부호 있는 거리")],
                 ["x_j,\\ \\bar x", t("the points of the segment and their mean", "segment의 점들과 그 평균")],

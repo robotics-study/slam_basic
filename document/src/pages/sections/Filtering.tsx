@@ -241,7 +241,7 @@ const FilteringEstimation = () => {
                         </p>
                     </>}
                 />
-                <BlockMath math="\overline{bel}(x_t) = \int p(x_t \mid x_{t-1}, z_{1:t-1}, u_{1:t})\; p(x_{t-1} \mid z_{1:t-1}, u_{1:t})\, dx_{t-1} = \int p(x_t \mid x_{t-1}, u_t)\; bel(x_{t-1})\, dx_{t-1}"/>
+                <BlockMath math="\begin{aligned} \overline{bel}(x_t) &= \int p(x_t \mid x_{t-1}, z_{1:t-1}, u_{1:t})\; p(x_{t-1} \mid z_{1:t-1}, u_{1:t})\, dx_{t-1} \\[6pt] &= \int p(x_t \mid x_{t-1}, u_t)\; bel(x_{t-1})\, dx_{t-1} \end{aligned}"/>
                 <Terms items={[
                     ["x_{t-1}", t("the previous pose, integrated out", "직전 pose. 적분해 없앤다")],
                     ["p(x_t \\mid x_{t-1}, u_t)", t("the motion model. The Markov assumption removed the older data", "motion model. Markov 가정 덕분에 더 오래된 데이터가 없어졌다")],

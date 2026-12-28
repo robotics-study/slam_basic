@@ -696,7 +696,7 @@ const MclPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="w_{slow} \leftarrow w_{slow} + \alpha_{slow}(\bar w - w_{slow}), \quad w_{fast} \leftarrow w_{fast} + \alpha_{fast}(\bar w - w_{fast}), \qquad p_{inject} = \max\!\left(0,\ 1 - \frac{w_{fast}}{w_{slow}}\right)"/>
+            <BlockMath math="\begin{gathered} w_{slow} \leftarrow w_{slow} + \alpha_{slow}(\bar w - w_{slow}), \quad w_{fast} \leftarrow w_{fast} + \alpha_{fast}(\bar w - w_{fast}), \\[6pt] p_{inject} = \max\!\left(0,\ 1 - \frac{w_{fast}}{w_{slow}}\right) \end{gathered}"/>
             <Terms items={[
                 ["\\bar w", t("new term: mean likelihood of the current scan over all particles, before normalization", "새로 추가된 항. 정규화하기 전, 현재 스캔에 대한 모든 particle의 평균 likelihood")],
                 ["w_{slow},\\ w_{fast}", <T en={<>new term: long-term and short-term average of <InlineMath math="\bar w"/>, with rates <InlineMath math="0 \le \alpha_{slow} \ll \alpha_{fast}"/></>} ko={<>새로 추가된 항. <InlineMath math="\bar w"/>의 장기 평균과 단기 평균. 비율은 <InlineMath math="0 \le \alpha_{slow} \ll \alpha_{fast}"/>이다</>}/>],

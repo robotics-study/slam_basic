@@ -278,7 +278,7 @@ const EkfSlamPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="B = \frac{\partial h}{\partial l} = \begin{bmatrix} \cos\beta & \sin\beta \\ -\sin\beta/\hat r & \cos\beta/\hat r \end{bmatrix}, \qquad H_p = \frac{\partial h}{\partial x_p} = \begin{bmatrix} -\cos\beta & -\sin\beta & 0 \\ \sin\beta/\hat r & -\cos\beta/\hat r & -1 \end{bmatrix}, \qquad H = \begin{bmatrix} H_p & 0 \cdots 0 & B & 0 \cdots 0 \end{bmatrix}"/>
+            <BlockMath math="\begin{gathered} B = \frac{\partial h}{\partial l} = \begin{bmatrix} \cos\beta & \sin\beta \\ -\sin\beta/\hat r & \cos\beta/\hat r \end{bmatrix}, \\[6pt] H_p = \frac{\partial h}{\partial x_p} = \begin{bmatrix} -\cos\beta & -\sin\beta & 0 \\ \sin\beta/\hat r & -\cos\beta/\hat r & -1 \end{bmatrix}, \\[6pt] H = \begin{bmatrix} H_p & 0 \cdots 0 & B & 0 \cdots 0 \end{bmatrix} \end{gathered}"/>
             <Terms items={[
                 ["B", <T en={<>new term: 2×2 Jacobian with respect to the observed landmark, with determinant <InlineMath math="1/\hat r"/></>} ko={<>새로 추가된 항. 관측한 landmark에 대한 2×2 Jacobian. determinant는 <InlineMath math="1/\hat r"/>이다</>}/>],
                 ["H_p", t("new term: 2×3 Jacobian with respect to the pose", "새로 추가된 항. pose에 대한 2×3 Jacobian")],
@@ -303,7 +303,7 @@ const EkfSlamPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="y = z - h(\hat x), \qquad S = H\bar\Sigma H^\top + R, \qquad K = \bar\Sigma H^\top S^{-1}, \qquad \hat x \leftarrow \hat x + K y, \qquad \Sigma = (I - KH)\bar\Sigma"/>
+            <BlockMath math="\begin{gathered} y = z - h(\hat x), \qquad S = H\bar\Sigma H^\top + R, \qquad K = \bar\Sigma H^\top S^{-1}, \\[6pt] \hat x \leftarrow \hat x + K y, \qquad \Sigma = (I - KH)\bar\Sigma \end{gathered}"/>
             <Terms items={[
                 ["y", <T en={<>new term: the innovation, measured minus predicted observation. The bearing component is wrapped to <InlineMath math="[-\pi, \pi)"/></>} ko={<>새로 추가된 항. innovation. 측정값에서 예측값을 뺀 것이고, bearing 성분은 <InlineMath math="[-\pi, \pi)"/>로 wrap한다</>}/>],
                 ["S", <T en={<>new term: 2×2 covariance of the innovation: the uncertainty of the state seen through <InlineMath math="H"/>, plus the sensor noise</>} ko={<>새로 추가된 항. innovation의 2×2 covariance. <InlineMath math="H"/>를 통해 본 상태의 불확실성에 센서 노이즈를 더한 것이다</>}/>],
@@ -446,7 +446,7 @@ const EkfSlamPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="e_l = -B^{-1}(H_p e_p + v) \quad\Longrightarrow\quad \Sigma_{ll} = B^{-1} W B^{-\top}, \quad W = H_p\Sigma_{pp}H_p^\top + R, \qquad \Sigma_{:,l} = -G B^{-\top}, \quad G = \Sigma_{:,p}H_p^\top"/>
+            <BlockMath math="\begin{gathered} e_l = -B^{-1}(H_p e_p + v) \quad\Longrightarrow\quad \Sigma_{ll} = B^{-1} W B^{-\top}, \quad W = H_p\Sigma_{pp}H_p^\top + R, \\[6pt] \Sigma_{:,l} = -G B^{-\top}, \quad G = \Sigma_{:,p}H_p^\top \end{gathered}"/>
             <Terms items={[
                 ["e_p,\\ e_l", t("new term: the errors (true minus estimated) of the pose and of the new landmark", "새로 추가된 항. pose와 새 landmark의 오차(참값 − 추정값)")],
                 ["\\Sigma_{ll}", t("new term: the 2×2 covariance block of the new landmark", "새로 추가된 항. 새 landmark의 2×2 covariance 블록")],
@@ -519,7 +519,7 @@ const EkfSlamPage = () => {
                         </p>
                     </>}
                 />
-                <BlockMath math="\lambda I - \lambda^2 B^\top S^{-1} B = \lambda I - \lambda^2 B^\top\!\left[\tfrac1\lambda B^{-\top}B^{-1} - \tfrac1{\lambda^2}B^{-\top}B^{-1}WB^{-\top}B^{-1} + O(\lambda^{-3})\right]\!B = B^{-1}WB^{-\top} + O(\lambda^{-1})"/>
+                <BlockMath math="\begin{aligned} \lambda I - \lambda^2 B^\top S^{-1} B &= \lambda I - \lambda^2 B^\top\!\left[\tfrac1\lambda B^{-\top}B^{-1} - \tfrac1{\lambda^2}B^{-\top}B^{-1}WB^{-\top}B^{-1} + O(\lambda^{-3})\right]\!B \\[6pt] &= B^{-1}WB^{-\top} + O(\lambda^{-1}) \end{aligned}"/>
                 <Terms items={[
                     ["\\lambda", t("the prior variance given to the unseen landmark", "아직 보지 않은 landmark에 준 prior 분산")],
                     ["S", <T en={<>the innovation covariance <InlineMath math="W + \lambda BB^\top"/></>} ko={<>innovation covariance <InlineMath math="W + \lambda BB^\top"/></>}/>],

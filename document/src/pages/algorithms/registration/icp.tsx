@@ -291,7 +291,7 @@ const IcpPage = () => {
                         </p>
                     </>}
                 />
-                <BlockMath math="\sum_j \langle Rz_j, w_j\rangle = \operatorname{tr}(RH) = \operatorname{tr}(R\,UDV^\top) = \operatorname{tr}(MD) = m_{11}d_1 + m_{22}d_2, \qquad M = V^\top R\,U"/>
+                <BlockMath math="\begin{gathered} \sum_j \langle Rz_j, w_j\rangle = \operatorname{tr}(RH) = \operatorname{tr}(R\,UDV^\top) = \operatorname{tr}(MD) = m_{11}d_1 + m_{22}d_2, \\[6pt] M = V^\top R\,U \end{gathered}"/>
                 <Terms items={[
                     ["H", t("2×2 cross-covariance matrix of the centered pairs", "중심을 뺀 쌍들의 2×2 cross-covariance 행렬")],
                     ["U,\\ D,\\ V", <T en={<>factors of the singular value decomposition of <InlineMath math="H"/></>} ko={<><InlineMath math="H"/>의 singular value decomposition의 인수</>}/>],

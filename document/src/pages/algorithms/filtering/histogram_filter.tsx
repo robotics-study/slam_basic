@@ -82,7 +82,7 @@ const HistogramFilter = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="p(x_t \in s \mid \cdot) = \int_s p(x_t \mid \cdot)\,dx_t, \qquad p(z_t \mid x_t \in s) \approx p(z_t \mid \hat x_s), \qquad p(x_t \in s \mid u_t, x_{t-1} \in s') \approx p(x_t \in s \mid u_t, \hat x_{s'})"/>
+            <BlockMath math="\begin{gathered} p(x_t \in s \mid \cdot) = \int_s p(x_t \mid \cdot)\,dx_t, \qquad p(z_t \mid x_t \in s) \approx p(z_t \mid \hat x_s), \\[6pt] p(x_t \in s \mid u_t, x_{t-1} \in s') \approx p(x_t \in s \mid u_t, \hat x_{s'}) \end{gathered}"/>
             <Terms items={[
                 ["s,\\ s'", t("new term: regions into which the pose space is divided, one per state", "새로 추가된 항. pose 공간을 나눈 영역. 상태마다 하나씩이다")],
                 ["\\hat x_s", t("new term: representative pose of a region: the center of the cell and the lattice angle", "새로 추가된 항. 영역을 대표하는 pose. 셀의 중심과 grid 각도다")],

@@ -200,7 +200,7 @@ const FilterBased = () => {
                         </p>
                     </>}
                 />
-                <BlockMath math="p(m \mid x_{1:t}, z_{1:t}) \propto p(z_t \mid x_t, m_k)\prod_{j} p(m_j \mid x_{1:t-1}, z_{1:t-1}) = \underbrace{p(z_t \mid x_t, m_k)\,p(m_k \mid x_{1:t-1}, z_{1:t-1})}_{\text{depends on } m_k \text{ only}}\ \prod_{j \ne k} p(m_j \mid x_{1:t-1}, z_{1:t-1})"/>
+                <BlockMath math="\begin{aligned} p(m \mid x_{1:t}, z_{1:t}) &\propto p(z_t \mid x_t, m_k)\prod_{j} p(m_j \mid x_{1:t-1}, z_{1:t-1}) \\[6pt] &= \underbrace{p(z_t \mid x_t, m_k)\,p(m_k \mid x_{1:t-1}, z_{1:t-1})}_{\text{depends on } m_k \text{ only}}\ \prod_{j \ne k} p(m_j \mid x_{1:t-1}, z_{1:t-1}) \end{aligned}"/>
                 <Terms items={[
                     ["z_t", <T en={<>the new observation, which depends only on <InlineMath math="x_t"/> and <InlineMath math="m_k"/></>} ko={<>새 관측. <InlineMath math="x_t"/>와 <InlineMath math="m_k"/>에만 의존한다</>}/>],
                     ["m_j", <T en={<>position of landmark <InlineMath math="j"/></>} ko={<>landmark <InlineMath math="j"/>의 위치</>}/>],
