@@ -435,7 +435,8 @@ const MotionModelsPage = () => {
                         mass inside. At 0.05 rad the approximation is accurate. At 0.5 rad more than half of the samples
                         are outside, although the lateral standard deviation is still within 13% of the exact one.
                         What fails is the shape. A filter with a Gaussian belief therefore has to correct its heading
-                        often, and a particle filter is the alternative when it cannot.
+                        often, and a particle filter is the alternative when it cannot. The page{" "}
+                        <PageLink slug="lie_groups"/> uses a Gaussian whose regions can bend with the arc.
                     </p>
                     <p>
                         <strong>The parameters depend on the step length.</strong> The variance of the distance is{" "}
@@ -460,7 +461,7 @@ const MotionModelsPage = () => {
                         마지막 열은 타원에 폭이 생기도록 거리에도 표준편차 0.05 m를 준 odometry motion model에서 sample 20,000개를 뽑아 센 것이다. Gaussian이라면
                         86.5%가 안에 든다. 0.05 rad에서는 근사가 정확하다. 0.5 rad에서는 옆 방향 표준편차가 정확한 값과 13% 안에서 맞는데도 절반이 넘는 sample이 타원 밖에
                         있다. 맞지 않는 것은 분포의 모양이다. 그래서 belief를 Gaussian으로 두는 필터는 heading을 자주 보정해야 하고, 그럴 수 없을 때는 particle filter를
-                        쓴다.
+                        쓴다. 호를 따라 영역이 휘는 Gaussian은 <PageLink slug="lie_groups"/> 페이지에서 다룬다.
                     </p>
                     <p>
                         <strong>parameter는 스텝의 길이에 따라 달라진다.</strong> 거리의 분산은 <InlineMath math="\alpha_3\delta_t^2"/>이다. 같은 주행을{" "}
@@ -713,7 +714,7 @@ const MotionModelsPage = () => {
                 ]},
             ]}/>
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     S. Thrun, W. Burgard, D. Fox,{" "}

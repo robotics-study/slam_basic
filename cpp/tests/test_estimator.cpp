@@ -140,6 +140,10 @@ TEST(Metrics, AteRpeGolden) {
   EXPECT_DOUBLE_EQ(slam::core::ate_rmse(ests, gts), 1.0);
   // RPE: both trajectories move exactly +x per step -> relative twist difference 0.
   EXPECT_DOUBLE_EQ(slam::core::rpe_rmse(ests, gts), 0.0);
+  // Turns of +3.1 and -3.1 rad differ by 2 pi - 6.2, not by 6.2.
+  std::vector<Pose> left{Pose{0.0, 0.0, 0.0}, Pose{0.0, 0.0, 3.1}};
+  std::vector<Pose> right{Pose{0.0, 0.0, 0.0}, Pose{0.0, 0.0, -3.1}};
+  EXPECT_NEAR(slam::core::rpe_rmse(left, right), 2.0 * M_PI - 6.2, 1e-12);
 }
 
 TEST(Metrics, MapIouAndLandmarks) {

@@ -33,7 +33,7 @@ the map.
 DRAW ORDER (part of the contract). The stream is Rng(seed), separate from the simulator's.
   t = 0  no draw: the start pose is known, all particles start there.
   t ≥ 1  for i = 0..M−1: gaussian ε_x, gaussian ε_y, gaussian ε_θ (two uniforms each);
-         afterwards ONE uniform, only if this step resamples.
+         afterward ONE uniform, only if this step resamples.
 Observations never draw. All sums run over ascending particle index, observations are
 processed in the order in which the simulator emits them.
 """
@@ -46,6 +46,7 @@ from dataclasses import dataclass
 from ..core.estimator import Capability, Estimator
 from ..core.geometry import pose_compose, robot_to_world, wrap
 from ..core.params import ParamSet
+from ..core.particles import effective_sample_size, pose_statistics, systematic
 from ..core.rng import Rng
 from ..core.trace import TraceRecorder
 from ..core.types import (
@@ -299,45 +300,15 @@ class FastSlam1(Estimator):
     def _resample(self) -> list[int] | None:
         """Systematic resampling below the threshold. Returns the ancestor of every new
         particle, or None if the set was kept."""
-        square = 0.0
-        for v in self._w:
-            square += v * v
-        if 1.0 / square >= self._threshold * float(self._m):
+        if effective_sample_size(self._w) >= self._threshold * float(self._m):
             return None
-        u = self._rng.uniform01() * self._inv_m
-        c = self._w[0]
-        i = 0
-        ancestors: list[int] = []
-        for _ in range(self._m):
-            while i < self._m - 1 and u > c:
-                i += 1
-                c += self._w[i]
-            ancestors.append(i)
-            u += self._inv_m
+        ancestors = systematic(self._w, self._rng.uniform01())
         self._particles = [self._particles[a] for a in ancestors]
         self._maps = [self._maps[a] for a in ancestors]
         self._w = [self._inv_m] * self._m
         return ancestors
 
     # --- readout --------------------------------------------------------------
-
-    def _pose(self) -> tuple[Pose, list[float]]:
-        x = y = s_sin = s_cos = 0.0
-        for p, w in zip(self._particles, self._w, strict=True):
-            x += w * p.x
-            y += w * p.y
-            s_sin += w * math.sin(p.theta)
-            s_cos += w * math.cos(p.theta)
-        theta = math.atan2(s_sin, s_cos)
-        var_x = var_y = var_t = 0.0
-        for p, w in zip(self._particles, self._w, strict=True):
-            dx = p.x - x
-            dy = p.y - y
-            dt = wrap(p.theta - theta)
-            var_x += w * (dx * dx)
-            var_y += w * (dy * dy)
-            var_t += w * (dt * dt)
-        return Pose(x, y, theta), [math.sqrt(var_x), math.sqrt(var_y), math.sqrt(var_t)]
 
     def _ids(self, tree: LandmarkTree) -> range | list[int]:
         """The landmark id of every slot of one particle's map."""
@@ -378,7 +349,7 @@ class FastSlam1(Estimator):
         else:
             weighted = self._observe(step.obs or ())
         ancestors = self._resample() if weighted else None
-        pose, cov = self._pose()
+        pose, cov = pose_statistics(self._particles, self._w)
         self._poses.append(pose)
         if recorder is not None:
             recorder.pose_estimated(step.t, pose, cov)

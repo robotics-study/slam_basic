@@ -216,7 +216,7 @@ class Wheels:
 
 
 def wheel_motion(left: float, right: float, base: float) -> Twist:
-    """Relative pose after the wheels rolled `left` and `right` metres."""
+    """Relative pose after the wheels rolled `left` and `right` meters."""
     return velocity_motion(Velocity(0.5 * (left + right), (right - left) / base, 1.0))
 
 

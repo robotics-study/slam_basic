@@ -214,7 +214,8 @@ const TriangulationPage = () => {
                         </tbody>
                     </table>
                     <p>
-                        A visual SLAM system therefore waits until the parallax exceeds a threshold before it creates a point. A
+                        A visual SLAM system therefore waits until the parallax exceeds a threshold before it creates a point
+                        (<PageLink slug="visual_odometry"/>). A
                         wide baseline also has a price: the two views of the point look different, which makes the matching
                         harder. Motion straight toward a point gives no parallax at all, because the point is then at the
                         epipole.
@@ -237,7 +238,7 @@ const TriangulationPage = () => {
                         </tbody>
                     </table>
                     <p>
-                        그래서 visual SLAM 시스템은 parallax가 threshold를 넘을 때까지 기다렸다가 점을 만든다. baseline이 길면 다른 문제가 생긴다. 두 영상에서 점의 모습이 달라져
+                        그래서 visual SLAM 시스템은 parallax가 threshold를 넘을 때까지 기다렸다가 점을 만든다(<PageLink slug="visual_odometry"/>). baseline이 길면 다른 문제가 생긴다. 두 영상에서 점의 모습이 달라져
                         matching이 어려워진다. 점을 향해 똑바로 움직이면 점이 epipole에 놓이므로 parallax가 생기지 않는다.
                     </p>
                 </>}
@@ -337,7 +338,7 @@ const TriangulationPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="q \sim R p + \rho\, t \quad\Rightarrow\quad \rho\, a = c, \qquad \rho = \frac{a^\top c}{a^\top a}, \qquad a = \begin{bmatrix} q_x t_z - t_x \\ q_y t_z - t_y \end{bmatrix}, \quad c = \begin{bmatrix} v_x - q_x v_z \\ v_y - q_y v_z \end{bmatrix}, \quad v = R p"/>
+            <BlockMath math="\begin{gathered} q \sim v + \rho\, t, \quad v = R p \quad\Rightarrow\quad \rho\, a = c, \qquad \rho = \frac{a^\top c}{a^\top a}, \\[4pt] a = \begin{bmatrix} q_x t_z - t_x \\ q_y t_z - t_y \end{bmatrix}, \qquad c = \begin{bmatrix} v_x - q_x v_z \\ v_y - q_y v_z \end{bmatrix} \end{gathered}"/>
             <Terms items={[
                 ["p,\\ q", t("normalized images in the first and the second camera", "첫 카메라와 둘째 카메라의 normalized image point")],
                 ["R,\\ t", t("pose that takes the first camera frame to the second", "첫 카메라 좌표를 둘째 카메라 좌표로 옮기는 pose")],
@@ -406,11 +407,12 @@ const TriangulationPage = () => {
                 en={<p>
                     The cost is linear in the number of cameras, and points are independent of each other as long as the poses
                     are fixed. The covariance assumes that the poses are exact. When poses and points are estimated together,
-                    their errors are correlated, and all of them are variables of one least-squares problem.
+                    their errors are correlated, and all of them are variables of one least-squares problem
+                    (<PageLink slug="bundle_adjustment"/>).
                 </p>}
                 ko={<p>
                     계산량은 카메라의 수에 비례하고, pose를 고정하면 점마다 따로 계산할 수 있다. 이 covariance는 pose가 정확하다고 가정한 값이다. pose와 점을 함께 추정하면 둘의 오차가 서로
-                    상관되므로, 모두 하나의 least-squares 문제의 변수로 둔다.
+                    상관되므로, 모두 하나의 least-squares 문제의 변수로 둔다(<PageLink slug="bundle_adjustment"/>).
                 </p>}
             />
 
@@ -418,12 +420,14 @@ const TriangulationPage = () => {
             <T
                 en={<p>
                     Two parallel cameras see one point. The triangulation is repeated with new pixel noise, and each result is a
-                    blue point. The red ellipsoid is the first-order covariance. The chart of the density compares the results
+                    blue point. The red ellipsoid is the first-order covariance. Errors across the viewing direction are
+                    drawn 20 times larger, since they are only a few millimeters. The chart of the density compares the results
                     with a Gaussian in the depth and a Gaussian in the inverse depth. With a small parallax only the second one
                     follows the samples.
                 </p>}
                 ko={<p>
-                    나란한 두 카메라가 점 하나를 본다. 픽셀 noise를 새로 뽑아 triangulation을 되풀이하며, 결과 하나가 파란 점 하나다. 빨간 타원체는 1차 covariance다. density 그래프에서는
+                    나란한 두 카메라가 점 하나를 본다. 픽셀 noise를 새로 뽑아 triangulation을 되풀이하며, 결과 하나가 파란 점 하나다. 빨간 타원체는 1차 covariance다. 옆 방향의
+                    오차는 몇 mm에 지나지 않으므로 20배로 늘여 그린다. density 그래프에서는
                     이 결과를 깊이의 Gaussian, inverse depth의 Gaussian과 비교한다. parallax가 작으면 inverse depth의 Gaussian만 sample과 맞는다.
                 </p>}
             />

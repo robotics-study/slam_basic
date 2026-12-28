@@ -51,6 +51,7 @@ TEST(EpisodeGolden, FeaturesThatAreOffLeaveTheStreamUntouched) {
 
 TEST(EpisodeGolden, InputStreamIsBitIdentical) {
   expect_digests({{"loop01_ambiguous_places", 0x55F518382BA8930C},
+                  {"loop01_scan_ring", 0x79CD1AD16C0A314C},
                   {"loop01_wrong_loops", 0x35A3AF29F5362D22},
                   {"office01_unknown_ids", 0xCA723BFF32AD3E1B},
                   {"room03_camera_imu", 0x5C44ABF35C6AB5C7},

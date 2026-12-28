@@ -13,6 +13,7 @@ export interface Series {
     points: Array<[number, number]>
     dash?: string
     dots?: boolean          // 선 대신 점으로 그린다
+    radius?: number         // 점의 반지름
 }
 
 interface LineChartProps {
@@ -58,8 +59,8 @@ const LineChart = ({x, y, series, label, at, height = 170}: LineChartProps) => {
             {at !== undefined && Number.isFinite(at) && (
                 <line x1={px(at)} x2={px(at)} y1={TOP} y2={height - BOTTOM} stroke="currentColor" strokeDasharray="3 3" opacity={0.8}/>
             )}
-            {series.map(({color, points, dash, dots}, k) => dots
-                ? known(points).map(([a, b], i) => <circle key={`${k}-${i}`} cx={px(a)} cy={py(b)} r={2.2} fill={color}/>)
+            {series.map(({color, points, dash, dots, radius = 2.2}, k) => dots
+                ? known(points).map(([a, b], i) => <circle key={`${k}-${i}`} cx={px(a)} cy={py(b)} r={radius} fill={color}/>)
                 : <polyline key={k} points={known(points).map(([a, b]) => `${px(a).toFixed(1)},${py(b).toFixed(1)}`).join(" ")}
                             fill="none" stroke={color} strokeWidth={1.8} strokeDasharray={dash}/>)}
         </svg>

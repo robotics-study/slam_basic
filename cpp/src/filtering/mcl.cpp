@@ -5,14 +5,13 @@
 #include <utility>
 
 #include "slam/core/geometry.hpp"
-#include "slam/core/libm.hpp"
+#include "slam/core/particles.hpp"
 #include "slam/core/sim.hpp"
 #include "slam/core/stats.hpp"
 
 // Bit-identical mirror of the Python module. exp/atan2 bind directly to libSystem's
-// scalar exp/atan2 (like log — no same-argument pair fold exists for them); the
-// readout's sin/cos PAIR on each θ routes through core/libm.hpp (see there for
-// why), and raycast already routes its own cos/sin. sqrt/floor are hardware
+// scalar exp/atan2 (like log — no same-argument pair fold exists for them), and raycast
+// and pose_statistics route their sin/cos through core/libm.hpp. sqrt/floor are hardware
 // instructions in both languages. Every float op rounds exactly where the Python
 // line does: individual multiply/add/subtract, no fusion (-ffp-contract=off).
 
@@ -220,43 +219,17 @@ void Mcl::update(const Step& step, TraceRecorder* recorder) {
     kld_update(step.odom, step.scan);
   }
 
-  // Readout (fixed order): weighted mean x, y ascending; then the circular heading
-  // from the sin/cos sums; then population variances in a second ascending pass
-  // (θ's deviation wrapped around the seam).
-  double x_hat = 0.0, y_hat = 0.0, s_sin = 0.0, s_cos = 0.0;
-  const int n = static_cast<int>(w_.size());
-  for (int i = 0; i < n; ++i) {
-    const size_t k = static_cast<size_t>(i);
-    const double wv = w_[k];
-    x_hat += wv * x_[k];
-    y_hat += wv * y_[k];
-    s_sin += wv * slam::core::libm_sin(theta_[k]);
-    s_cos += wv * slam::core::libm_cos(theta_[k]);
-  }
-  const double theta_hat = std::atan2(s_sin, s_cos);
-
-  double var_x = 0.0, var_y = 0.0, var_t = 0.0;
-  for (int i = 0; i < n; ++i) {
-    const size_t k = static_cast<size_t>(i);
-    const double wv = w_[k];
-    const double dx = x_[k] - x_hat;
-    const double dy = y_[k] - y_hat;
-    const double dt = slam::core::wrap(theta_[k] - theta_hat);
-    var_x += wv * (dx * dx);
-    var_y += wv * (dy * dy);
-    var_t += wv * (dt * dt);
-  }
-  std::array<double, 3> cov{std::sqrt(var_x), std::sqrt(var_y), std::sqrt(var_t)};
-
-  const Pose pose{x_hat, y_hat, theta_hat};
+  std::vector<Pose> poses;
+  poses.reserve(w_.size());
+  for (size_t i = 0; i < w_.size(); ++i) poses.push_back(Pose{x_[i], y_[i], theta_[i]});
+  const auto [pose, cov] = slam::core::pose_statistics(poses, w_);
   poses_.push_back(pose);
   if (recorder != nullptr) {
     recorder->pose_estimated(step.t, pose, cov);
     std::vector<Particle> cloud;
-    cloud.reserve(static_cast<size_t>(n));
-    for (int i = 0; i < n; ++i) {
-      const size_t k = static_cast<size_t>(i);
-      cloud.push_back(Particle{x_[k], y_[k], theta_[k], w_[k]});
+    cloud.reserve(w_.size());
+    for (size_t i = 0; i < w_.size(); ++i) {
+      cloud.push_back(Particle{x_[i], y_[i], theta_[i], w_[i]});
     }
     recorder->particles_updated(step.t, cloud);
   }

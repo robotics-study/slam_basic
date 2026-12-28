@@ -2,7 +2,7 @@
 // visual geometry의 추정 문제는 homogeneous system A x = 0이나 정해진 구조를 갖는 가장 가까운 행렬로 끝나고, 둘 다
 // SVD에서 읽는다. one-sided Jacobi 회전(Hestenes, J. SIAM 6(1), 1958)은 사칙연산과 sqrt만 쓰므로 세 언어의
 // 결과가 비트까지 같다. 합은 index가 커지는 순서로 0.0에서 시작한다.
-import {householderQr, Matrix, Vector, zeros} from "./leastSquares"
+import {cholesky, householderQr, Matrix, solveLower, Vector, zeros} from "./leastSquares"
 import {Rotation} from "./trace/types"
 
 // 두 열이 직교한다고 보는 사이각의 cosine이자, 열을 반올림 오차로 보는 (행렬 전체에 대한) 상대 크기.
@@ -32,6 +32,21 @@ export function congruence(j: Matrix, p: Matrix): Matrix {
         }
     }
     return out
+}
+
+// rows를 행으로 갖는 행렬 A의 A Aᵀ. 정확히 대칭이다.
+export const gramCovariance = (rows: Matrix): Matrix => {
+    const out = zeros(rows.length, rows.length)
+    for (let r = 0; r < rows.length; r++)
+        for (let c = r; c < rows.length; c++) out[r][c] = out[c][r] = dot(rows[r], rows[c])
+    return out
+}
+
+// symmetric positive definite 행렬의 역행렬.
+export function spdInverse(a: Matrix): Matrix {
+    const low = cholesky(a)
+    if (!low) throw new Error("inverse: the matrix is not positive definite")
+    return gramCovariance(a.map((_, r) => solveLower(low, a.map((_, c) => (r === c ? 1.0 : 0.0)))))
 }
 
 // row-major 3×3 배열과 행의 목록 사이의 변환.
@@ -128,7 +143,13 @@ const folded = (a: Matrix): Svd =>
 export const singularValues = (a: Matrix): Vector => folded(a).s
 
 // |a x|를 최소로 하는 단위벡터 x. 가장 작은 singular value의 right singular vector다.
-export const nullVector = (a: Matrix): Vector => folded(a).v.map((row) => row[row.length - 1])
+export const nullVector = (a: Matrix): Vector => nullSpace(a, 1)[0]
+
+// 작은 쪽부터 k개의 singular value에 해당하는 right singular vector. 가장 작은 것이 먼저다.
+export function nullSpace(a: Matrix, k: number): Vector[] {
+    const {v} = folded(a)
+    return Array.from({length: k}, (_, j) => v.map((row) => row[row.length - 1 - j]))
+}
 
 // Frobenius norm |R − m|을 최소로 하는 회전: u diag(1, 1, d) vᵀ, d = det(u vᵀ). 반사를 배제한다.
 export function nearestRotation(m: Rotation): Rotation {

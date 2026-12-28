@@ -19,7 +19,7 @@ from .types import Pose, Pose3, Rotation, Vec3
 
 IDENTITY: Rotation = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
 
-# Below this squared angle the coefficients that divide a cancelled difference by a power
+# Below this squared angle the coefficients that divide a canceled difference by a power
 # of the angle use their Taylor series instead.
 _SERIES_BELOW = 1e-2
 # The two highest coefficients of the SE(3) Jacobian lose more digits, so their series is

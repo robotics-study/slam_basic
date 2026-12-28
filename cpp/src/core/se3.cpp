@@ -7,7 +7,7 @@
 namespace slam::core {
 namespace {
 
-// Below this squared angle the coefficients that divide a cancelled difference by a power
+// Below this squared angle the coefficients that divide a canceled difference by a power
 // of the angle use their Taylor series instead.
 constexpr double kSeriesBelow = 1e-2;
 
@@ -155,6 +155,8 @@ Pose3 lift(const Pose& p) {
   double s = libm_sin(p.theta);
   return {{c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0}, {p.x, p.y, 0.0}};
 }
+
+Pose planar_pose(const Pose3& a) { return {a.t[0], a.t[1], std::atan2(a.r[3], a.r[0])}; }
 
 Quaternion to_quaternion(const Rotation& r) {
   double trace = r[0] + r[4] + r[8];

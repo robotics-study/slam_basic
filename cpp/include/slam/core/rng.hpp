@@ -109,7 +109,7 @@ class Rng {
 };
 
 // The k-th independent stream of a scenario seed. The seed is scrambled before k is mixed
-// in, so neighbouring seeds do not share substreams.
+// in, so neighboring seeds do not share substreams.
 inline Rng substream(long long seed, Stream k) {
   uint64_t scrambled = Rng(seed).next_u64() ^ static_cast<uint64_t>(k);
   return Rng(static_cast<long long>(Rng(static_cast<long long>(scrambled)).next_u64()));

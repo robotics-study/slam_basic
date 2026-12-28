@@ -15,6 +15,7 @@ import math
 from itertools import pairwise
 
 import pytest
+
 from slam.core.stats import chi2_cdf, chi2_quantile, inv_norm_cdf, normal_cdf
 
 

@@ -96,8 +96,9 @@ interface Run {
     from: number;                      // 재생을 시작할 이벤트
 }
 
-// 주행이 끝난 뒤에 한꺼번에 최적화하는 추정기의 첫 iterate. 주행하면서 추정하는 알고리즘이면 0이다.
+// 주행이 끝난 뒤에 한꺼번에 최적화하는 추정기의 첫 iterate. 주행하면서 추정하거나 지도를 만드는 알고리즘이면 0이다.
 const firstIterate = (scene: SlamScene): number => {
+    if (scene.mapDiffs.length > 0) return 0
     const [first, last] = [scene.trajectories.at(0), scene.steps.at(-1)]
     return first && last && first.seq > last.seq ? first.seq : 0
 }

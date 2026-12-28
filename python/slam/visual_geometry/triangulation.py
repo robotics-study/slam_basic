@@ -11,19 +11,17 @@ from __future__ import annotations
 import math
 
 from ..core.camera import project, projection_jacobian
-from ..core.factors import diagonal
+from ..core.factors import pose3_variable
 from ..core.least_squares import (
     Matrix,
     Options,
-    Residual,
-    Variable,
-    Vector,
     cholesky,
     optimize,
     solve_cholesky,
     zeros,
 )
 from ..core.linalg import null_vector
+from ..core.reprojection import point3_variable, reprojection_residual, to_vec3
 from ..core.se3 import act_inverse, inverse, rotate
 from ..core.types import CameraConfig, Point, Pose3, Vec3
 
@@ -50,25 +48,15 @@ def triangulate(cameras: list[Pose3], points: list[Point]) -> Vec3 | None:
     return (x0 / w, x1 / w, x2 / w)
 
 
-def _reprojection(pose: Pose3, camera: CameraConfig, pixel: Point) -> Residual:
-    """Measured minus predicted pixel as a function of the world point."""
-
-    def evaluate(values: list[Vector]) -> tuple[Vector, list[Matrix]]:
-        p = act_inverse(pose, (values[0][0], values[0][1], values[0][2]))
-        u, v = project(camera, p)
-        rows = [rotate(pose.r, (-a, -b, -c)) for a, b, c in projection_jacobian(camera, p)]
-        return [pixel[0] - u, pixel[1] - v], [[list(row) for row in rows]]
-
-    return Residual((0,), diagonal(1.0, 1.0), evaluate)
-
-
 def refine(
     cameras: list[Pose3], camera: CameraConfig, pixels: list[Point], start: Vec3
 ) -> Vec3:
     """The point with the smallest sum of squared reprojection errors near `start`."""
-    residuals = [_reprojection(c, camera, z) for c, z in zip(cameras, pixels, strict=True)]
-    found = optimize([Variable([*start], 3)], residuals, Options(step_tolerance=1e-9)).state[0]
-    return (found[0], found[1], found[2])
+    variables = [point3_variable(start)] + [pose3_variable(c, fixed=True) for c in cameras]
+    residuals = [
+        reprojection_residual(k + 1, 0, camera, [*pixel]) for k, pixel in enumerate(pixels)
+    ]
+    return to_vec3(optimize(variables, residuals, Options(step_tolerance=1e-9)).state[0])
 
 
 def reprojection_error(

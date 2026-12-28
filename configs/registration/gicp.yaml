@@ -1,0 +1,67 @@
+# gicp — LiDAR scan을 직전 scan에 맞추는 Generalized ICP (Segal, Haehnel & Thrun, RSS 2009). residual 하나로 point-to-point ICP
+# (Besl & McKay 1992)와 point-to-plane ICP(Chen & Medioni 1992)도 실행한다. start pose와 start velocity는 시나리오에서 주어지고
+# odometry는 읽지 않는다. sweep 안의 motion distortion은 보정하지 않는다.
+algorithm: gicp
+section: registration
+params:
+  - name: residual
+    type: enum
+    choices: [point_to_point, point_to_plane, gicp]
+    default: gicp
+    description: >-
+      짝지은 두 점의 차이 e의 비용 eᵀMe에서 M을 정하는 방법. point_to_point = I/σ², point_to_plane = target normal n으로 만든
+      nnᵀ/σ², gicp = (C_B + R C_A Rᵀ)⁻¹.
+  - name: neighbors
+    type: int
+    default: 20
+    min: 3
+    max: 100
+    description: normal을 구할 때 쓰는 가장 가까운 점의 수 (자기 자신 포함). 논문도 20개를 쓴다.
+  - name: stride
+    type: int
+    default: 4
+    min: 1
+    max: 100
+    description: source scan에서 이 간격으로 점을 골라 정렬한다. target은 모든 점을 쓴다.
+  - name: sigma
+    type: float
+    default: 0.03
+    min: 0.001
+    max: 1.0
+    description: >-
+      표면에 수직인 방향의 표준편차(m). gicp의 covariance는 이 방향으로 σ², 표면 안에서 1 m²이다.
+  - name: d_max
+    type: float
+    default: 1.0
+    min: 0.05
+    max: 20.0
+    description: 짝지을 수 있는 가장 먼 거리(m).
+  - name: threshold
+    type: float
+    default: 0.0
+    min: 0.0
+    max: 1000000.0
+    description: Cauchy loss의 문턱값. eᵀMe 단위다. 0이면 모든 쌍의 가중치가 1이다.
+  - name: min_information
+    type: float
+    default: 0.002
+    min: 0.0
+    max: 1.0
+    description: >-
+      normal equation의 행렬 H를 가중치의 합 Σw/σ²으로 나눈 값의 eigenvalue가 이보다 작은 방향은 갱신하지 않는다. 그 방향의
+      pose는 초기값(직전 스텝의 운동)을 유지한다. 0이면 모든 방향을 갱신한다.
+  - name: eps
+    type: float
+    default: 1.0e-06
+    min: 1.0e-12
+    max: 0.1
+    description: 갱신량의 가장 큰 성분(m, rad)이 이 값 이하이면 수렴으로 본다.
+  - name: max_iterations
+    type: int
+    default: 30
+    min: 1
+    max: 1000
+    description: scan 한 쌍에 쓰는 반복의 상한.
+scenarios:
+  - hall01_lidar_loop
+  - corridor04_lidar_degenerate

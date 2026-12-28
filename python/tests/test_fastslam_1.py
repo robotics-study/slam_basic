@@ -23,6 +23,7 @@ from conftest import SCENARIO_DIR, config
 from slam.core.geometry import pose_compose, robot_to_world
 from slam.core.metrics import evaluate
 from slam.core.params import ParamError, ParamSet, ParamValue
+from slam.core.particles import pose_statistics
 from slam.core.rng import Rng
 from slam.core.sim import build_episode
 from slam.core.trace import TraceRecorder
@@ -311,7 +312,7 @@ def test_many_particles_approach_the_ekf_marginals() -> None:
     result = est.run(short, None)
     ekf = EkfSlam(_params("ekf_slam"))
     reference = ekf.run(short, None)
-    _, std = est._pose()
+    _, std = pose_statistics(est._particles, est._w)
     for i in range(3):
         assert std[i] == pytest.approx(math.sqrt(ekf._p[i][i]), rel=0.15)
     p, q = result.poses[-1], reference.poses[-1]

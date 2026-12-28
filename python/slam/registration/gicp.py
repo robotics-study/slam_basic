@@ -29,7 +29,6 @@ import numpy as np
 
 from ..core.alignment import (
     Floats,
-    cauchy_weights,
     moved,
     normal_equations,
     outer,
@@ -40,11 +39,13 @@ from ..core.alignment import (
     symmetric_inverse,
     turned,
 )
+from ..core.deskew import first_motion
 from ..core.estimator import Capability, Estimator
 from ..core.kdtree import KdTree
 from ..core.least_squares import Matrix
 from ..core.lidar import Lidar
 from ..core.params import ParamSet
+from ..core.robust_loss import cauchy
 from ..core.se3 import IDENTITY, compose, planar_pose
 from ..core.trace import TraceRecorder
 from ..core.types import EstimateResult, Pose, Pose3, Step
@@ -118,7 +119,9 @@ def align(source: Floats, normals: Floats, target: Surface, start: Pose3, s: Set
         e = y - target.points[paired]
         m = information(s.residual, s.sigma, pose, normals[kept], target.normals[paired])
         square = squared_errors(e, m)
-        weight = cauchy_weights(square, s.threshold) if s.threshold > 0.0 else np.ones(len(y))
+        weight = np.ones(len(y))
+        if s.threshold > 0.0:
+            weight = np.array([cauchy(chi2, s.threshold) for chi2 in square.tolist()])
         h, b = normal_equations(y, e, m, weight)
         # The cost and the total weight, in row order like every other sum.
         cost, total = np.cumsum(np.stack([weight * square, weight], axis=1), axis=0)[-1].tolist()
@@ -162,11 +165,12 @@ class Gicp(Estimator):
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
         episode = self.episode
-        if episode is None or episode.lidar is None or episode.tick is None or episode.start is None:
-            raise ValueError("gicp needs the data sheet of the LiDAR and the start pose")
+        assert episode is not None and episode.lidar is not None
+        assert episode.tick is not None and episode.start is not None
         if self._lidar is None:
             self._lidar = Lidar(episode.lidar, episode.tick)
             self._pose = episode.start.pose
+            self._motion = first_motion(episode.start, float(episode.lidar.every) * episode.tick)
         if step.cloud is not None:
             points = moved(self._lidar.mount, self._lidar.decode(step.cloud).points)
             scan = Surface(points, self._neighbors)
@@ -175,7 +179,8 @@ class Gicp(Estimator):
                     points[:: self._stride], scan.normals[:: self._stride],
                     self._previous, self._motion, self._settings,
                 ).pose
-                self._pose = compose(self._pose, self._motion)
+            # The first scan has no predecessor and keeps the motion of the start velocity.
+            self._pose = compose(self._pose, self._motion)
             self._previous = scan
         pose = planar_pose(self._pose)
         self._poses.append(pose)

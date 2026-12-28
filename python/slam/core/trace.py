@@ -307,7 +307,7 @@ class TraceRecorder:
         self._emit("landmarks_updated", {"t": t, "estimated": entries})
 
     def pose3_estimated(self, t: int, pose: Pose3) -> None:
-        # The estimated camera pose T_world_camera at step t.
+        # The estimated camera pose T_world_camera at step t; T_world_body from a LiDAR alone.
         self._emit("pose3_estimated", {"t": t, "pose3": _pose3(pose)})
 
     def points_updated(self, t: int, points: Mapping[int, Vec3]) -> None:

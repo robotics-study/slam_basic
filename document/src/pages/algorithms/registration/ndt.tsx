@@ -739,7 +739,7 @@ run(step):
                         <code>cell_size</code> has a clear effect here. Widening it from 0.5 to 1.0 makes the clusters larger and the Gaussians
                         wider, and ATE drops to about 0.030. (A size of 0.25, which is not on the chip, gives about 0.040.) Setting{" "}
                         <code>max_iters</code> from 64 to 1 leaves a single Newton step per scan, and ATE rises to about 0.216. Setting{" "}
-                        <code>lam0</code> from 1e-6 to 1e-3 raises the initial damping by three orders of magnitude, and ATE becomes about 0.087.
+                        <code>lam0</code> from 10⁻⁶ to 10⁻³ raises the initial damping by three orders of magnitude, and ATE becomes about 0.087.
                         A different λ changes the steps, and the solver can end at a different local solution.
                     </p>
                 </>}
@@ -751,7 +751,7 @@ run(step):
                     <p>
                         <code>cell_size</code>의 영향이 뚜렷하다. 0.5에서 1.0으로 키우면 cluster가 커지고 Gaussian이 넓어져 ATE가 약 0.030으로
                         줄어든다(칩에는 없지만 0.25로 줄이면 약 0.040이다). <code>max_iters</code>를 64에서 1로 바꾸면 스캔마다 Newton step을 한
-                        번만 밟아 ATE가 약 0.216으로 커진다. <code>lam0</code>를 1e-6에서 1e-3으로 바꾸면 초기 감쇠가 천 배 커지고 ATE는 약
+                        번만 밟아 ATE가 약 0.216으로 커진다. <code>lam0</code>를 10⁻⁶에서 10⁻³으로 바꾸면 초기 감쇠가 천 배 커지고 ATE는 약
                         0.087이 된다. λ가 달라지면 스텝이 달라져 다른 local solution에 도달할 수 있다.
                     </p>
                 </>}

@@ -110,6 +110,12 @@ def symmetric_eigen(m: Floats) -> tuple[Floats, Floats]:
     )
 
 
+def lengths(p: Floats) -> Floats:
+    """The length of every row."""
+    out: Floats = np.sqrt(p[:, 0] * p[:, 0] + p[:, 1] * p[:, 1] + p[:, 2] * p[:, 2])
+    return out
+
+
 def outer(n: Floats) -> Floats:
     """n n^T for every row, six entries each."""
     x, y, z = n[:, 0], n[:, 1], n[:, 2]
@@ -154,9 +160,9 @@ def normal_equations(y: Floats, e: Floats, m: Floats, w: Floats) -> tuple[Matrix
     error and `w` its weight."""
     scaled = w[:, None] * m
     force = _apply(scaled, e)
-    # Column c of -M [y]_x is y x (row c of M); the lower right block is [y]_x M [y]_x^T.
+    # Row r of -M [y]_x is y x (row r of M); the lower right block is [y]_x M [y]_x^T.
     rows = [scaled[:, [0, 1, 2]], scaled[:, [1, 3, 4]], scaled[:, [2, 4, 5]]]
-    corner = [_crossed(y, row) for row in rows]  # corner[r][:, c] = (M [y]_x^T)[r, c]
+    corner = [_crossed(y, row) for row in rows]
     lower = [_crossed(y, np.stack([block[:, c] for block in corner], axis=1)) for c in range(3)]
     total = _total(np.concatenate(
         [scaled, *corner, lower[0], lower[1][:, 1:], lower[2][:, 2:],
@@ -197,9 +203,3 @@ def solve_determined(h: Matrix, b: Vector, minimum: float = 0.0) -> tuple[Vector
 def step_pose(x: Vector) -> Pose3:
     """Exp(x) of a step x = (rho, phi)."""
     return se3_exp((x[0], x[1], x[2]), (x[3], x[4], x[5]))
-
-
-def cauchy_weights(square: Floats, threshold: float) -> Floats:
-    """1 / (1 + s / threshold), the weights that iteratively reweighted least squares gives
-    to squared errors s under the Cauchy loss."""
-    return 1.0 / (1.0 + square / threshold)

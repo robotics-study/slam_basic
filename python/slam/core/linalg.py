@@ -190,11 +190,16 @@ def singular_values(a: Matrix) -> Vector:
     return _folded(a).s
 
 
+def null_space(a: Matrix, k: int) -> list[Vector]:
+    """The right singular vectors of the k smallest singular values, smallest first."""
+    v = _folded(a).v
+    return [[row[len(v) - 1 - j] for row in v] for j in range(k)]
+
+
 def null_vector(a: Matrix) -> Vector:
     """The unit x that minimizes |a x|: the right singular vector of the smallest
     singular value. For a system with fewer rows than columns, one solution of a x = 0."""
-    v = _folded(a).v
-    return [row[-1] for row in v]
+    return null_space(a, 1)[0]
 
 
 def _folded(a: Matrix) -> Svd:

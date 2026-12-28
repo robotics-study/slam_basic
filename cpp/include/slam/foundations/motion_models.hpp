@@ -80,7 +80,7 @@ struct Wheels {
   double base = 1.0;
 };
 
-// Relative pose after the wheels rolled `left` and `right` metres.
+// Relative pose after the wheels rolled `left` and `right` meters.
 core::Twist wheel_motion(double left, double right, double base);
 
 // True poses of a robot that drives a square according to its own odometry: the start, then

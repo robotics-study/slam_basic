@@ -3,6 +3,7 @@ import * as THREE from "three"
 import {useTr} from "../../libs/i18n"
 import {useCanvasColors} from "../../libs/useTheme"
 import {WheeledRobot} from "../../libs/wheeledRobot"
+import {discard} from "./discard"
 import {fieldAspect, FieldProps, Ground, Layer, RobotLayer, wholeOf, XY} from "./Field"
 import {fieldObject, floorGrid} from "./fieldObjects"
 import StageBox from "./StageBox"
@@ -84,16 +85,7 @@ const FieldStage = (props: FieldProps) => {
 
         const shown = new Map<string, Shown>()
         const drop = (key: string, item: Shown) => {
-            if (item.object) {
-                scene.remove(item.object)
-                item.object.traverse((o) => {
-                    if (o instanceof THREE.InstancedMesh) o.dispose()
-                    if (o instanceof THREE.Mesh) {
-                        o.geometry.dispose()
-                        for (const m of [o.material].flat()) m.dispose()
-                    }
-                })
-            }
+            if (item.object) discard(item.object)
             shown.delete(key)
         }
         const addRobot = (key: string, layer: RobotLayer) => {
@@ -227,7 +219,7 @@ const FieldStage = (props: FieldProps) => {
                     className="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded border border-border bg-surface text-[11px] text-muted hover:text-[var(--accent)]">
                 {above ? t("3D view", "비스듬히 보기") : t("top view", "위에서 보기")}
             </button>
-            <span className="absolute left-2 bottom-1 text-[10px] text-muted pointer-events-none hidden sm:block">
+            <span className="absolute left-1.5 bottom-1.5 px-1 rounded bg-surface text-[10px] text-muted pointer-events-none hidden sm:block">
                 {props.edit
                     ? t("right-drag: rotate, Shift-drag: move, Ctrl/⌘ + wheel: zoom", "오른쪽 버튼으로 끌기: 회전, Shift+끌기: 이동, Ctrl/⌘+휠: 확대, 축소")
                     : t("drag: rotate, right-drag: move, Ctrl/⌘ + wheel: zoom", "끌기: 회전, 오른쪽 버튼으로 끌기: 이동, Ctrl/⌘+휠: 확대, 축소")}

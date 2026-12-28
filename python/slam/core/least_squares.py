@@ -417,7 +417,7 @@ def factorize(
     damping: Damping = "diagonal",
 ) -> BlockCholesky | None:
     """Eliminate the variables one at a time in `order`. Removing a variable connects all
-    its remaining neighbours, which is where fill-in comes from. None when H (plus the
+    its remaining neighbors, which is where fill-in comes from. None when H (plus the
     damping) is not positive definite."""
     order = check_order(system, order)
     dims = system.dims

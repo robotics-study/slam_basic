@@ -5,13 +5,12 @@
 #include <utility>
 
 #include "slam/core/geometry.hpp"
-#include "slam/core/libm.hpp"
+#include "slam/core/particles.hpp"
 #include "slam/core/sim.hpp"
 
 // Bit-identical mirror of the Python module. exp/atan2 bind directly to libSystem's
-// scalar exp/atan2 (like log — no same-argument pair fold exists for them); the
-// readout's sin/cos PAIR on each θ routes through core/libm.hpp (see there for
-// why), and raycast already routes its own cos/sin. sqrt/floor are hardware
+// scalar exp/atan2 (like log — no same-argument pair fold exists for them), and raycast
+// and pose_statistics route their sin/cos through core/libm.hpp. sqrt/floor are hardware
 // instructions in both languages. Every float op rounds exactly where the Python
 // line does: individual multiply/add/subtract, no fusion (-ffp-contract=off).
 
@@ -138,29 +137,12 @@ void ParticleFilter::resample_if_effective() {
   // sampler): ONE uniform draw scaled into [0, 1/N), then a walk of the cumulative
   // weights picking ancestors — strict `>` at every comparison, and the loop keeps
   // its final (unused) u += 1/N so all languages step alike.
-  double ess_den = 0.0;
-  for (int i = 0; i < n_; ++i) {
-    const double wv = w_[static_cast<size_t>(i)];
-    ess_den += wv * wv;
-  }
-  const double ess = 1.0 / ess_den;
-  if (ess < static_cast<double>(n_) / 2.0) {
-    double u = rng_.uniform01() * inv_n_;
-    int i = 0;
-    double c = w_[0];
+  if (slam::core::effective_sample_size(w_) < static_cast<double>(n_) / 2.0) {
     std::vector<double> xs, ys, ths;
-    xs.reserve(static_cast<size_t>(n_));
-    ys.reserve(static_cast<size_t>(n_));
-    ths.reserve(static_cast<size_t>(n_));
-    for (int j = 0; j < n_; ++j) {
-      while (i < n_ - 1 && u > c) {
-        i += 1;
-        c += w_[static_cast<size_t>(i)];
-      }
-      xs.push_back(x_[static_cast<size_t>(i)]);
-      ys.push_back(y_[static_cast<size_t>(i)]);
-      ths.push_back(theta_[static_cast<size_t>(i)]);
-      u += inv_n_;  // including the final, unused increment — fixed loop shape
+    for (const int a : slam::core::systematic(w_, rng_.uniform01())) {
+      xs.push_back(x_[static_cast<size_t>(a)]);
+      ys.push_back(y_[static_cast<size_t>(a)]);
+      ths.push_back(theta_[static_cast<size_t>(a)]);
     }
     x_ = std::move(xs);
     y_ = std::move(ys);
@@ -177,42 +159,17 @@ void ParticleFilter::update(const Step& step, TraceRecorder* recorder) {
   if (step.has_scan && !step.scan.empty()) weight(step.scan);
   resample_if_effective();
 
-  // Readout (fixed order): weighted mean x, y ascending; then the circular heading
-  // from the sin/cos sums; then population variances in a second ascending pass
-  // (θ's deviation wrapped around the seam).
-  double x_hat = 0.0, y_hat = 0.0, s_sin = 0.0, s_cos = 0.0;
-  for (int i = 0; i < n_; ++i) {
-    const size_t k = static_cast<size_t>(i);
-    const double wv = w_[k];
-    x_hat += wv * x_[k];
-    y_hat += wv * y_[k];
-    s_sin += wv * slam::core::libm_sin(theta_[k]);
-    s_cos += wv * slam::core::libm_cos(theta_[k]);
-  }
-  const double theta_hat = std::atan2(s_sin, s_cos);
-
-  double var_x = 0.0, var_y = 0.0, var_t = 0.0;
-  for (int i = 0; i < n_; ++i) {
-    const size_t k = static_cast<size_t>(i);
-    const double wv = w_[k];
-    const double dx = x_[k] - x_hat;
-    const double dy = y_[k] - y_hat;
-    const double dt = slam::core::wrap(theta_[k] - theta_hat);
-    var_x += wv * (dx * dx);
-    var_y += wv * (dy * dy);
-    var_t += wv * (dt * dt);
-  }
-  std::array<double, 3> cov{std::sqrt(var_x), std::sqrt(var_y), std::sqrt(var_t)};
-
-  const Pose pose{x_hat, y_hat, theta_hat};
+  std::vector<Pose> poses;
+  poses.reserve(w_.size());
+  for (size_t i = 0; i < w_.size(); ++i) poses.push_back(Pose{x_[i], y_[i], theta_[i]});
+  const auto [pose, cov] = slam::core::pose_statistics(poses, w_);
   poses_.push_back(pose);
   if (recorder != nullptr) {
     recorder->pose_estimated(step.t, pose, cov);
     std::vector<Particle> cloud;
-    cloud.reserve(static_cast<size_t>(n_));
-    for (int i = 0; i < n_; ++i) {
-      const size_t k = static_cast<size_t>(i);
-      cloud.push_back(Particle{x_[k], y_[k], theta_[k], w_[k]});
+    cloud.reserve(w_.size());
+    for (size_t i = 0; i < w_.size(); ++i) {
+      cloud.push_back(Particle{x_[i], y_[i], theta_[i], w_[i]});
     }
     recorder->particles_updated(step.t, cloud);
   }

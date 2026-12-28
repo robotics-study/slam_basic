@@ -5,12 +5,12 @@
 
 #include "slam/core/factors.hpp"
 #include "slam/core/linalg.hpp"
+#include "slam/core/reprojection.hpp"
 #include "slam/core/se3.hpp"
 
 namespace slam::visual_geometry {
 
 using core::CameraConfig;
-using core::Evaluation;
 using core::Matrix;
 using core::Pixel;
 using core::Point;
@@ -25,21 +25,6 @@ namespace {
 // to working precision.
 constexpr double kAtInfinity = 1e-12;
 constexpr double kInfinity = std::numeric_limits<double>::infinity();
-
-// Measured minus predicted pixel as a function of the world point.
-core::Residual reprojection(const Pose3& pose, const CameraConfig& camera, const Pixel& pixel) {
-  auto evaluate = [pose, camera, pixel](const std::vector<Vector>& values) -> Evaluation {
-    const Vec3 p = core::act_inverse(pose, {values[0][0], values[0][1], values[0][2]});
-    const Pixel seen = core::project(camera, p);
-    Matrix rows;
-    for (const Vector& j : core::projection_jacobian(camera, p)) {
-      const Vec3 row = core::rotate(pose.r, {-j[0], -j[1], -j[2]});
-      rows.push_back({row[0], row[1], row[2]});
-    }
-    return {{pixel.u - seen.u, pixel.v - seen.v}, {rows}};
-  };
-  return {{0}, core::diagonal({1.0, 1.0}), evaluate};
-}
 
 }  // namespace
 
@@ -64,17 +49,16 @@ std::optional<Vec3> triangulate(const std::vector<Pose3>& cameras,
 
 Vec3 refine(const std::vector<Pose3>& cameras, const CameraConfig& camera,
             const std::vector<Pixel>& pixels, const Vec3& start) {
+  std::vector<core::Variable> variables{core::point3_variable(start)};
   std::vector<core::Residual> residuals;
   for (size_t i = 0; i < cameras.size(); ++i) {
-    residuals.push_back(reprojection(cameras[i], camera, pixels[i]));
+    variables.push_back(core::pose3_variable(cameras[i], true));
+    residuals.push_back(core::reprojection_residual(static_cast<int>(i) + 1, 0, camera,
+                                                    {pixels[i].u, pixels[i].v}));
   }
-  core::Variable point;
-  point.value = {start[0], start[1], start[2]};
-  point.dim = 3;
   core::Options options;
   options.step_tolerance = 1e-9;
-  const Vector found = core::optimize({point}, residuals, options).state[0];
-  return {found[0], found[1], found[2]};
+  return core::to_vec3(core::optimize(variables, residuals, options).state[0]);
 }
 
 double reprojection_error(const std::vector<Pose3>& cameras, const CameraConfig& camera,

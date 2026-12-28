@@ -37,7 +37,7 @@ double rpe_rmse(const std::vector<Pose>& poses, const std::vector<Pose>& gts) {
     Twist e_gt = pose_minus(gts[t - 1], gts[t]);
     double dx = e_hat.dx - e_gt.dx;
     double dy = e_hat.dy - e_gt.dy;
-    double dt = e_hat.dtheta - e_gt.dtheta;
+    double dt = wrap(e_hat.dtheta - e_gt.dtheta);
     total += dx * dx + dy * dy + dt * dt;
   }
   return std::sqrt(total / static_cast<double>(poses.size() - 1));
@@ -151,11 +151,11 @@ RelativeError relative_error(const std::vector<Pose>& poses, const std::vector<P
   if (poses.size() != gts.size()) {
     throw std::invalid_argument("relative errors need one estimate per ground-truth step");
   }
-  std::vector<double> travelled{0.0};
+  std::vector<double> traveled{0.0};
   for (size_t i = 1; i < gts.size(); ++i) {
     const double dx = gts[i].x - gts[i - 1].x;
     const double dy = gts[i].y - gts[i - 1].y;
-    travelled.push_back(travelled.back() + std::sqrt(dx * dx + dy * dy));
+    traveled.push_back(traveled.back() + std::sqrt(dx * dx + dy * dy));
   }
   double square = 0.0;
   double angle = 0.0;
@@ -163,7 +163,7 @@ RelativeError relative_error(const std::vector<Pose>& poses, const std::vector<P
   size_t end = 0;
   for (size_t start = 0; start < gts.size(); ++start) {
     // Equal steps add up to the distance only within rounding.
-    while (end < gts.size() && travelled[end] - travelled[start] < distance - 1e-9) ++end;
+    while (end < gts.size() && traveled[end] - traveled[start] < distance - 1e-9) ++end;
     if (end == gts.size()) break;
     const Twist moved = pose_minus(poses[start], poses[end]);
     const Twist truth = pose_minus(gts[start], gts[end]);

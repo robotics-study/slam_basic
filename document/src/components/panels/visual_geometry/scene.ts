@@ -5,7 +5,7 @@ import {project} from "../../../libs/camera";
 import {GridMap} from "../../../libs/grid";
 import {actInverse} from "../../../libs/se3";
 import {hiddenBy} from "../../../libs/sim";
-import {LoadedScenario, loadScenario} from "../../../libs/trace/load";
+import {LoadedScenario, loadScenario, ScenarioJson} from "../../../libs/trace/load";
 import {CameraConfig, Point, PointsConfig, Pose3, Vec3} from "../../../libs/trace/types";
 import {placePoints} from "../../../libs/points";
 
@@ -19,12 +19,13 @@ export interface Room {
     camera: CameraConfig
     poses3: number[][]
     seed: number
+    scenario: ScenarioJson
 }
 
-function furnish({grid, scenario}: LoadedScenario): Room {
+export function furnish({grid, scenario}: Pick<LoadedScenario, "grid" | "scenario">): Room {
     const {camera, points, poses3, seed} = scenario
     if (!camera || !points || !poses3) throw new Error(`${SCENARIO} has no camera`)
-    return {grid, points: placePoints(points as PointsConfig, grid, seed), camera, poses3, seed}
+    return {grid, points: placePoints(points as PointsConfig, grid, seed), camera, poses3, seed, scenario}
 }
 
 export function useRoom(): {room: Room | null; error: string | null} {

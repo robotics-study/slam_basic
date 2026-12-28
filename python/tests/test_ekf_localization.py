@@ -10,6 +10,7 @@ import math
 import numpy as np
 import pytest
 from conftest import SCENARIO_DIR, config
+
 from slam.core.geometry import wrap
 from slam.core.metrics import ate_rmse, evaluate, nees, nees_bounds
 from slam.core.params import ParamError, ParamSet

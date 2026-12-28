@@ -240,7 +240,7 @@ export interface TraceEvent {
     imu_gt?: ImuTruth;
     // step_observed 선택 (lidar 시나리오): range image. libs/lidar의 Lidar.decode가 점으로 바꾼다.
     cloud?: number[];
-    // pose3_estimated 전용: 추정한 T_world_camera.
+    // pose3_estimated 전용: 추정한 T_world_camera. LiDAR만 쓰는 알고리즘은 T_world_body.
     pose3?: TracePose3;
     // points_updated 전용: 3D 점의 현재 추정.
     points3?: Array<{ id: number; x: number; y: number; z: number }>;

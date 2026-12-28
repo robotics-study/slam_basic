@@ -1,6 +1,6 @@
 import {useMemo} from "react";
 import {betweenError, poseInformation} from "../../../libs/factors";
-import {cauchy, dynamicCovarianceScaling, huber, maxMixture} from "../../../libs/algorithms/robust-loss";
+import {cauchy, dynamicCovarianceScaling, huber, maxMixture} from "../../../libs/robustLoss";
 import {RobustMethod} from "../../../libs/algorithms/robust-backend";
 import {PALETTES, SlamScene} from "../../../libs/trace/timeline";
 import {ParamValue} from "../../../libs/trace/types";

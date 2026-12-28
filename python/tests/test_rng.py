@@ -99,5 +99,5 @@ def test_bernoulli_below_poisson_statistics() -> None:
 def test_substream_golden_and_independence() -> None:
     assert substream(42, Stream.LOOP_TRUE).next_u64() == 0x93BE8420BB55B94C
     assert substream(42, Stream.LOOP_RANDOM).next_u64() == 0x2CE02C4EE4D2EA09
-    # Neighbouring seeds share no stream even when seed + k coincides.
+    # Neighboring seeds share no stream even when seed + k coincides.
     assert substream(41, Stream.LOOP_ALIAS).next_u64() != 0x93BE8420BB55B94C

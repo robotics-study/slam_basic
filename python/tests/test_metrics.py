@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 import pytest
+
 from slam.core.geometry import pose_compose
 from slam.core.metrics import (
     Similarity,
@@ -167,6 +168,10 @@ def test_the_metrics_of_the_tables() -> None:
     assert ate_rmse(shifted, truth) == pytest.approx(5.0)
     assert rpe_rmse(shifted, truth) == pytest.approx(0.0, abs=1e-12)
     assert rpe_rmse(truth[:1], truth[:1]) == 0.0
+    # Turns of +3.1 and -3.1 rad differ by 2 pi - 6.2, not by 6.2.
+    start = Pose(0.0, 0.0, 0.0)
+    turns = [start, Pose(0.0, 0.0, 3.1)], [start, Pose(0.0, 0.0, -3.1)]
+    assert rpe_rmse(*turns) == pytest.approx(2.0 * math.pi - 6.2)
     seen = [LandmarkEstimate(0, 1.0, 1.0, 0.1, 0.1), LandmarkEstimate(9, 0.0, 0.0, 0.1, 0.1)]
     assert landmark_rmse(seen, [(1.0, 3.0)]) == 2.0
     assert landmark_rmse(seen[1:], [(1.0, 3.0)]) is None

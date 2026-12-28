@@ -132,13 +132,13 @@ const SlamField = ({map, width, scene, cutoff, particle, onPaintCell}: SlamField
         }}
     }, [cloud, thin, palette])
 
-    // particle마다 지도를 가진 실행: 모든 particle의 trajectory와 landmark를 옅게 깔고, 고른 particle 하나를 짙게 세운다.
+    // trajectory를 추정하는 particle filter(ancestors를 내보낸다): 모든 particle의 trajectory와 landmark를 옅게 깔고, 고른 particle 하나를 짙게 세운다.
     // resampling으로 조상을 공유하는 구간은 한 줄로 겹친다.
     const own = until(scene.particleMaps, cutoff).at(-1)
     const clouds = until(scene.clouds, cutoff).length
     const hypotheses = useMemo<Layers>(() => {
-        if (!own) return {}
         const history = scene.clouds.slice(0, clouds)
+        if (clouds === 0 || !(own || history.some((c) => c.ancestors))) return {}
         const last = history[clouds - 1].particles
         const chosen = particle !== undefined && particle < last.length ? particle : undefined
         return {
@@ -146,12 +146,12 @@ const SlamField = ({map, width, scene, cutoff, particle, onPaintCell}: SlamField
                 kind: "segments", pairs: trajectorySegments(history, last.keys()), width: 0.7 * thin, z: 0.03,
                 color: palette.particle, opacity: 0.55,
             },
-            maps: {kind: "dots", points: own.maps.flat(), radius: 0.9 * thin, z: 0.05, color: palette.landmark, opacity: 0.7},
+            maps: {kind: "dots", points: own?.maps.flat() ?? [], radius: 0.9 * thin, z: 0.05, color: palette.landmark, opacity: 0.7},
             pickPath: chosen !== undefined && {
                 kind: "segments", pairs: trajectorySegments(history, [chosen]), width: 1.6 * thin, z: 0.05, color: palette.pick,
             },
             pickMap: chosen !== undefined && {
-                kind: "posts", points: own.maps[chosen] ?? [], radius: 1.3 * thin, height: 0.75, color: palette.pick,
+                kind: "posts", points: own?.maps[chosen] ?? [], radius: 1.3 * thin, height: 0.75, color: palette.pick,
             },
             pickPose: chosen !== undefined && {
                 kind: "dots", points: [[last[chosen][0], last[chosen][1]]], radius: 2.6 * thin, z: 0.42, color: palette.pick,

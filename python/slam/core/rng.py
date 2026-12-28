@@ -76,17 +76,20 @@ class Rng:
         u2 = self.uniform01()
         return mu + sigma * math.sqrt(-2.0 * math.log(1.0 - u1)) * math.cos(2.0 * math.pi * u2)
 
-    def gaussians(self, n: int, sigma: float) -> NDArray[np.float64]:
-        """gaussian(0, sigma) n times: the same bits and the same draws, without the cost of
-        a Python loop over the integers."""
+    def words(self, n: int) -> NDArray[np.uint64]:
+        """next_u64() n times, without the cost of a Python loop over the integers."""
         # The state after k draws is x + k * increment, so all states are known at once.
         # uint64 arrays wrap like the C++ integers do.
-        k = np.arange(1, 2 * n + 1, dtype=np.uint64)
+        k = np.arange(1, n + 1, dtype=np.uint64)
         z = np.uint64(self._x) + k * np.uint64(_INCREMENT)
-        self._x = (self._x + 2 * n * _INCREMENT) & _MASK
+        self._x = (self._x + n * _INCREMENT) & _MASK
         z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
         z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
-        u = ((z ^ (z >> np.uint64(31))) >> np.uint64(11)).astype(np.float64) * 2.0**-53
+        return z ^ (z >> np.uint64(31))
+
+    def gaussians(self, n: int, sigma: float) -> NDArray[np.float64]:
+        """gaussian(0, sigma) n times: the same bits and the same draws."""
+        u = (self.words(2 * n) >> np.uint64(11)).astype(np.float64) * 2.0**-53
         # numpy's own log and cos may round differently from libm.
         logs = np.array([math.log(v) for v in (1.0 - u[0::2]).tolist()])
         cosines = np.array([math.cos(v) for v in (2.0 * math.pi * u[1::2]).tolist()])
@@ -127,5 +130,5 @@ class Rng:
 
 def substream(seed: int, k: Stream) -> Rng:
     """The k-th independent stream of a scenario seed. The seed is scrambled before k is
-    mixed in, so neighbouring seeds do not share substreams."""
+    mixed in, so neighboring seeds do not share substreams."""
     return Rng(Rng(Rng(seed).next_u64() ^ int(k)).next_u64())

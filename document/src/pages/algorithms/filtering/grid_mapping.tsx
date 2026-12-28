@@ -4,6 +4,7 @@ import {BlockMath, InlineMath} from "../../../components/math/Tex";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
 import CodeTabs from "../../../components/CodeTabs";
+import PageLink from "../../../components/PageLink";
 import {SandboxScene} from "../../../components/panels/Sandbox";
 import {runGridMapping} from "../../../libs/algorithms/grid-mapping";
 import pyImpl from "../../../../../python/slam/filtering/grid_mapping.py?raw";
@@ -23,16 +24,16 @@ const GridMapping = () => {
                     Each cell stores one number, the belief that it is occupied, which is updated whenever a beam passes
                     through the cell or ends in it. The cells are assumed to be independent, so the joint posterior over
                     the whole map splits into one scalar recursion per cell. Occupancy grids go back to Moravec and Elfes
-                    (1985) and Elfes (1989); this page uses the log-odds form of Thrun's textbook. GMapping, in the
-                    filter_based section, performs the same mapping along estimated poses.
+                    (1985) and Elfes (1989). This page uses the log-odds form of Thrun's textbook.{" "}
+                    <PageLink slug="gmapping"/> performs the same mapping along estimated poses.
                 </p>}
                 ko={<p>
                     histogram filter는 알려진 지도에서 로봇의 pose를 추정했다. 여기서는 pose가 <em>주어지고</em>
                     (선언된 start pose에 노이즈 없는 odometry를 적분한다) 지도가 미지수다. 셀마다 occupied일 확률(belief)을 숫자
                     하나로 저장하고, 빔이 그 셀을 지나거나 그 안에서 끝날 때마다 갱신한다. 셀들은 서로 독립이라고 가정한다.
                     덕분에 지도 전체의 joint posterior가 셀마다 하나씩의 스칼라 재귀로 나뉜다. occupancy grid는 Moravec·Elfes(1985)와
-                    Elfes(1989)에서 나왔고, 이 페이지는 Thrun 교과서의 log-odds 형식을 따른다. filter_based 섹션의 GMapping은
-                    같은 mapping을 추정한 pose 위에서 수행한다.
+                    Elfes(1989)에서 나왔고, 이 페이지는 Thrun 교과서의 log-odds 형식을 따른다. <PageLink slug="gmapping"/>에서는
+                    같은 mapping을 추정한 pose로 수행한다.
                 </p>}
             />
 

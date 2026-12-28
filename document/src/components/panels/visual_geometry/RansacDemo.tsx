@@ -122,7 +122,7 @@ const RansacDemo = () => {
             <div className="overflow-x-auto max-w-full">
                 <table className="tabular-nums !my-0">
                     <thead><tr>
-                        <th>{t("inliers of this sample", "이 표본의 inlier")}</th><th>{t("largest so far", "지금까지 최대")}</th><th>{t("required samples", "필요한 표본 수")}</th>
+                        <th>{t("inliers of this sample", "이 표본의 inlier")}</th><th>{t("largest so far", "최대 inlier")}</th><th>{t("required samples", "필요한 표본 수")}</th>
                         <th>{t("angle error, RANSAC", "각도 오차, RANSAC")}</th><th>{t("angle error, all points", "각도 오차, 모든 점")}</th>
                     </tr></thead>
                     <tbody><tr>

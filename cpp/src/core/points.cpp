@@ -12,7 +12,7 @@ struct Face {
 };
 
 // Faces between an occupied and a free cell, moved kWallOffset into the free side.
-// Row-major over the occupied cells, neighbours up, down, left, right.
+// Row-major over the occupied cells, neighbors up, down, left, right.
 std::vector<Face> wall_faces(const ScanGrid& grid) {
   double res = grid.resolution();
   double reach = 0.5 * res + kWallOffset;

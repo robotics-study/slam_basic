@@ -44,11 +44,15 @@ const EpipolarGeometryPage = () => {
                     Two images of the same scene determine how the camera moved between them, except for the length of the
                     motion. This page derives the constraint that a matched pair of points satisfies, estimates the
                     essential matrix from eight or more pairs, and extracts the relative pose from it. The last sections
-                    treat the motions and scenes for which the method fails.
+                    treat the motions and scenes for which the method fails. The pairs come from the methods on the page{" "}
+                    <PageLink slug="feature_matching"/>, and the page <PageLink slug="appearance_based"/> uses the
+                    constraint to verify loop closures.
                 </p>}
                 ko={<p>
                     같은 장면을 찍은 영상 두 장이 있으면 그 사이에 카메라가 어떻게 움직였는지 알 수 있다. 다만 이동한 거리는 알 수 없다. 이 페이지에서는 matching한 점의 쌍이 만족하는
                     constraint를 유도하고, 여덟 쌍 이상에서 essential matrix를 추정해 relative pose를 구한다. 뒷부분에서는 이 방법을 쓸 수 없는 움직임과 장면을 다룬다.
+                    점의 쌍은 <PageLink slug="feature_matching"/> 페이지의 방법으로 구한다. <PageLink slug="appearance_based"/> 페이지에서는 이 constraint로 loop
+                    closure를 확인한다.
                 </p>}
             />
 
@@ -472,11 +476,11 @@ const EpipolarGeometryPage = () => {
                     The images are identical, whatever the number of points or cameras. A small room seen by a slow camera
                     and a large room seen by a fast one cannot be told apart. The scale needs a measurement in meters: a
                     known distance between two cameras (stereo), an object of known size, wheel odometry, or an
-                    accelerometer. A chain of image pairs from one camera also accumulates an error in the scale itself.
+                    accelerometer (<PageLink slug="error_state_kf"/>). A chain of image pairs from one camera also accumulates an error in the scale itself.
                 </p>}
                 ko={<p>
                     점이나 카메라가 아무리 많아도 영상은 똑같다. 느린 카메라로 찍은 작은 방과 빠른 카메라로 찍은 큰 방은 구별할 수 없다. scale을 알려면 미터 단위의 측정이 필요하다. 거리를 아는
-                    카메라 두 대(stereo), 크기를 아는 물체, wheel odometry, accelerometer가 그런 측정이다. 카메라 한 대의 영상 쌍을 계속 이어 붙이면 scale 자체에도 오차가 쌓인다.
+                    카메라 두 대(stereo), 크기를 아는 물체, wheel odometry, accelerometer(<PageLink slug="error_state_kf"/>)가 그런 측정이다. 카메라 한 대의 영상 쌍을 계속 이어 붙이면 scale 자체에도 오차가 쌓인다.
                 </p>}
             />
 
@@ -518,10 +522,15 @@ const EpipolarGeometryPage = () => {
                         </tbody>
                     </table>
                     <p>
-                        A small seventh and eighth value indicate that the linear solution is arbitrary. The remedy is to
+                        A small seventh and eighth value indicate that the linear solution is arbitrary. With wrong matches
+                        this test is weaker. A space of three dimensions still contains a matrix that one or two wrong pairs
+                        satisfy as well, so RANSAC can accept these pairs as inliers, and each of them raises one of the
+                        small values. In the demo, points on one wall without wrong pairs give 0.051, 0.034 and 0.032, and
+                        with 20% of wrong pairs 1.85, 0.056 and 0.027. The remedy is to
                         estimate <InlineMath math="H"/> from four or more pairs with the direct linear transformation of the
                         page <PageLink slug="camera_model"/>. For a plane, the pose can be obtained from{" "}
-                        <InlineMath math="H"/>, up to a small number of solutions. For a pure rotation, no point can be
+                        <InlineMath math="H"/>, up to a small number of solutions. This decomposition is not
+                        implemented here. For a pure rotation, no point can be
                         triangulated, and the pair of images has to be replaced by one with a longer baseline.
                     </p>
                     <p>
@@ -546,8 +555,10 @@ const EpipolarGeometryPage = () => {
                         </tbody>
                     </table>
                     <p>
-                        일곱째와 여덟째 값이 작으면 linear solution은 믿을 수 없다. 이때는 <PageLink slug="camera_model"/> 페이지의 direct linear transformation으로 네
-                        쌍 이상에서 <InlineMath math="H"/>를 추정한다. 평면이면 <InlineMath math="H"/>에서 pose를 구할 수 있으며 해가 몇 개 나온다. 회전만 있으면 어느 점도
+                        일곱째와 여덟째 값이 작으면 linear solution은 믿을 수 없다. 틀린 matching이 섞여 있으면 이 검사만으로는 부족하다. 3차원 공간 안에는 틀린 쌍 한두
+                        개까지 만족하는 행렬이 있으므로 RANSAC이 그 쌍을 inlier로 받아들일 수 있고, 그런 쌍 하나마다 작은 값 하나가 커진다. 데모에서 벽 하나의 점만 쓰면
+                        틀린 쌍이 없을 때 세 값은 0.051, 0.034, 0.032이고, 틀린 쌍이 20%일 때는 1.85, 0.056, 0.027이다. degenerate한 경우에는 <PageLink slug="camera_model"/> 페이지의 direct linear transformation으로 네
+                        쌍 이상에서 <InlineMath math="H"/>를 추정한다. 평면이면 <InlineMath math="H"/>에서 pose를 구할 수 있으며 해가 몇 개 나온다. 이 분해는 여기서 구현하지 않았다. 회전만 있으면 어느 점도
                         triangulate할 수 없으므로 baseline이 더 긴 다른 영상 쌍을 써야 한다.
                     </p>
                     <p>

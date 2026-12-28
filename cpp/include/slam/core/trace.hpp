@@ -84,7 +84,7 @@ class TraceRecorder {
   // omitted when the estimator carries no per-axis sigma.
   void landmarks_updated(int t, const std::vector<LandmarkEstimate>& estimated);
 
-  // The estimated camera pose T_world_camera at step t.
+  // The estimated camera pose T_world_camera at step t; T_world_body from a LiDAR alone.
   void pose3_estimated(int t, const Pose3& pose);
 
   // Current estimates of 3D points, keyed by point id.

@@ -81,6 +81,13 @@ TEST(Se3, QuaternionRoundTripInEveryBranch) {
   }
 }
 
+TEST(Se3, ThePlanarPoseUndoesLift) {
+  const Pose got = planar_pose(lift(Pose{1.5, -0.7, 2.9}));
+  EXPECT_EQ(got.x, 1.5);
+  EXPECT_EQ(got.y, -0.7);
+  EXPECT_NEAR(got.theta, 2.9, 1e-15);
+}
+
 TEST(Se3, LiftAgreesWithPlanarComposition) {
   Pose p{1.0, 2.0, 0.7};
   Twist u{0.5, -0.3, 0.4};

@@ -82,6 +82,9 @@ export function lift(p: Pose): Pose3 {
     return {r: [c, -s, 0, s, c, 0, 0, 0, 1], t: [p[0], p[1], 0]}
 }
 
+// 위에서 본 pose (x, y, yaw). yaw는 fromRpy의 것이다.
+export const planarPose = ({r, t}: Pose3): Pose => [t[0], t[1], Math.atan2(r[3], r[0])]
+
 // 단위 quaternion (x, y, z, w), w ≥ 0. 가장 큰 성분으로 나눈다.
 export function toQuaternion(r: Rotation): Quaternion {
     const trace = r[0] + r[4] + r[8]

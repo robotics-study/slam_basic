@@ -7,6 +7,7 @@
 import {GridMap} from "../grid"
 import {poseCompose, robotToWorld, wrap} from "../geometry"
 import {EstimateResult, evaluate} from "../metrics"
+import {effectiveSampleSize, poseStatistics, systematic} from "../particles"
 import {Rng} from "../rng"
 import {episodeOf} from "../sim"
 import {ScenarioJson} from "../trace/load"
@@ -198,43 +199,12 @@ export function runFastSlam1(grid: GridMap, scenario: ScenarioJson, params: Reco
 
     // systematic resampling. 새 particle마다 조상의 번호를 돌려주고, 하지 않았으면 undefined.
     function resample(): number[] | undefined {
-        let square = 0.0
-        for (const v of w) square += v * v
-        if (1.0 / square >= threshold * m) return undefined
-        let u = rng.uniform01() * invM
-        let c = w[0], i = 0
-        const ancestors: number[] = []
-        for (let k = 0; k < m; k++) {
-            while (i < m - 1 && u > c) {
-                i += 1
-                c += w[i]
-            }
-            ancestors.push(i)
-            u += invM
-        }
+        if (effectiveSampleSize(w) >= threshold * m) return undefined
+        const ancestors = systematic(w, rng.uniform01())
         particles = ancestors.map((a) => particles[a])
         maps = ancestors.map((a) => maps[a])
         w = new Array<number>(m).fill(invM)
         return ancestors
-    }
-
-    function readPose(): { pose: Pose; cov: [number, number, number] } {
-        let x = 0.0, y = 0.0, sSin = 0.0, sCos = 0.0
-        particles.forEach((p, i) => {
-            x += w[i] * p[0]
-            y += w[i] * p[1]
-            sSin += w[i] * Math.sin(p[2])
-            sCos += w[i] * Math.cos(p[2])
-        })
-        const theta = Math.atan2(sSin, sCos)
-        let varX = 0.0, varY = 0.0, varT = 0.0
-        particles.forEach((p, i) => {
-            const dx = p[0] - x, dy = p[1] - y, dt = wrap(p[2] - theta)
-            varX += w[i] * (dx * dx)
-            varY += w[i] * (dy * dy)
-            varT += w[i] * (dt * dt)
-        })
-        return {pose: [x, y, theta], cov: [Math.sqrt(varX), Math.sqrt(varY), Math.sqrt(varT)]}
     }
 
     // particle 지도들의 mixture의 평균과 표준편차. id가 없으면 공통된 landmark가 없으므로 weight가 가장 큰 particle의 지도.
@@ -274,7 +244,7 @@ export function runFastSlam1(grid: GridMap, scenario: ScenarioJson, params: Reco
         if (step.odom !== undefined) move(step.odom)
         const weighted = step.detections !== undefined ? associate(step.detections) : observe(step.obs ?? [])
         const ancestors = weighted ? resample() : undefined
-        const {pose, cov} = readPose()
+        const {pose, cov} = poseStatistics(particles, w)
         poses.push(pose)
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose, cov})
         events.push({

@@ -116,6 +116,8 @@ class ParamSet:
             "filter_based",
             "graph_based",
             "inertial",
+            "lidar_odometry",
+            "visual_slam",
         ):
             raise ParamError(f"param error: unknown section {raw['section']!r}")
         # Scenario slugs this algorithm runs on — required, list of strings

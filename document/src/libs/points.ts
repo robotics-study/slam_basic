@@ -75,11 +75,16 @@ export function placeDescriptors(nPoints: number, seed: number): DescriptorWords
     return Array.from({length: nPoints}, () => drawDescriptor(rng))
 }
 
+// 1인 비트의 개수. 이웃한 비트, 두 비트, 네 비트의 묶음끼리 차례로 더한다. 수만 쌍을 비교하는 match가 비트마다 도는 loop를 쓸 수 없다.
+function popcount(x: number): number {
+    x -= (x >>> 1) & 0x55555555
+    x = (x & 0x33333333) + ((x >>> 2) & 0x33333333)
+    return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24
+}
+
 // 서로 다른 비트의 개수 — binary descriptor 사이의 거리. 여러 쌍을 비교할 때는 fromHex를 feature마다 한 번만 부른다.
 export function hamming(a: DescriptorWords, b: DescriptorWords): number {
     let distance = 0
-    for (let k = 0; k < a.length; k++) {
-        for (let x = (a[k] ^ b[k]) >>> 0; x !== 0; x = (x & (x - 1)) >>> 0) distance++
-    }
+    for (let k = 0; k < a.length; k++) distance += popcount(a[k] ^ b[k])
     return distance
 }

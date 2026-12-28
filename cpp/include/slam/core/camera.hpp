@@ -40,6 +40,8 @@ Matrix projection_jacobian(const CameraConfig& camera, const Vec3& p);
 // Derivative of the pixel with respect to xi = (rho, phi) when the camera pose becomes
 // T_world_camera Exp(xi) (2x6). The point then moves by -rho + p x phi.
 Matrix pose_jacobian(const CameraConfig& camera, const Vec3& p);
+// The chain rule behind pose_jacobian for one row of a derivative by the point p.
+Vector pose_row(const Vector& row, const Vec3& p);
 
 // u - u_right of a point at this depth in a rectified stereo pair. The camera must have a
 // baseline.

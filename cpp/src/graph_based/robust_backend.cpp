@@ -6,7 +6,7 @@
 
 #include "slam/core/factors.hpp"
 #include "slam/core/geometry.hpp"
-#include "slam/graph_based/robust_loss.hpp"
+#include "slam/core/robust_loss.hpp"
 
 namespace slam::graph_based {
 
@@ -89,17 +89,8 @@ void RobustBackend::update(const Step& step, TraceRecorder* recorder) {
 
 EstimateResult RobustBackend::finalize(TraceRecorder* recorder) {
   if (method_ == "switchable") return solve_switchable(recorder);
-  const Result result =
-      optimize(graph_.variables(), graph_.residuals(), options_, on_loops(loop_weights()));
-  if (recorder != nullptr) {
-    graph_.emit_iterates(result.history, *recorder, [this](const Iteration& iteration) {
-      Vector out;
-      for (int k : graph_.loops()) out.push_back(iteration.weights[static_cast<size_t>(k)]);
-      return out;
-    });
-  }
   EstimateResult out;
-  out.poses = graph_.poses_of(result.state);
+  out.poses = graph_.solve_weighted(options_, loop_weights(), recorder);
   return out;
 }
 
@@ -128,17 +119,6 @@ WeightFn RobustBackend::loop_weights() const {
     return [fixed](int, const Vector&) { return fixed; };
   }
   return per_loop([](double) { return 1.0; });
-}
-
-WeightFn RobustBackend::on_loops(WeightFn of_loops) const {
-  return [loops = graph_.loops(), of_loops = std::move(of_loops)](int k, const Vector& chi2) {
-    Vector mine;
-    for (int index : loops) mine.push_back(chi2[static_cast<size_t>(index)]);
-    const Vector w = of_loops(k, mine);
-    Vector out(chi2.size(), 1.0);
-    for (size_t i = 0; i < loops.size(); ++i) out[static_cast<size_t>(loops[i])] = w[i];
-    return out;
-  };
 }
 
 EstimateResult RobustBackend::solve_switchable(TraceRecorder* recorder) const {

@@ -3,13 +3,13 @@
 import {GridMap} from "../grid"
 import {evaluate} from "../metrics"
 import {betweenError, betweenJacobians, diagonal, poseInformation, toPose} from "../factors"
-import {Matrix, optimize, Residual, Result, Variable, WeightFn} from "../leastSquares"
+import {Matrix, optimize, Residual, Variable, WeightFn} from "../leastSquares"
 import {Emitted, PoseGraph} from "../poseGraph"
+import {cauchy, dynamicCovarianceScaling, graduatedNonConvexity, huber, maxMixture} from "../robustLoss"
 import {episodeOf} from "../sim"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, TraceEvent} from "../trace/types"
 import {consistentSet, Loop, Odometry} from "./pairwise-consistency"
-import {cauchy, dynamicCovarianceScaling, graduatedNonConvexity, huber, maxMixture} from "./robust-loss"
 
 export const ROBUST_METHODS = [
     "quadratic", "huber", "cauchy", "switchable", "dcs", "max_mixture", "gnc", "pcm",
@@ -72,18 +72,7 @@ export function runRobustBackend(grid: GridMap, scenario: ScenarioJson,
         }
     }
 
-    const reweighted = (): Result => {
-        const ofLoops = loopWeights()
-        const result = optimize(graph.variables(), graph.residuals, options, (k, chi2) => {
-            const w = ofLoops(k, graph.loops.map((index) => chi2[index]))
-            const out = chi2.map(() => 1.0)
-            graph.loops.forEach((index, slot) => { out[index] = w[slot] })
-            return out
-        })
-        events.push(...graph.iterates(result.history, (it) => graph.loops.map((index) => it.weights[index])))
-        return result
-    }
-    const switchable = (): Result => {
+    const switchable = () => {
         const residuals = [...graph.residuals]
         loops.forEach((loop, slot) => {
             residuals[graph.loops[slot]] = switchedResidual(loop, n + slot, loopInformation)
@@ -92,11 +81,13 @@ export function runRobustBackend(grid: GridMap, scenario: ScenarioJson,
         // switch는 loop closure 하나에만 닿으므로 먼저 소거하면 그래프에 없던 fill-in이 생기지 않는다.
         const order = [...loops.map((_, slot) => n + slot), ...graph.poses.slice(1).map((_, k) => k + 1)]
         const result = optimize([...graph.variables(), ...loops.map(() => switchVariable)], residuals, {...options, order})
-        events.push(...graph.iterates(result.history, (it) => it.state.slice(n).map(([s]) => s * s)))
-        return result
+        return {
+            poses: result.state.slice(0, n).map(toPose),
+            events: graph.iterates(result.history, (it) => it.state.slice(n).map(([s]) => s * s)),
+        }
     }
 
-    const {state} = method === "switchable" ? switchable() : reweighted()
-    events.push({event: "run_finished", metrics: evaluate({poses: state.slice(0, n).map(toPose)}, episode)})
+    const solved = method === "switchable" ? switchable() : graph.solveWeighted(options, loopWeights())
+    events.push(...solved.events, {event: "run_finished", metrics: evaluate({poses: solved.poses}, episode)})
     return events.map((event, seq) => ({seq, ...event}))
 }

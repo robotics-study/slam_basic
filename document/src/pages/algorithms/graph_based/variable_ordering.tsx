@@ -588,7 +588,7 @@ const VariableOrderingPage = () => {
                         singular in every order.</li>
                     <li><strong>What ordering cannot do.</strong> A dense graph has a dense factor in any order. If
                         the robot closes loops in one place without end, the only remedy is to keep fewer variables or
-                        fewer factors.</li>
+                        fewer factors. The page <PageLink slug="sliding_window"/> removes old variables.</li>
                 </ul>}
                 ko={<ul>
                     <li><strong>증가 속도.</strong> 한 변을 10에서 40으로 늘리면 trajectory 순서의 연산은 255배로 늘어 <InlineMath math="4^4 = 256"/>에 가깝다. nested
@@ -604,7 +604,7 @@ const VariableOrderingPage = () => {
                     <li><strong>정확도.</strong> <InlineMath math="A^\top A"/>가 positive definite이면 Cholesky에 pivoting이 필요 없으므로, 어떤 순서로 풀어도 반올림
                         오차를 빼면 해가 같다. 첫 pose에 prior가 없을 때처럼 정해지지 않는 변수가 있으면 어떤 순서에서도 diagonal 블록 하나가 singular가 된다.</li>
                     <li><strong>순서로 해결되지 않는 경우.</strong> 그래프가 dense하면 어떤 순서로도 factor가 dense하다. 로봇이 한 장소에서 loop closure를 끝없이 추가한다면
-                        변수나 factor를 줄이는 수밖에 없다.</li>
+                        변수나 factor를 줄이는 수밖에 없다. 오래된 변수를 없애는 방법은 <PageLink slug="sliding_window"/> 페이지에서 다룬다.</li>
                 </ul>}
             />
 

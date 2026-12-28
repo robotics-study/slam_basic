@@ -18,7 +18,8 @@ namespace slam::core {
 //                 (position only, meters).
 // - rpe_rmse      relative pose error: for every step t >= 1 the robot-frame twist
 //                 difference e_t = pose_minus(est_{t-1}, est_t) - pose_minus(gt_{t-1},
-//                 gt_t) (componentwise), and sqrt(mean ||e_t||^2) with the FIXED norm
+//                 gt_t) (componentwise, dtheta wrapped), and sqrt(mean ||e_t||^2) with the
+//                 FIXED norm
 //                 sqrt(dx^2 + dy^2 + dtheta^2) — meters and radians share one norm by
 //                 convention, so this number is a convention too: compare across
 //                 algorithms/languages, not against other tools.

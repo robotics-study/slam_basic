@@ -408,7 +408,7 @@ const SlamProblemPage = () => {
                         <td>occupancy grid</td>
                         <td>{t("occupancy probability per cell", "셀마다의 occupancy 확률")}</td>
                         <td>{t("path planning, 2D LiDAR", "path planning, 2D LiDAR")}</td>
-                        <td>{t("memory grows with the area, hard to correct afterwards", "넓이에 비례하는 메모리, 만든 뒤에 보정하기 어려움")}</td>
+                        <td>{t("memory grows with the area, hard to correct afterward", "넓이에 비례하는 메모리, 만든 뒤에 보정하기 어려움")}</td>
                     </tr>
                     <tr>
                         <td>point cloud</td>

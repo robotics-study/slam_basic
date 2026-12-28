@@ -44,6 +44,8 @@ Vec3 body_rate(double roll, double pitch, const Vec3& rates);
 Pose3 from_degrees(const Vec6& values);
 // The planar pose p as a motion in 3D (z = 0, rotation about z).
 Pose3 lift(const Pose& p);
+// The pose seen from above: (x, y, yaw), with the yaw of `from_rpy`.
+Pose planar_pose(const Pose3& a);
 
 // Unit quaternion with w >= 0. Divides by its largest component.
 Quaternion to_quaternion(const Rotation& r);

@@ -1,0 +1,177 @@
+# cartographer — Cartographer(Hess, Kohler, Rapp & Andor, ICRA 2016)의 2D 알고리즘을 핵심만 남긴 것. 스캔을 submap에 맞춰
+# 쌓고, 지난 submap에서 branch-and-bound로 loop closure를 찾아 pose graph를 최적화한다.
+#
+# start pose는 demo가 시나리오에서 주입한다. sigma_xy와 sigma_theta는 시나리오 odom_noise와 같은 값을 적는다.
+algorithm: cartographer
+section: graph_based
+params:
+  - name: x0
+    type: float
+    default: 1.875
+    description: >-
+      start pose의 x. demo가 시나리오의 첫 GT pose에서 주입한다.
+  - name: y0
+    type: float
+    default: 1.375
+    description: >-
+      start pose의 y. 위와 같다.
+  - name: theta_deg
+    type: float
+    default: 90.0
+    description: >-
+      start pose의 heading(도). 위와 같다.
+  - name: sigma_xy
+    type: float
+    default: 0.05
+    min: 0.001
+    max: 1.0
+    description: >-
+      odometry의 위치 노이즈 σ(m). 스캔을 맞출 때 예측 pose에 주는 prior다.
+  - name: sigma_theta
+    type: float
+    default: 0.035
+    min: 0.001
+    max: 3.14159265358979
+    description: >-
+      odometry의 heading 노이즈 σ(rad).
+  - name: resolution
+    type: float
+    default: 0.15
+    min: 0.01
+    max: 1.0
+    description: >-
+      submap 셀의 크기(m). 결과로 내보내는 지도의 셀은 시나리오 맵과 같다.
+  - name: submap_half_extent
+    type: float
+    default: 14.0
+    min: 1.0
+    max: 100.0
+    description: >-
+      submap grid 한 변의 절반(m). 첫 스캔의 pose에서 이보다 멀리 떨어진 끝점은 없어야 한다.
+  - name: submap_scans
+    type: int
+    default: 10
+    min: 1
+    max: 1000
+    description: >-
+      새 submap을 시작하는 간격(스캔 수). submap 하나는 이 값의 두 배만큼 스캔을 받고 끝난다.
+  - name: p_hit
+    type: float
+    default: 0.7
+    min: 0.501
+    max: 0.99
+    description: >-
+      끝점이 들어온 셀의 확률. odds를 곱해 갱신한다.
+  - name: p_miss
+    type: float
+    default: 0.4
+    min: 0.01
+    max: 0.499
+    description: >-
+      빔이 지나간 셀의 확률.
+  - name: match_sigma
+    type: float
+    default: 0.3
+    min: 0.001
+    max: 100.0
+    description: >-
+      스캔을 맞추는 최소제곱에서 1 − M의 σ. 작을수록 odometry보다 스캔을 믿는다.
+  - name: close_loops
+    type: bool
+    default: true
+    description: >-
+      false이면 loop closure를 찾지 않는다. front end만의 결과를 볼 때 쓴다.
+  - name: loop_radius
+    type: float
+    default: 2.0
+    min: 0.0
+    max: 100.0
+    description: >-
+      submap을 만든 pose 가운데 하나라도 이 거리(m) 안에 있으면 그 submap에서 스캔을 찾는다.
+  - name: loop_min_gap
+    type: int
+    default: 20
+    min: 1
+    max: 100000
+    description: >-
+      submap의 마지막 스캔 뒤로 이만큼 스캔이 지나야 그 submap에서 loop closure를 찾는다. 방금 떠난 submap은 drift를 알려
+      주지 않고, 복도처럼 비슷한 곳에서는 틀린 결과를 내기 쉽다.
+  - name: window_xy
+    type: float
+    default: 1.0
+    min: 0.0
+    max: 20.0
+    description: >-
+      탐색 범위의 절반(m).
+  - name: window_theta
+    type: float
+    default: 0.35
+    min: 0.0
+    max: 3.14159265358979
+    description: >-
+      탐색 범위의 절반(rad).
+  - name: branch_depth
+    type: int
+    default: 4
+    min: 0
+    max: 8
+    description: >-
+      branch-and-bound의 가장 높은 노드의 높이 h. 노드 하나가 2^h × 2^h개의 이동을 묶는다. 0이면 모든 후보를 계산한다.
+  - name: min_score
+    type: float
+    default: 0.6
+    min: 0.0
+    max: 1.0
+    description: >-
+      끝점이 놓인 셀의 확률 평균이 이 값보다 커야 loop closure로 받아들인다.
+  - name: submap_sigma_xy
+    type: float
+    default: 0.03
+    min: 0.0001
+    max: 10.0
+    description: >-
+      스캔과 자기 submap을 잇는 edge의 위치 σ(m).
+  - name: submap_sigma_theta
+    type: float
+    default: 0.01
+    min: 0.0001
+    max: 3.14159265358979
+    description: >-
+      같은 edge의 heading σ(rad).
+  - name: loop_sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 10.0
+    description: >-
+      loop closure의 위치 σ(m).
+  - name: loop_sigma_theta
+    type: float
+    default: 0.02
+    min: 0.0001
+    max: 3.14159265358979
+    description: >-
+      loop closure의 heading σ(rad).
+  - name: huber_threshold
+    type: float
+    default: 7.815
+    min: 0.001
+    max: 1000000.0
+    description: >-
+      loop closure에 쓰는 Huber loss의 문턱값(χ² 단위). 자유도 3의 95% 분위수다.
+  - name: max_iterations
+    type: int
+    default: 30
+    min: 1
+    max: 1000
+    description: >-
+      pose graph를 푸는 Levenberg-Marquardt의 최대 반복 수.
+  - name: step_tolerance
+    type: float
+    default: 1.0e-6
+    min: 1.0e-12
+    max: 1.0
+    description: >-
+      스텝의 크기가 이보다 작으면 멈춘다.
+scenarios:
+  - loop01_scan_ring

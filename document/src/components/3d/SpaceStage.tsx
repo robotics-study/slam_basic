@@ -1,7 +1,9 @@
 import {useRef} from "react"
 import * as THREE from "three"
+import {StrideRobot} from "../../libs/strideRobot"
 import {useTr} from "../../libs/i18n"
 import {useCanvasColors} from "../../libs/useTheme"
+import {discard} from "./discard"
 import {Ground} from "./Field"
 import {fieldObject, floorGrid, instances, material} from "./fieldObjects"
 import {SpaceItem, SpaceProps} from "./Space"
@@ -36,7 +38,34 @@ function faces({polygons, tints, color, opacity}: Extract<SpaceItem, {kind: "fac
     return new THREE.Mesh(shape, look)
 }
 
-function spaceObject(item: SpaceItem, ground: Ground): THREE.Object3D {
+type RobotItem = Extract<SpaceItem, {kind: "robot"}>
+
+// mesh를 받는 동안 빈 Group을 세워 두고, 받으면 그때의 item으로 채운다.
+class Walker {
+    readonly group = new THREE.Group()
+    private robot: StrideRobot | null = null
+
+    constructor(private item: RobotItem) {}
+
+    enter(robot: StrideRobot) {
+        this.robot = robot
+        this.group.add(robot.group)
+        this.show(this.item)
+        if (this.item.ghost) robot.group.traverse((o) => {
+            if (!(o instanceof THREE.Mesh)) return
+            o.castShadow = false
+            for (const m of [o.material].flat()) m.dispose()
+            o.material = new THREE.MeshStandardMaterial({color: this.item.color, transparent: true, opacity: this.item.opacity ?? 0.45})
+        })
+    }
+
+    show(item: RobotItem) {
+        this.item = item
+        this.robot?.stand(item.pose, item.walked)
+    }
+}
+
+function spaceObject(item: Exclude<SpaceItem, RobotItem>, ground: Ground): THREE.Object3D {
     const {color, opacity} = item
     switch (item.kind) {
         case "walls":
@@ -81,19 +110,12 @@ const SpaceStage = (props: SpaceProps) => {
     latest.current = {...props, colors}
     const {ground = NO_GROUND, from, target} = props
 
-    const {box, error, move} = useStage({from, target, shadow: 6, fov: 30, wide: 1.6}, ({scene}) => {
+    const {box, error, move} = useStage({from, target, shadow: 6, fov: 30, wide: 1.6}, ({scene, load}) => {
         const floor = floorGrid(ground)
         if (ground.width > 0) scene.add(floor.group)
-        const shown = new Map<string, {item: SpaceItem; object: THREE.Object3D}>()
+        const shown = new Map<string, {item: SpaceItem; object: THREE.Object3D; walker?: Walker}>()
         const drop = (key: string, object: THREE.Object3D) => {
-            scene.remove(object)
-            object.traverse((o) => {
-                if (o instanceof THREE.InstancedMesh) o.dispose()
-                if (o instanceof THREE.Mesh) {
-                    o.geometry.dispose()
-                    for (const m of [o.material].flat()) m.dispose()
-                }
-            })
+            discard(object)
             shown.delete(key)
         }
         let inks: typeof colors | null = null
@@ -108,14 +130,21 @@ const SpaceStage = (props: SpaceProps) => {
                 if (!item) return
                 const old = shown.get(key)
                 if (old?.item === item) return
+                if (item.kind === "robot" && old?.walker && old.item.color === item.color) {
+                    old.walker.show(item)
+                    old.item = item
+                    return
+                }
                 if (old) drop(key, old.object)
-                const object = spaceObject(item, ground)
+                const walker = item.kind === "robot" ? new Walker(item) : undefined
+                if (walker) load(StrideRobot.load(), (robot) => walker.enter(robot))
+                const object = item.kind === "robot" ? walker!.group : spaceObject(item, ground)
                 object.traverse((o) => {
                     o.renderOrder = order + 1
                     o.frustumCulled = false
                 })
                 scene.add(object)
-                shown.set(key, {item, object})
+                shown.set(key, {item, object, walker})
             })
         }
     }, [ground.width, ground.height, ground.resolution, ground.origin[0], ground.origin[1], ...from, ...target])
@@ -123,7 +152,7 @@ const SpaceStage = (props: SpaceProps) => {
     return (
         <>
             <StageBox box={box} error={error} label={props.label} move={move} shape="h-full"/>
-            <span className="absolute left-2 bottom-1 text-[10px] text-muted pointer-events-none hidden sm:block">
+            <span className="absolute left-1.5 bottom-1.5 px-1 rounded bg-surface text-[10px] text-muted pointer-events-none hidden sm:block">
                 {t("drag: rotate, right-drag: move, Ctrl/⌘ + wheel: zoom", "끌기: 회전, 오른쪽 버튼으로 끌기: 이동, Ctrl/⌘+휠: 확대, 축소")}
             </span>
         </>

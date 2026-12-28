@@ -37,6 +37,23 @@ TEST(Pgm, RejectsOtherMagic) {
   EXPECT_THROW(slam::maps::load_pgm(p), std::runtime_error);
 }
 
+TEST(Pgm, P2CommentBetweenPixels) {
+  std::string p = slam::test::write_temp("d.pgm", "P2\n2 2\n255\n0 255\n# second row\n128 42\n");
+  EXPECT_EQ(slam::maps::load_pgm(p).pixels, (std::vector<std::uint16_t>{0, 255, 128, 42}));
+}
+
+TEST(Pgm, P5TwoBytesPerSample) {
+  std::string p = slam::test::write_temp("e.pgm", "P5\n2 1\n65535\n\x01\x02\xff\xfe");
+  EXPECT_EQ(slam::maps::load_pgm(p).pixels, (std::vector<std::uint16_t>{258, 65534}));
+}
+
+TEST(Pgm, RejectsTruncatedData) {
+  for (const char* data : {"P2\n2 2\n255\n0 255 128\n", "P5\n2 2\n255\nabc"}) {
+    std::string p = slam::test::write_temp("f.pgm", data);
+    EXPECT_THROW(slam::maps::load_pgm(p), std::runtime_error);
+  }
+}
+
 TEST(Grid, ThresholdAndFrames) {
   // 2x1 grid, resolution 0.5, origin (1, 2). Row 0 = TOP image row.
   std::vector<std::uint16_t> pixels{0, 255};

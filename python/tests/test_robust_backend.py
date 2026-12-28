@@ -17,6 +17,13 @@ from slam.core.geometry import pose_compose, pose_minus
 from slam.core.metrics import evaluate
 from slam.core.params import ParamError, ParamSet
 from slam.core.rng import Rng
+from slam.core.robust_loss import (
+    GraduatedNonConvexity,
+    cauchy,
+    dynamic_covariance_scaling,
+    huber,
+    max_mixture,
+)
 from slam.core.sim import build_episode
 from slam.core.trace import TraceRecorder
 from slam.core.types import Episode, Pose, Twist
@@ -31,13 +38,6 @@ from slam.graph_based.pairwise_consistency import (
     maximum_clique,
 )
 from slam.graph_based.robust_backend import RobustBackend
-from slam.graph_based.robust_loss import (
-    GraduatedNonConvexity,
-    cauchy,
-    dynamic_covariance_scaling,
-    huber,
-    max_mixture,
-)
 from slam.maps.loader import load_scenario
 
 PHI = 11.345

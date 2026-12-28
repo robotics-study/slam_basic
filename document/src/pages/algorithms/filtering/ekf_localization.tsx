@@ -277,12 +277,12 @@ const EkfLocalizationPage = () => {
                 en={<p>
                     If several landmarks are visible, their rows are stacked into one <InlineMath math="H"/> and{" "}
                     <InlineMath math="R"/> becomes block diagonal. All rows are evaluated at the prediction. The
-                    difference of two bearings is wrapped to <InlineMath math="(-\pi, \pi]"/>. Without the wrapping, a
+                    difference of two bearings is wrapped to <InlineMath math="[-\pi, \pi)"/>. Without the wrapping, a
                     landmark behind the robot produces innovations near <InlineMath math="2\pi"/>.
                 </p>}
                 ko={<p>
                     landmark가 여러 개 보이면 각각의 행을 쌓아 <InlineMath math="H"/> 하나로 만들고, <InlineMath math="R"/>은 block diagonal이
-                    된다. 모든 행을 예측한 pose에서 계산한다. bearing의 차는 <InlineMath math="(-\pi, \pi]"/>로 wrap한다. 그러지 않으면 로봇 뒤에 있는
+                    된다. 모든 행을 예측한 pose에서 계산한다. bearing의 차는 <InlineMath math="[-\pi, \pi)"/>로 wrap한다. 그러지 않으면 로봇 뒤에 있는
                     landmark의 innovation이 <InlineMath math="2\pi"/> 가까이 나온다.
                 </p>}
             />
@@ -477,10 +477,10 @@ const EkfLocalizationPage = () => {
                     <th>{t("NEES, σ = error", "NEES, σ = 오차")}</th>
                 </tr></thead>
                 <tbody>
-                    <tr><td>0°</td><td>0.07 m</td><td>2.3</td><td>0.07 m</td><td>2.3</td></tr>
-                    <tr><td>60°</td><td>0.09 m</td><td>4.5</td><td>0.07 m</td><td>2.4</td></tr>
+                    <tr><td>0°</td><td>0.06 m</td><td>2.2</td><td>0.06 m</td><td>2.2</td></tr>
+                    <tr><td>60°</td><td>0.09 m</td><td>4.5</td><td>0.07 m</td><td>2.3</td></tr>
                     <tr><td>120°</td><td>0.17 m</td><td>10.4</td><td>0.07 m</td><td>2.3</td></tr>
-                    <tr><td>179°</td><td>0.35 m</td><td>42.3</td><td>0.10 m</td><td>5.6</td></tr>
+                    <tr><td>179°</td><td>0.35 m</td><td>41.6</td><td>0.10 m</td><td>5.2</td></tr>
                 </tbody>
             </table>
             <T
@@ -581,7 +581,7 @@ const EkfLocalizationPage = () => {
                 ]},
             ]}/>
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     R. E. Kalman,{" "}

@@ -4,6 +4,7 @@ import {bearingCost, localizeFromBearings} from "../../../libs/algorithms/nonlin
 import {Damping, Iteration, Result} from "../../../libs/leastSquares";
 import {mixHex, PALETTES} from "../../../libs/trace/timeline";
 import {useTr} from "../../../libs/i18n";
+import {scientific} from "../../../libs/numbers";
 import {useTheme} from "../../../libs/useTheme";
 import {Choice, Slider, usePlayback} from "./controls";
 
@@ -56,7 +57,7 @@ const positionOf = (it: Iteration): XY => [it.state[0][0], it.state[0][1]]
 
 // 짧은 유효숫자. 발산하면 값이 아주 커지므로 지수로 줄인다.
 const short = (v: number): string =>
-    !Number.isFinite(v) ? "∞" : Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(1) : v.toFixed(2)
+    !Number.isFinite(v) ? "∞" : Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-2) ? scientific(v) : v.toFixed(2)
 
 interface Trace {
     name: string
@@ -254,7 +255,7 @@ const LeastSquaresDemo = () => {
                                 <td style={{color: trace.color, fontWeight: 600}}>{i === 0 ? "GN" : "LM"}</td>
                                 <td>{short(it.cost)}</td>
                                 <td>{positionOf(it).map(short).join(", ")}</td>
-                                <td>{i === 0 ? "–" : it.lam.toExponential(0)}</td>
+                                <td>{i === 0 ? "–" : scientific(it.lam, 0)}</td>
                                 <td>{status(trace)}</td>
                             </tr>
                         )

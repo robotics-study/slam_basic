@@ -332,7 +332,7 @@ const MclPage = () => {
                         </p>
                     </>}
                 />
-                <BlockMath math="2n\,\mathrm{KL} = 2\sum_i (np_i + d_i)\left(\frac{d_i}{np_i} - \frac{d_i^2}{2n^2p_i^2} + \cdots\right) \approx 2\sum_i d_i + \sum_i \frac{d_i^2}{np_i} = \sum_i \frac{(x_i - np_i)^2}{np_i}"/>
+                <BlockMath math="\begin{aligned} 2n\,\mathrm{KL} &= 2\sum_i (np_i + d_i)\left(\frac{d_i}{np_i} - \frac{d_i^2}{2n^2p_i^2} + \cdots\right) \\ &\approx 2\sum_i d_i + \sum_i \frac{d_i^2}{np_i} = \sum_i \frac{(x_i - np_i)^2}{np_i} \end{aligned}"/>
                 <Terms items={[
                     ["d_i", <T en={<>deviation of the count of bin <InlineMath math="i"/> from its expected value</>} ko={<>bin <InlineMath math="i"/>의 개수가 기댓값에서 벗어난 양</>}/>],
                     ["x_i,\\ p_i,\\ n", <T en={<>count and true probability of bin <InlineMath math="i"/>, and number of samples</>} ko={<>bin <InlineMath math="i"/>의 개수와 실제 확률, sample 수</>}/>],
@@ -733,8 +733,9 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                         the same scenario. The accuracy is similar with roughly 15 times fewer samples in most steps, because in
                         this scenario the broad <InlineMath math="\sigma_r"/> limits the accuracy (on the order of{" "}
                         <InlineMath math="\sigma_r/\sqrt{m}"/> for <InlineMath math="m"/> informative beams), not the number of
-                        samples. The large <code>rpe_rmse</code> ≈ 1.05 again comes from the heading jump when the west-facing
-                        group disappears. Try the <code>epsilon</code> chip. At <InlineMath math="\varepsilon = 0.01"/> every
+                        samples. The <code>rpe_rmse</code> is ≈ 0.099. Its largest rotation error, 0.42 rad, occurs in the first
+                        step, because the mean over both groups at <InlineMath math="t=0"/> differs from the true heading by
+                        0.40 rad. Try the <code>epsilon</code> chip. At <InlineMath math="\varepsilon = 0.01"/> every
                         bound becomes ten times larger (33 → 330 for <InlineMath math="k=2"/>). If <code>max_particles</code> is
                         also set to 200, nearly every step stops at the cap and the error bound does not hold.
                     </p>
@@ -754,8 +755,8 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                         대부분의 스텝에서 sample을 약 15분의 1만 쓰고도 정확도가 비슷하다. 이 시나리오에서 정확도를 제한하는 것은
                         sample 수가 아니라 넓게 잡은 <InlineMath math="\sigma_r"/>이기 때문이다(유효한 빔이{" "}
                         <InlineMath math="m"/>개일 때 대략 <InlineMath math="\sigma_r/\sqrt{m}"/> 수준).{" "}
-                        <code>rpe_rmse</code>가 ≈ 1.05로 큰 것은 앞 페이지와 마찬가지로 서쪽을 보는 무리가 사라질 때 추정
-                        heading이 크게 바뀌기 때문이다. <code>epsilon</code> 칩을 <InlineMath math="\varepsilon = 0.01"/>로 바꾸면
+                        <code>rpe_rmse</code>는 약 0.099다. 회전 오차는 첫 스텝에서 0.42 rad로 가장 크다.{" "}
+                        <InlineMath math="t=0"/>에는 두 무리를 함께 평균한 heading이 실제와 0.40 rad만큼 다르기 때문이다. <code>epsilon</code> 칩을 <InlineMath math="\varepsilon = 0.01"/>로 바꾸면
                         필요한 sample 수가 모두 열 배가 된다(<InlineMath math="k=2"/>에서 33 → 330). 여기에{" "}
                         <code>max_particles</code>까지 200으로 낮추면 거의 모든 스텝이 상한에서 멈추고, 오차 보장은 성립하지
                         않는다.

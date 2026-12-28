@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+
 from slam.core.rng import Rng
 from slam.core.types import Pose
 from slam.foundations.range_models import (

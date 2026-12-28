@@ -39,7 +39,8 @@ ParamSet ParamSet::from_yaml(const std::string& path) {
   if (set.section_ != "foundations" && set.section_ != "filtering" &&
       set.section_ != "registration" && set.section_ != "features" &&
       set.section_ != "filter_based" && set.section_ != "graph_based" &&
-      set.section_ != "inertial") {
+      set.section_ != "inertial" && set.section_ != "lidar_odometry" &&
+      set.section_ != "visual_slam") {
     fail("unknown section '" + set.section_ + "'");
   }
   // Scenario slugs this algorithm runs on — required list of scalars (possibly

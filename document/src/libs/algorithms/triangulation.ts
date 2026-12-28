@@ -2,9 +2,10 @@
 // linear triangulation은 null vector이고, maximum likelihood 추정은 reprojection error를 최소화한다(Hartley & Zisserman,
 // 2판, 12장). inverse depth는 깊이가 Gaussian이 아닌 곳에서도 Gaussian에 가깝다(Civera, Davison & Montiel, T-RO 24(5), 2008).
 import {project, projectionJacobian} from "../camera"
-import {diagonal} from "../factors"
-import {cholesky, Matrix, optimize, Residual, solveCholesky, zeros} from "../leastSquares"
+import {pose3Variable} from "../factors"
+import {cholesky, Matrix, optimize, solveCholesky, zeros} from "../leastSquares"
 import {nullVector, transposed} from "../linalg"
+import {point3Variable, reprojectionResidual, toVec3} from "../reprojection"
 import {actInverse, inverse, rotate} from "../se3"
 import {CameraConfig, Point, Pose3, Vec3} from "../trace/types"
 
@@ -25,23 +26,11 @@ export function triangulate(cameras: Pose3[], points: Point[]): Vec3 | null {
     return Math.abs(w) < AT_INFINITY ? null : [x / w, y / w, z / w]
 }
 
-// world 점의 함수로 본, 측정한 픽셀에서 예측한 픽셀을 뺀 값.
-const reprojection = (pose: Pose3, camera: CameraConfig, pixel: Point): Residual => ({
-    keys: [0], information: diagonal(1.0, 1.0),
-    evaluate: ([[x, y, z]]) => {
-        const p = actInverse(pose, [x, y, z])
-        const [u, v] = project(camera, p)
-        const rows = projectionJacobian(camera, p).map(([a, b, c]) => rotate(pose.r, [-a, -b, -c]))
-        return {e: [pixel[0] - u, pixel[1] - v], jacobians: [rows]}
-    },
-})
-
 // start 근처에서 reprojection error의 제곱합이 가장 작은 점.
 export function refine(cameras: Pose3[], camera: CameraConfig, pixels: Point[], start: Vec3): Vec3 {
-    const residuals = cameras.map((pose, i) => reprojection(pose, camera, pixels[i]))
-    const [[x, y, z]] = optimize([{value: [...start], dim: 3}], residuals,
-        {stepTolerance: 1e-9}).state
-    return [x, y, z]
+    const variables = [point3Variable(start), ...cameras.map((pose) => pose3Variable(pose, true))]
+    const residuals = pixels.map((pixel, k) => reprojectionResidual(k + 1, 0, camera, [...pixel]))
+    return toVec3(optimize(variables, residuals, {stepTolerance: 1e-9}).state[0])
 }
 
 // 픽셀 residual 성분의 root mean square.

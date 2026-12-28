@@ -34,24 +34,20 @@ from ..core.least_squares import (
     Residual,
     Variable,
     Vector,
-    WeightFn,
     optimize,
 )
 from ..core.params import ParamSet
-from ..core.pose_graph import PoseGraph
-from ..core.trace import TraceRecorder
-from ..core.types import EstimateResult, Pose, Step, Twist
-from .pairwise_consistency import Loop, Odometry, consistent_set
-from .robust_loss import (
+from ..core.pose_graph import LoopWeightFn, PoseGraph
+from ..core.robust_loss import (
     GraduatedNonConvexity,
     cauchy,
     dynamic_covariance_scaling,
     huber,
     max_mixture,
 )
-
-# loop_weights(k, chi2 of the loop closures) -> one weight per loop closure.
-LoopWeightFn = Callable[[int, list[float]], list[float]]
+from ..core.trace import TraceRecorder
+from ..core.types import EstimateResult, Pose, Step, Twist
+from .pairwise_consistency import Loop, Odometry, consistent_set
 
 
 class RobustBackend(Estimator):
@@ -101,17 +97,8 @@ class RobustBackend(Estimator):
     def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:
         if self._loss == "switchable":
             return self._solve_switchable(recorder)
-        result = optimize(
-            self._graph.variables(),
-            self._graph.residuals,
-            self._options,
-            self._on_loops(self._loop_weights()),
-        )
-        if recorder is not None:
-            self._graph.emit_iterates(
-                result.history, recorder, lambda it: [it.weights[k] for k in self._graph.loops]
-            )
-        return EstimateResult(poses=tuple(to_pose(value) for value in result.state))
+        poses = self._graph.solve_weighted(self._options, self._loop_weights(), recorder)
+        return EstimateResult(poses=tuple(poses))
 
     def _loop_weights(self) -> LoopWeightFn:
         threshold = self._threshold
@@ -136,21 +123,9 @@ class RobustBackend(Estimator):
             return lambda _k, _chi2: fixed
         return _per_loop(lambda _c: 1.0)
 
-    def _on_loops(self, loop_weights: LoopWeightFn) -> WeightFn:
-        """Weights of all residuals: 1 for odometry, `loop_weights` for loop closures."""
-        loops = self._graph.loops
-
-        def weights(k: int, chi2: list[float]) -> list[float]:
-            out = [1.0] * len(chi2)
-            for index, w in zip(loops, loop_weights(k, [chi2[i] for i in loops]), strict=True):
-                out[index] = w
-            return out
-
-        return weights
-
     def _solve_switchable(self, recorder: TraceRecorder | None) -> EstimateResult:
         """One switch variable s per loop closure: its error is scaled by s, and a prior
-        (1 - s)^2 threshold pulls s towards 1."""
+        (1 - s)^2 threshold pulls s toward 1."""
         n = len(self._graph.poses)
         variables = self._graph.variables()
         residuals = list(self._graph.residuals)

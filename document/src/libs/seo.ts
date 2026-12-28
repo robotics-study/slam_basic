@@ -136,7 +136,8 @@ export function applyPageMeta({title, description, lang, subpath, topics}: PageM
             about: [
                 "Robotics", "SLAM", "State Estimation", "Bayes Filter", "Histogram Filter",
                 "Grid Mapping", "Particle Filter", "Monte Carlo Localization",
-                "Scan Registration", "ICP", "NDT", "DBSCAN", "EKF-SLAM",
+                "Scan Registration", "ICP", "Generalized ICP", "NDT", "DBSCAN", "EKF-SLAM",
+                "IMU", "LiDAR Odometry", "LOAM", "FAST-LIO",
             ],
         })
     }
@@ -146,12 +147,12 @@ const HOME_DESC: Record<Lang, string> = {
     en:
         "Study notes on single-robot SLAM and state estimation: nonlinear least squares, recursive " +
         "Bayes filters (histogram filter, grid mapping, particle filter, MCL), scan registration " +
-        "(ICP, NDT), landmark extraction (DBSCAN) and EKF-SLAM, with " +
+        "(ICP, GICP, NDT), landmark extraction (DBSCAN), EKF-SLAM, inertial estimation (IMU) and LiDAR odometry (LOAM, FAST-LIO), with " +
         "interactive visualizations and C++/Python implementations.",
     ko:
         "단일 로봇 SLAM과 state estimation 학습 노트. nonlinear least squares, recursive Bayes filter(histogram " +
-        "filter, log-odds grid mapping, particle filter, MCL), scan matching(ICP, NDT), landmark 추출(DBSCAN), " +
-        "EKF-SLAM을 시각화와 C++/Python 구현으로 다룬다.",
+        "filter, log-odds grid mapping, particle filter, MCL), scan matching(ICP, GICP, NDT), landmark 추출(DBSCAN), " +
+        "EKF-SLAM, inertial estimation(IMU), LiDAR odometry(LOAM, FAST-LIO)를 시각화와 C++/Python 구현으로 다룬다.",
 }
 
 // 알고리즘 → 페이지 메타. 설명은 한 줄 소개(내용 요약) + 주요 절 제목으로 만든다.

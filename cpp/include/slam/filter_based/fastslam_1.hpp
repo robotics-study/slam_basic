@@ -48,7 +48,7 @@
 // DRAW ORDER (part of the contract). The stream is Rng(seed), separate from the simulator's.
 //   t = 0  no draw: the start pose is known, all particles start there.
 //   t ≥ 1  for i = 0..M−1: gaussian ε_x, gaussian ε_y, gaussian ε_θ (two uniforms each);
-//          afterwards ONE uniform, only if this step resamples.
+//          afterward ONE uniform, only if this step resamples.
 // Observations never draw. All sums run over ascending particle index, observations are
 // processed in the order in which the simulator emits them.
 
@@ -135,7 +135,6 @@ class FastSlam1 : public slam::core::Estimator {
  private:
   // The landmark id of one slot of a particle's map.
   int id_of(int slot) const { return associating_ ? slot : ids_[static_cast<size_t>(slot)]; }
-  std::pair<slam::core::Pose, std::array<double, 3>> pose() const;
   std::vector<slam::core::LandmarkEstimate> landmarks() const;
 
   std::vector<slam::core::Pose> poses_;

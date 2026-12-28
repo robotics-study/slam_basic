@@ -2,7 +2,6 @@ import {Layer, Shape, Stage} from "react-konva";
 import {T, useLang, useTr} from "../../libs/i18n";
 import {BlockMath, InlineMath} from "../../components/math/Tex";
 import Terms from "../../components/math/Terms";
-import Proof from "../../components/math/Proof";
 import CanvasFigure from "../../components/CanvasFigure";
 import PageLink from "../../components/PageLink";
 import {useCanvasColors} from "../../libs/useTheme";
@@ -127,15 +126,15 @@ const FilterBased = () => {
                         integration has a price. Two landmarks seen from the same past pose are independent once that
                         pose is known, but after the pose has been integrated out they depend on each other. This is
                         why the covariance of EKF-SLAM fills up. The methods below differ in how they avoid or limit
-                        this effect. Of these, EKF-SLAM and FastSLAM 1.0 are implemented on this site so far, and the
-                        other parts of this page describe the theory.
+                        this effect. Of these, EKF-SLAM, FastSLAM 1.0 and GMapping are implemented on this site so far, and
+                        the other parts of this page describe the theory.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         필터는 이 적분을 한 스텝씩 수행해 online 문제를 푼다. 적분에는 대가가 따른다. 같은 과거 pose에서 본 두 landmark는 그 pose를 알면 독립이지만,
                         pose를 적분해 없애고 나면 서로 의존한다. EKF-SLAM의 covariance가 채워지는 이유다. 아래의 방법들은 이 효과를 피하거나 줄이는 방식이 서로 다르다.
-                        이 가운데 지금 이 사이트에 구현되어 있는 것은 EKF-SLAM과 FastSLAM 1.0이고, 나머지는 이론을 설명한다.
+                        이 가운데 지금 이 사이트에 구현되어 있는 것은 EKF-SLAM, FastSLAM 1.0, GMapping이고, 나머지는 이론을 설명한다.
                     </p>
                 </>}
             />
@@ -210,14 +209,15 @@ const FilterBased = () => {
                     trajectory. Two techniques keep the number of particles small. The proposal distribution uses scan
                     matching, the subject of the registration section, to account for the latest scan. Resampling is
                     adaptive and happens only when the effective sample size drops below a threshold, which reduces
-                    the risk of discarding good particles.
+                    the risk of discarding good particles. The page <PageLink slug="gmapping"/> derives the proposal and
+                    its weight and measures both techniques.
                 </p>}
                 ko={<p>
                     GMapping(Grisetti, Stachniss &amp; Burgard, 2007)은 particle마다 landmark 목록 대신 occupancy grid를 둔다.
                     각 particle은 자기 trajectory를 따라 filtering 섹션의 known-pose mapping을 수행한다. particle 수를 줄이기 위해
                     두 가지 기법을 쓴다. proposal distribution을 만들 때 registration 섹션에서 다루는 scan matching으로 최신 스캔을
                     반영한다. resampling은 effective sample size가 threshold 아래로 떨어질 때만 수행해 좋은 particle을 잃을 위험을
-                    줄인다.
+                    줄인다. proposal과 weight의 유도, 두 기법의 효과를 측정한 결과는 <PageLink slug="gmapping"/> 페이지에 있다.
                 </p>}
             />
 
@@ -245,111 +245,17 @@ const FilterBased = () => {
                 </>}
             />
 
-            <h2>{t("Tightly-Coupled LiDAR-Inertial Odometry", "Tightly-Coupled LiDAR-Inertial Odometry")}</h2>
             <T
                 en={<p>
-                    FAST-LIO and FAST-LIO2 use an IMU and a LiDAR instead of wheel odometry. FAST-LIO (Xu &amp; Zhang,
-                    RA-L 2021) propagates the state with IMU measurements and corrects it with an iterated extended
-                    Kalman filter, whose residuals are the distances from LiDAR feature points to the map. Its Kalman
-                    gain formula depends on the state dimension rather than the number of measurements, so thousands of
-                    points can be fused in real time. FAST-LIO2 (Xu et al., T-RO 2022) drops feature extraction and
-                    registers raw points directly to the map. The map is held in an ikd-Tree, a k-d tree that supports
-                    incremental insertion and deletion. Matching a scan to the map is the same problem as in the
-                    registration section, solved here inside the filter update.
+                    A filter can also keep the map outside its state. FAST-LIO corrects one state with the distances of LiDAR
+                    points to a map of points, and it computes the Kalman gain in a form whose cost depends on the size of the
+                    state instead of the number of points. The form is derived in <PageLink slug="fast_lio"/>, in the section{" "}
+                    <PageLink section="lidar_odometry"/>.
                 </p>}
                 ko={<p>
-                    FAST-LIO와 FAST-LIO2는 wheel odometry 대신 IMU와 LiDAR를 쓴다. FAST-LIO(Xu &amp; Zhang, RA-L
-                    2021)는 IMU 측정으로 상태를 전파하고, iterated extended Kalman filter로 보정한다. 이때 residual은
-                    LiDAR feature point와 지도 사이의 거리다. Kalman gain을 관측 수가 아니라 상태 차원에 의존하는 식으로
-                    계산하므로 수많은 점을 실시간으로 융합할 수 있다. FAST-LIO2(Xu et al., T-RO 2022)는 feature extraction을
-                    없애고 raw point를 지도에 직접 registration한다. 지도는 점을 증분으로 넣고 지울 수 있는 k-d tree인
-                    ikd-Tree에 저장한다. 스캔을 지도에 맞추는 문제 자체는 registration 섹션과 같고, 여기서는 그것을
-                    필터 갱신 안에서 푼다.
+                    지도를 필터의 상태 밖에 둘 수도 있다. FAST-LIO는 LiDAR 점에서 점 지도까지의 거리로 상태 하나를 보정한다. 이때 Kalman gain을 점의 수가 아니라 상태의 크기에 따라 비용이 정해지는 식으로 계산한다. 이 식은{" "}
+                    <PageLink section="lidar_odometry"/> 섹션의 <PageLink slug="fast_lio"/>에서 유도한다.
                 </p>}
-            />
-            <T
-                en={<>
-                    <p>
-                        The gain formula rests on an identity between two ways of writing the Kalman gain:
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        이 gain 식은 Kalman gain을 쓰는 두 방법이 같다는 항등식에 근거한다.
-                    </p>
-                </>}
-            />
-            <BlockMath math="P H^\top\bigl(H P H^\top + R\bigr)^{-1} = \bigl(H^\top R^{-1} H + P^{-1}\bigr)^{-1} H^\top R^{-1}"/>
-            <Terms items={[
-                ["P", t("n×n covariance of the predicted state", "예측한 상태의 n×n covariance")],
-                ["H", t("m×n Jacobian of the residuals with respect to the state", "residual을 상태로 미분한 m×n Jacobian")],
-                ["R", t("m×m measurement noise covariance, diagonal when the points are independent", "m×m measurement noise covariance. 점들이 독립이면 diagonal이다")],
-            ]}/>
-            <Proof title={t("Proof and cost", "증명과 비용")}>
-                <T
-                    en={<>
-                        <p>
-                            Expand the product <InlineMath math="H^\top R^{-1}(HPH^\top + R)"/> in two ways:
-                        </p>
-                    </>}
-                    ko={<>
-                        <p>
-                            곱 <InlineMath math="H^\top R^{-1}(HPH^\top + R)"/>을 두 가지로 묶는다.
-                        </p>
-                    </>}
-                />
-                <BlockMath math="H^\top R^{-1}\bigl(HPH^\top + R\bigr) = H^\top R^{-1}HPH^\top + H^\top = \bigl(H^\top R^{-1}H + P^{-1}\bigr)PH^\top"/>
-                <Terms items={[
-                    ["P,\\ H,\\ R", t("the state covariance, the residual Jacobian and the measurement noise covariance", "상태 covariance, residual Jacobian, measurement noise covariance")],
-                ]}/>
-                <T
-                    en={<>
-                        <p>
-                            Both <InlineMath math="HPH^\top + R"/> and <InlineMath math="H^\top R^{-1}H + P^{-1}"/>{" "}
-                            are positive definite. Multiplying by the inverse of the first from the right and by the
-                            inverse of the second from the left gives the identity. <InlineMath math="\blacksquare"/>
-                        </p>
-                        <p>
-                            The left form inverts an m×m matrix, where <InlineMath math="m"/> is the number of
-                            measurements. The right form inverts two n×n matrices, and building{" "}
-                            <InlineMath math="H^\top R^{-1}H"/> costs <InlineMath math="O(mn^2)"/> for diagonal{" "}
-                            <InlineMath math="R"/>. With <InlineMath math="n = 18"/> state dimensions and{" "}
-                            <InlineMath math="m = 1000"/> points, the matrix to factorize shrinks from 1000 × 1000 to
-                            18 × 18.
-                        </p>
-                    </>}
-                    ko={<>
-                        <p>
-                            <InlineMath math="HPH^\top + R"/>과 <InlineMath math="H^\top R^{-1}H + P^{-1}"/>은 모두
-                            positive definite다. 오른쪽에서 앞 행렬의 역행렬을, 왼쪽에서 뒤 행렬의 역행렬을 곱하면 항등식이 나온다.{" "}
-                            <InlineMath math="\blacksquare"/>
-                        </p>
-                        <p>
-                            왼쪽 식에서는 측정 수 <InlineMath math="m"/>에 대해 m×m 행렬의 역행렬을 구한다. 오른쪽 식에서는 n×n 행렬 두 개의 역행렬을 구하며,{" "}
-                            <InlineMath math="R"/>이 diagonal이면 <InlineMath math="H^\top R^{-1}H"/>를 만드는 비용이{" "}
-                            <InlineMath math="O(mn^2)"/>이다. 상태가 <InlineMath math="n = 18"/>차원이고 점이{" "}
-                            <InlineMath math="m = 1000"/>개이면, 분해할 행렬이 1000 × 1000에서 18 × 18로 줄어든다.
-                        </p>
-                    </>}
-                />
-            </Proof>
-            <T
-                en={<>
-                    <p>
-                        The filter is <em>iterated</em> because the residual depends on the pose through the matched
-                        points. A single EKF update linearizes at the predicted state. The iterated version repeats
-                        the linearization, and here also the matching, at the corrected state until the change is
-                        small. For a fixed matching this is Gauss-Newton on the sum of the prior term and the
-                        measurement terms.
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        필터가 <em>iterated</em>인 것은 residual이 짝지은 점을 통해 pose에 의존하기 때문이다. 보통의 EKF update는 예측한 상태에서 한 번
-                        선형화한다. iterated EKF는 보정한 상태에서 선형화를 되풀이하며, 여기서는 짝짓기도 다시 한다. 변화가 작아지면 멈춘다. 짝을 고정하면 이는 prior 항과
-                        측정 항의 합에 대한 Gauss-Newton과 같다.
-                    </p>
-                </>}
             />
 
             <h2>{t("Comparing the Approaches", "접근법 비교")}</h2>
@@ -381,16 +287,10 @@ const FilterBased = () => {
                     <td><T en={<><InlineMath math="M"/> scan matches per scan</>} ko={<>스캔마다 scan matching <InlineMath math="M"/>번</>}/></td>
                     <td>{t("memory for the maps", "지도에 드는 메모리")}</td>
                 </tr>
-                <tr>
-                    <td>FAST-LIO, FAST-LIO2</td>
-                    <td>{t("one state, one point map", "상태 하나, 점 지도 하나")}</td>
-                    <td><T en={<><InlineMath math="O(mn^2)"/> for <InlineMath math="m"/> points</>} ko={<>점 <InlineMath math="m"/>개에 <InlineMath math="O(mn^2)"/></>}/></td>
-                    <td>{t("no loop closure in the odometry itself", "odometry 자체에는 loop closure가 없음")}</td>
-                </tr>
                 </tbody>
             </table>
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     M. Montemerlo, S. Thrun, D. Koller, B. Wegbreit,{" "}
@@ -412,20 +312,6 @@ const FilterBased = () => {
                         <em>Improved Techniques for Grid Mapping With Rao-Blackwellized Particle Filters</em>
                     </a>,
                     IEEE Transactions on Robotics 23(1):34–46, 2007 — GMapping.
-                </li>
-                <li>
-                    W. Xu, F. Zhang,{" "}
-                    <a href="https://doi.org/10.1109/LRA.2021.3064227" target="_blank" rel="noopener noreferrer">
-                        <em>FAST-LIO: A Fast, Robust LiDAR-Inertial Odometry Package by Tightly-Coupled Iterated Kalman Filter</em>
-                    </a>,
-                    IEEE Robotics and Automation Letters 6(2):3317–3324, 2021.
-                </li>
-                <li>
-                    W. Xu, Y. Cai, D. He, J. Lin, F. Zhang,{" "}
-                    <a href="https://doi.org/10.1109/TRO.2022.3141876" target="_blank" rel="noopener noreferrer">
-                        <em>FAST-LIO2: Fast Direct LiDAR-Inertial Odometry</em>
-                    </a>,
-                    IEEE Transactions on Robotics 38(4):2053–2073, 2022.
                 </li>
             </ol>
 

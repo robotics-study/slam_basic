@@ -42,10 +42,8 @@ class RobustBackend final : public slam::core::Estimator {
  private:
   // Weights of the loop closures from the linearization index and their chi2.
   slam::core::WeightFn loop_weights() const;
-  // Weights of all residuals: 1 for odometry, `of_loops` for loop closures.
-  slam::core::WeightFn on_loops(slam::core::WeightFn of_loops) const;
   // One switch variable s per loop closure: its error is scaled by s, and a prior
-  // (1 - s)^2 threshold pulls s towards 1.
+  // (1 - s)^2 threshold pulls s toward 1.
   slam::core::EstimateResult solve_switchable(slam::core::TraceRecorder* recorder) const;
 
   slam::core::PoseGraph graph_;

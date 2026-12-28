@@ -65,7 +65,7 @@ const data: ISectionIntro[] = [
             {en: "References", ko: "References"},
         ],
     },
-    // 추정기 안에 지도를 넣는 섹션 — Rao-Blackwellization, particle당 grid map, tightly-coupled LiDAR-inertial odometry.
+    // 추정기 안에 지도를 넣는 섹션 — Rao-Blackwellization, particle당 grid map.
     {
         key: "filter_based",
         contents: lazy(() => import("./FilterBased")),
@@ -73,7 +73,6 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Rao-Blackwellization", ko: "Rao-Blackwellization"},
             {en: "Grid Mapping with Rao-Blackwellized Particle Filters", ko: "Grid Mapping with Rao-Blackwellized Particle Filters"},
-            {en: "Tightly-Coupled LiDAR-Inertial Odometry", ko: "Tightly-Coupled LiDAR-Inertial Odometry"},
             {en: "Comparing the Approaches", ko: "접근법 비교"},
             {en: "References", ko: "References"},
         ],
@@ -98,6 +97,54 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "A Pixel as a Ray", ko: "광선으로 본 픽셀"},
             {en: "Structure and Motion from Two Images", ko: "두 영상에서 구하는 구조와 움직임"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
+            {en: "References", ko: "References"},
+        ],
+    },
+    // loop closure의 후보를 찾고 확인하는 방법.
+    {
+        key: "place_recognition",
+        contents: lazy(() => import("./PlaceRecognition")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "Steps of a Loop Closure", ko: "Loop closure의 단계"},
+            {en: "Measuring a Detector", ko: "Detector의 평가"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
+            {en: "References", ko: "References"},
+        ],
+    },
+    // 카메라 영상의 열로 움직임과 지도를 함께 구하는 시스템.
+    {
+        key: "visual_slam",
+        contents: lazy(() => import("./VisualSlam")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "Visual Odometry and Visual SLAM", ko: "Visual odometry와 visual SLAM"},
+            {en: "Filters and Keyframes", ko: "Filter와 keyframe"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
+            {en: "References", ko: "References"},
+        ],
+    },
+    // IMU를 적분하고 다른 센서로 보정하는 추정.
+    {
+        key: "inertial",
+        contents: lazy(() => import("./Inertial")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "What Each Sensor Determines", ko: "센서마다 알 수 있는 것"},
+            {en: "Filtering and Smoothing", ko: "Filtering과 smoothing"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
+            {en: "References", ko: "References"},
+        ],
+    },
+    // 3D LiDAR의 sweep을 보정하고 이어 맞추는 추정.
+    {
+        key: "lidar_odometry",
+        contents: lazy(() => import("./LidarOdometry")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "Differences from 2D Scan Matching", ko: "2D scan matching과 다른 점"},
+            {en: "Dense and Feature-Based Methods", ko: "점 전체를 쓰는 방법과 feature를 쓰는 방법"},
             {en: "Pages in This Section", ko: "이 섹션의 페이지"},
             {en: "References", ko: "References"},
         ],

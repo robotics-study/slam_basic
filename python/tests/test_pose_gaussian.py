@@ -4,6 +4,7 @@ same doubles."""
 
 import numpy as np
 import pytest
+
 from slam.core.geometry import pose_compose
 from slam.core.pose_gaussian import (
     Innovation,

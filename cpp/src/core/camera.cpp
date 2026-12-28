@@ -27,11 +27,13 @@ Matrix projection_jacobian(const CameraConfig& camera, const Vec3& p) {
 
 Matrix pose_jacobian(const CameraConfig& camera, const Vec3& p) {
   Matrix out;
-  for (const Vector& j : projection_jacobian(camera, p)) {
-    out.push_back({-j[0], -j[1], -j[2], j[1] * p[2] - j[2] * p[1], j[2] * p[0] - j[0] * p[2],
-                   j[0] * p[1] - j[1] * p[0]});
-  }
+  for (const Vector& j : projection_jacobian(camera, p)) out.push_back(pose_row(j, p));
   return out;
+}
+
+Vector pose_row(const Vector& j, const Vec3& p) {
+  return {-j[0], -j[1], -j[2], j[1] * p[2] - j[2] * p[1], j[2] * p[0] - j[0] * p[2],
+          j[0] * p[1] - j[1] * p[0]};
 }
 
 double disparity(const CameraConfig& camera, double depth) {

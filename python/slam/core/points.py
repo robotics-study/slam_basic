@@ -17,7 +17,7 @@ _Face = tuple[float, float, float, float]  # start (x, y) and direction (dx, dy)
 
 def _wall_faces(grid: ScanGrid) -> list[_Face]:
     """Faces between an occupied and a free cell, moved WALL_OFFSET into the free side.
-    Row-major over the occupied cells, neighbours up, down, left, right."""
+    Row-major over the occupied cells, neighbors up, down, left, right."""
     res = grid.resolution
     reach = 0.5 * res + WALL_OFFSET
     faces: list[_Face] = []

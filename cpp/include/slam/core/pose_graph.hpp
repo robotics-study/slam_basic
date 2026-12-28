@@ -22,9 +22,19 @@ class PoseGraph {
 
   // Node t, the odometry edge (t-1, t) and the loop closures that arrived at t.
   void add_step(const Step& step, TraceRecorder* recorder);
+  void add_node(const Pose& pose) { poses_.push_back(pose); }
+  // A relative pose the back end trusts: odometry, or a scan matched to its submap.
+  void add_edge(int i, int j, const Twist& d, TraceRecorder* recorder);
+  void add_loop(int i, int j, const Twist& d, TraceRecorder* recorder);
 
   // The nodes, the first one fixed: the edges alone leave the gauge free.
   std::vector<Variable> variables() const;
+
+  // Iteratively reweighted least squares. `of_loops` maps the linearization index and the
+  // chi2 of the loop closures to their weights. Only the loop closures are reweighted,
+  // because the other edges contain no outliers.
+  std::vector<Pose> solve_weighted(const Options& options, const WeightFn& of_loops,
+                                   TraceRecorder* recorder) const;
 
   // One trajectory per iterate, the initial guess first. Rejected trial steps leave the
   // state unchanged and are not repeated. A back end that never changes the weights of the
@@ -38,6 +48,7 @@ class PoseGraph {
   const std::vector<Residual>& residuals() const { return residuals_; }
   // Positions of the loop closures in residuals().
   const std::vector<int>& loops() const { return loops_; }
+  const std::vector<Pose>& poses() const { return poses_; }
   int size() const { return static_cast<int>(poses_.size()); }
 
  private:

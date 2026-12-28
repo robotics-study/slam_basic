@@ -305,6 +305,18 @@ demo는 실행 전에 이 규칙을 검사한다(`core/estimator`의 `check_capa
 정답 `Step.feature_ids`는 같은 순서로, 픽셀이 실제로 그 점의 상이면 점 id, outlier와 false feature는 −1이다.
 `Step.camera_gt`는 `T_world_camera`의 참값이다. `gt`, `gt3`와 함께 시각화와 metric 전용이다.
 
+### 렌더링한 영상
+
+`core/render`는 texture를 입힌 사각형(facet)들을 위의 pinhole 모델로 본 grayscale 영상을 만든다. 결과는 언어 간에 byte 단위로 같다.
+그래서 픽셀마다 하는 계산에는 sin, ln, exp를 쓰지 않는다.
+
+- facet은 점 `corner + a·right + b·down` (`0 ≤ a < width`, `0 ≤ b < height`)의 집합이다. `right`와 `down`은 서로 직교하는 단위벡터다.
+- 픽셀 `(col, row)`의 값은 `(col + du, row + dv)` (`du, dv ∈ {0.25, 0.75}`)를 지나는 광선 네 개의 평균이다. 광선마다 가장 가까운
+  facet의 texture를 bilinear로 읽고, 맞는 facet이 없으면 128이다.
+- 센서의 출력은 `gain·x + offset + sigma·n`을 byte로 바꾼 값이다. `n`은 픽셀마다 64비트 난수 하나(행 우선)의 16비트 조각 넷을
+  더해 만든다: `n = (합 − 131070) / 65536 · √3`. `sigma = 0`이면 드로가 없다.
+- `mosaic` texture는 바탕 128 위에 도형을 차례로 덮는다. 도형마다 드로는 일곱 번이다: 중심 열, 중심 행, 반너비, 반높이, 값 둘, 종류.
+
 ## 시각이 있는 trajectory와 IMU
 
 ### spline trajectory
@@ -475,7 +487,7 @@ stereo)는 Python, C++, TypeScript에 모두 구현되어 있고 golden test와 
 - 표면까지의 참 거리는 `core/world`의 `World(config).cast`로 구한다 (TS `libs/world.ts`). 두 LiDAR 시나리오의 scan은 광선 2880개
   (16 ring × 180 column)다. 브라우저의 `episodeOf`는 `hall01_lidar_loop`(광선 68만 개)에 약 0.3 s, 복도에 약 0.2 s가 걸린다(Node, 개발
   장비에서 잰 값). 한 번 만든 episode를 보관해 두고 쓴다.
-- 3D 추정은 `pose3_estimated`(카메라 pose)와 `points_updated`(3D 점)로 trace에 싣는다. `tools/viz/replay.py`가 평면도 위에
+- 3D 추정은 `pose3_estimated`(카메라 pose, LiDAR만 쓰는 알고리즘은 body pose)와 `points_updated`(3D 점)로 trace에 싣는다. `tools/viz/replay.py`가 평면도 위에
   카메라와 점을, 오른쪽 위에 영상을, 왼쪽 아래에 IMU의 각속도와 specific force를 그린다. LiDAR 점은 높이에 따른 색으로 평면도 위에 그린다.
 - TS `Step`의 `gt3`, `camera_gt`, `descriptor`는 trace와 같은 꼴(quaternion 7개 수, 16진수 문자열)이다. `se3.fromTrace`와
   `points.fromHex`로 푼다.

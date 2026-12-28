@@ -14,10 +14,10 @@ import {GridMap} from "../../../libs/grid";
 import {ScenarioJson} from "../../../libs/trace/load";
 import {ParamValue} from "../../../libs/trace/types";
 import pyBackend from "../../../../../python/slam/graph_based/robust_backend.py?raw";
-import pyLoss from "../../../../../python/slam/graph_based/robust_loss.py?raw";
+import pyLoss from "../../../../../python/slam/core/robust_loss.py?raw";
 import pyConsistency from "../../../../../python/slam/graph_based/pairwise_consistency.py?raw";
 import cppBackend from "../../../../../cpp/src/graph_based/robust_backend.cpp?raw";
-import cppLoss from "../../../../../cpp/src/graph_based/robust_loss.cpp?raw";
+import cppLoss from "../../../../../cpp/src/core/robust_loss.cpp?raw";
 import cppConsistency from "../../../../../cpp/src/graph_based/pairwise_consistency.cpp?raw";
 
 const PSEUDOCODE = `function RobustBackEnd(poses x, odometry edges, loop closures L, method):
@@ -206,7 +206,7 @@ const RobustBackendPage = () => {
                 en={<p>
                     The pull of a loop closure is proportional to <InlineMath math="w\chi"/>. For Huber it stays
                     constant at <InlineMath math="k"/> beyond the threshold, so an outlier always retains some
-                    influence. For Cauchy it decreases towards zero as <InlineMath math="c^2/\chi"/>. In the example,
+                    influence. For Cauchy it decreases toward zero as <InlineMath math="c^2/\chi"/>. In the example,
                     one measurement has one degree of freedom, and the threshold is set to the 99% quantile,{" "}
                     <InlineMath math="k^2 = c^2 = 6.635"/>. Starting from the odometry, the wrong loop closure has{" "}
                     <InlineMath math="\chi^2 = 4\cdot3^2 = 36"/>:
@@ -240,12 +240,12 @@ const RobustBackendPage = () => {
                 </p>}
             />
 
-            <h2>Switchable constraints</h2>
+            <h2>Switchable Constraints</h2>
             <T
                 en={<p>
                     Sünderhauf &amp; Protzel (2012) let the optimizer itself decide. Each loop closure receives a switch
                     variable <InlineMath math="s_l \in [0, 1]"/> that multiplies its error. A switch prior pulls{" "}
-                    <InlineMath math="s_l"/> towards 1, so that turning off a loop closure has a price:
+                    <InlineMath math="s_l"/> toward 1, so that turning off a loop closure has a price:
                 </p>}
                 ko={<p>
                     Sünderhauf &amp; Protzel(2012)은 이 판단을 최적화에 맡겼다. loop closure마다 error에 곱하는 switch variable{" "}
@@ -291,7 +291,7 @@ const RobustBackendPage = () => {
                 </p>}
             />
 
-            <h2>Dynamic covariance scaling</h2>
+            <h2>Dynamic Covariance Scaling</h2>
             <T
                 en={<p>
                     Agarwal et al. (2013) removed the switch variables. At every minimum of the previous problem the
@@ -376,7 +376,7 @@ const RobustBackendPage = () => {
                 </p>}
             />
 
-            <h2>Graduated non-convexity</h2>
+            <h2>Graduated Non-Convexity</h2>
             <T
                 en={<p>
                     All methods so far compute the weights from the initial guess. If dead reckoning has drifted far,
@@ -722,7 +722,7 @@ const RobustBackendPage = () => {
                     label: "python", lang: "python",
                     files: [
                         file("python/slam/graph_based/robust_backend.py", pyBackend),
-                        file("python/slam/graph_based/robust_loss.py", pyLoss),
+                        file("python/slam/core/robust_loss.py", pyLoss),
                         file("python/slam/graph_based/pairwise_consistency.py", pyConsistency),
                     ],
                 },
@@ -730,7 +730,7 @@ const RobustBackendPage = () => {
                     label: "c++", lang: "cpp",
                     files: [
                         file("cpp/src/graph_based/robust_backend.cpp", cppBackend),
-                        file("cpp/src/graph_based/robust_loss.cpp", cppLoss),
+                        file("cpp/src/core/robust_loss.cpp", cppLoss),
                         file("cpp/src/graph_based/pairwise_consistency.cpp", cppConsistency),
                     ],
                 },

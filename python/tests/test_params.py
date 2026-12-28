@@ -81,7 +81,7 @@ def test_values_snapshot_is_sorted_by_trace_recorder(tmp_path) -> None:
 def test_every_site_section_is_accepted(tmp_path) -> None:
     for section in (
         "foundations", "filtering", "registration", "features", "filter_based", "graph_based",
-        "inertial",
+        "inertial", "lidar_odometry", "visual_slam",
     ):  # fmt: skip
         assert ParamSet.from_yaml(_yaml(tmp_path, section=section)).section == section
 

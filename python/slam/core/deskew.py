@@ -14,8 +14,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .alignment import Floats, moved
-from .se3 import IDENTITY, inverse, multiply, se3_exp, se3_log, so3_exp
-from .types import ImuSample, Pose3, Rotation, Vec3
+from .se3 import IDENTITY, inverse, multiply, rotate, se3_exp, se3_log, so3_exp, transpose
+from .strapdown import ImuBias, NavState, advance, unbiased_mean
+from .types import ImuSample, Pose3, Rotation, StartState, Vec3
 
 PoseAt = Callable[[float], Pose3]
 
@@ -43,17 +44,22 @@ def constant_velocity(motion: Pose3, period: float) -> PoseAt:
     return pose_at
 
 
+def first_motion(start: StartState, period: float) -> Pose3:
+    """The motion within `period` when the body keeps the velocity it starts with."""
+    v = rotate(transpose(start.pose.r), start.velocity)
+    return Pose3(IDENTITY, (period * v[0], period * v[1], period * v[2]))
+
+
 def integrated_gyro(
-    samples: Sequence[ImuSample], stamp: float, bias: Vec3, motion: Pose3, period: float
+    samples: Sequence[ImuSample], stamp: float, bias: Vec3, previous: Pose3, period: float
 ) -> PoseAt:
-    """The rotation integrated backwards from the angular rate, and the translation at the
-    constant velocity of `motion`.
+    """The rotation integrated backwards from the angular rate, and a translation whose
+    velocity keeps the direction and the size it had in the world during `previous`, the motion
+    of the sweep before.
 
     `samples` cover the sweep: the last one at `stamp`, its end. Between two samples the
     rate is the mean of both, minus the bias; before the first sample it is that of the
     first."""
-    back = inverse(motion).t  # the old origin in the new frame, reached at -period
-    velocity = (-back[0] / period, -back[1] / period, -back[2] / period)
     # Rate and time of every interval, latest first, and the rotation at its later end.
     rates: list[Vec3] = []
     ends: list[float] = []
@@ -73,14 +79,58 @@ def integrated_gyro(
         if k > 0:
             turn = multiply(turn, _turned_by(rate, samples[k - 1].stamp - samples[k].stamp))
 
+    def rotation_at(offset: float) -> Rotation:
+        k = _interval(ends, offset)
+        return multiply(rotations[k], _turned_by(rates[k], offset - ends[k]))
+
+    # Displacement over -period in the frame at the start of this sweep, then in the frame at
+    # its end.
+    back = rotate(rotation_at(-period), inverse(previous).t)
+
     def pose_at(offset: float) -> Pose3:
-        k = 0
-        while k + 1 < len(ends) and offset <= ends[k + 1]:
-            k += 1
-        r = multiply(rotations[k], _turned_by(rates[k], offset - ends[k]))
-        return Pose3(r, (offset * velocity[0], offset * velocity[1], offset * velocity[2]))
+        s = -offset / period
+        return Pose3(rotation_at(offset), (s * back[0], s * back[1], s * back[2]))
 
     return pose_at
+
+
+def backward_propagation(
+    samples: Sequence[ImuSample], end: NavState, bias: ImuBias, gravity: Vec3
+) -> PoseAt:
+    """The pose from the strapdown integration run backwards from the state `end` at the end
+    of the sweep (Xu & Zhang, RA-L 6(2), 2021, Sec. III-C).
+
+    `samples` cover the sweep, the last one at its end. Every interval uses the mean of its two
+    samples, as the forward integration does, so at a sample the result is the state that the
+    forward integration passed through. Before the first sample its reading is kept."""
+    back = transpose(end.r)
+    pull = rotate(back, gravity)
+    # Motion of every interval, latest first, its later end and the state there.
+    motions: list[tuple[Vec3, Vec3]] = []
+    ends: list[float] = []
+    states: list[NavState] = []
+    state = NavState(v=rotate(back, end.v))
+    for k in range(len(samples) - 1, -1, -1):
+        motions.append(unbiased_mean(samples[max(k - 1, 0)], samples[k], bias))
+        ends.append(samples[k].stamp - samples[-1].stamp)
+        states.append(state)
+        if k > 0:
+            state = advance(state, *motions[-1], pull, samples[k - 1].stamp - samples[k].stamp)
+
+    def pose_at(offset: float) -> Pose3:
+        k = _interval(ends, offset)
+        at = advance(states[k], *motions[k], pull, offset - ends[k])
+        return Pose3(at.r, at.p)
+
+    return pose_at
+
+
+def _interval(ends: list[float], offset: float) -> int:
+    """The interval that holds `offset`, given the later end of every interval, latest first."""
+    k = 0
+    while k + 1 < len(ends) and offset <= ends[k + 1]:
+        k += 1
+    return k
 
 
 def _turned_by(rate: Vec3, dt: float) -> Rotation:

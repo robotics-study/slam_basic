@@ -87,7 +87,7 @@ const CalibrationDemo = () => {
             <div className="overflow-x-auto max-w-full">
                 <table className="tabular-nums !my-0">
                     <thead><tr>
-                        <th/><th>{t("true", "참값")}</th><th>{t("closed form", "closed form")}</th><th>{t("refined", "refinement 후")}</th><th>{t("standard deviation", "표준편차")}</th>
+                        <th/><th>{t("true", "참값")}</th><th>{t("closed form", "closed form")}</th><th>{t("refined", "refinement 후")}</th><th>{t("standard deviation", "계산한 σ")}</th>
                     </tr></thead>
                     <tbody>{rows.map(([name, truth, closed, refined, deviation, digits]) => (
                         <tr key={name}>

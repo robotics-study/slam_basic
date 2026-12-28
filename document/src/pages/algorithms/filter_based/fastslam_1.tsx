@@ -445,7 +445,8 @@ const FastSlam1Page = () => {
                         The rule compares likelihoods, so it is a gate on the squared Mahalanobis distance that adapts
                         to <InlineMath math="S"/>: a match requires{" "}
                         <InlineMath math="d^2 < -2\ln\bigl(2\pi p_0 \sqrt{\det S}\bigr)"/>. EKF-SLAM uses a fixed gate,
-                        derived on <PageLink slug="ekf_slam">its page</PageLink>.
+                        derived on <PageLink slug="ekf_slam">its page</PageLink>. A test of all detections of a step together is
+                        treated on the page <PageLink slug="data_association"/>.
                     </p>
                     <p>
                         <strong>Example.</strong> A robot at the origin with heading 0 has seen landmark A at bearing 0
@@ -461,7 +462,8 @@ const FastSlam1Page = () => {
                         상수를 생략하면 안 된다. 같은 관측을 어떤 particle은 새 landmark로, 다른 particle은 아는 landmark로 볼 수 있기 때문이다. 이 규칙은 likelihood를
                         비교하므로 <InlineMath math="S"/>에 따라 달라지는 squared Mahalanobis distance의 gate와 같다. 아는 landmark로 보려면{" "}
                         <InlineMath math="d^2 < -2\ln\bigl(2\pi p_0 \sqrt{\det S}\bigr)"/>이어야 한다. EKF-SLAM에서 쓰는 고정된 gate는{" "}
-                        <PageLink slug="ekf_slam">해당 페이지</PageLink>에서 유도했다.
+                        <PageLink slug="ekf_slam">해당 페이지</PageLink>에서 유도했다. 한 스텝의 detection을 모두 함께 검정하는 방법은{" "}
+                        <PageLink slug="data_association"/> 페이지에서 다룬다.
                     </p>
                     <p>
                         <strong>예제.</strong> 원점에서 heading이 0인 로봇이 landmark A를 bearing 0에서, landmark B를 bearing 0.3 rad에서

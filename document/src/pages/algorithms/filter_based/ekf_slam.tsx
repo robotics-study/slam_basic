@@ -914,7 +914,8 @@ const EkfSlamPage = () => {
                         Neira &amp; Tardós (2001) therefore test all pairings of one time step jointly, with the full
                         covariance of the stacked innovation, including the correlations. A wrong association cannot
                         be undone in an EKF. The mean is moved and the covariance shrinks at the same time, so later
-                        correct observations may fall outside the gate.
+                        correct observations may fall outside the gate. The page <PageLink slug="data_association"/>{" "}
+                        derives the joint test and its search and measures both methods.
                     </p>
                 </>}
                 ko={<>
@@ -935,7 +936,8 @@ const EkfSlamPage = () => {
                         한꺼번에 덮으므로 이 방법은 실패한다. 하나씩 보면 그럴듯한데 모아 놓으면 모순인 경우도 있다. 두 관측을 짝지은 landmark 사이의 거리가 측정과 맞지 않는
                         경우다. 그래서 Neira &amp; Tardós(2001)는 한 스텝의 모든 짝을 함께 검사한다. innovation을 쌓은 벡터의 covariance를 상관까지
                         포함해 쓰는 것이다. EKF에서 잘못된 association은 되돌릴 수 없다. 평균이 옮겨지는 동시에 covariance가 줄어들기 때문에, 이후의 올바른 관측이
-                        gate 밖으로 밀려날 수 있다.
+                        gate 밖으로 밀려날 수 있다. joint test와 그 탐색의 유도, 두 방법의 비교는{" "}
+                        <PageLink slug="data_association"/> 페이지에 있다.
                     </p>
                 </>}
             />
@@ -1051,7 +1053,8 @@ const EkfSlamPage = () => {
                         <li>
                             Huang, Mourikis &amp; Roumeliotis (2010) explained the effect by the rank argument above:
                             the linearized system has an observable subspace of higher dimension than the nonlinear
-                            one. They choose the linearization points so that the dimensions agree.
+                            one. They choose the linearization points so that the dimensions agree. The page{" "}
+                            <PageLink slug="sliding_window"/> applies the same idea to an optimizer that marginalizes old poses.
                         </li>
                     </ul>
                 </>}
@@ -1067,7 +1070,8 @@ const EkfSlamPage = () => {
                         </li>
                         <li>
                             Huang, Mourikis &amp; Roumeliotis(2010)는 위의 논리로 이 현상을 설명했다. 선형화한 시스템의 observable subspace가
-                            비선형 시스템의 것보다 차원이 높다는 것이다. 이들은 두 차원이 같아지도록 linearization point를 고른다.
+                            비선형 시스템의 것보다 차원이 높다는 것이다. 이들은 두 차원이 같아지도록 linearization point를 고른다. 오래된 pose를
+                            marginalize하는 최적화에 같은 방법을 쓴 예는 <PageLink slug="sliding_window"/> 페이지에 있다.
                         </li>
                     </ul>
                 </>}

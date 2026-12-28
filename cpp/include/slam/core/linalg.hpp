@@ -47,6 +47,8 @@ Vector singular_values(const Matrix& a);
 // The unit x that minimizes |a x|: the right singular vector of the smallest singular
 // value. For a system with fewer rows than columns, one solution of a x = 0.
 Vector null_vector(const Matrix& a);
+// The right singular vectors of the k smallest singular values, smallest first.
+Matrix null_space(const Matrix& a, size_t k);
 
 // The rotation R that minimizes the Frobenius norm |R - m|: u diag(1, 1, d) v^T with
 // d = det(u v^T), which excludes reflections.

@@ -27,7 +27,7 @@ lattice could afford.
   (documented degenerate case, identical in C++).
 - RESAMPLE: systematic (the low-variance sampler of Thrun et al. ch. 4) when ESS = 1/Σw²
   < N/2 — one uniform draw u ∈ [0, 1/N), a cumulative-weight walk with a strict `>` tie
-  rule, and weights reset to exactly 1/N afterwards. Resampling is what turns weighted
+  rule, and weights reset to exactly 1/N afterward. Resampling is what turns weighted
   importance sampling into equal-weight Monte Carlo; without it almost all weight ends
   up on one particle within a few steps (weight degeneracy). Its cost is that copies
   replace distinct particles (sample impoverishment — visible on this page when N is
@@ -55,8 +55,9 @@ from __future__ import annotations
 import math
 
 from ..core.estimator import Capability, Estimator
-from ..core.geometry import pose_compose, wrap
+from ..core.geometry import pose_compose
 from ..core.params import ParamSet
+from ..core.particles import effective_sample_size, pose_statistics, systematic
 from ..core.rng import Rng
 from ..core.sim import raycast
 from ..core.trace import TraceRecorder
@@ -191,27 +192,11 @@ class ParticleFilter(Estimator):
         low-variance sampler): ONE uniform draw scaled into [0, 1/N), then a walk of the
         cumulative weights picking ancestors — strict `>` at every comparison, and
         the loop keeps its final (unused) u += 1/N so all languages step alike."""
-        ess_den = 0.0
-        for i in range(self._n):
-            wv = self._w[i]
-            ess_den += wv * wv
-        ess = 1.0 / ess_den
-        if ess < float(self._n) / 2.0:
-            u = self._rng.uniform01() * self._inv_n
-            c = self._w[0]
-            i = 0
-            xs: list[float] = []
-            ys: list[float] = []
-            ths: list[float] = []
-            for _ in range(self._n):
-                while i < self._n - 1 and u > c:
-                    i += 1
-                    c += self._w[i]
-                xs.append(self._x[i])
-                ys.append(self._y[i])
-                ths.append(self._theta[i])
-                u += self._inv_n
-            self._x, self._y, self._theta = xs, ys, ths
+        if effective_sample_size(self._w) < float(self._n) / 2.0:
+            ancestors = systematic(self._w, self._rng.uniform01())
+            self._x = [self._x[a] for a in ancestors]
+            self._y = [self._y[a] for a in ancestors]
+            self._theta = [self._theta[a] for a in ancestors]
             self._w = [self._inv_n] * self._n  # equal weights after resampling
 
     def update(self, step: Step, recorder: TraceRecorder | None) -> None:
@@ -225,44 +210,14 @@ class ParticleFilter(Estimator):
             self._weight(step.scan)
         self._resample_if_effective()
 
-        # Readout (fixed order): weighted mean x, y ascending; then the circular
-        # heading from the sin/cos sums; then population variances in a second
-        # ascending pass (θ's deviation wrapped around the seam).
-        x_hat = 0.0
-        y_hat = 0.0
-        s_sin = 0.0
-        s_cos = 0.0
-        for i in range(self._n):
-            wv = self._w[i]
-            x_hat += wv * self._x[i]
-            y_hat += wv * self._y[i]
-            s_sin += wv * math.sin(self._theta[i])
-            s_cos += wv * math.cos(self._theta[i])
-        theta_hat = math.atan2(s_sin, s_cos)
-
-        var_x = 0.0
-        var_y = 0.0
-        var_t = 0.0
-        for i in range(self._n):
-            wv = self._w[i]
-            dx = self._x[i] - x_hat
-            dy = self._y[i] - y_hat
-            dt = wrap(self._theta[i] - theta_hat)
-            var_x += wv * (dx * dx)
-            var_y += wv * (dy * dy)
-            var_t += wv * (dt * dt)
-        cov = [math.sqrt(var_x), math.sqrt(var_y), math.sqrt(var_t)]
-
-        pose = Pose(x_hat, y_hat, theta_hat)
+        cloud = [Pose(*p) for p in zip(self._x, self._y, self._theta, strict=True)]
+        pose, cov = pose_statistics(cloud, self._w)
         self._poses.append(pose)
         if recorder is not None:
             recorder.pose_estimated(step.t, pose, cov)
             recorder.particles_updated(
                 step.t,
-                [
-                    (self._x[i], self._y[i], self._theta[i], self._w[i])
-                    for i in range(self._n)
-                ],
+                [(p.x, p.y, p.theta, w) for p, w in zip(cloud, self._w, strict=True)],
             )
 
     def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:

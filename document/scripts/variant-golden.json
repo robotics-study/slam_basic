@@ -366,5 +366,101 @@
    "ate_rmse": 5.64819774515951,
    "rpe_rmse": 0.2365707913530224
   }
+ },
+ {
+  "algo": "gicp",
+  "scenario": "corridor04_lidar_degenerate",
+  "params": {
+   "residual": "point_to_point",
+   "neighbors": 20,
+   "stride": 16,
+   "sigma": 0.03,
+   "d_max": 1.0,
+   "threshold": 0.0,
+   "min_information": 0.002,
+   "eps": 1e-06,
+   "max_iterations": 30
+  },
+  "metrics": {
+   "ate_rmse": 30.921428574788518,
+   "rpe_rmse": 0.3228887863040515
+  }
+ },
+ {
+  "algo": "gicp",
+  "scenario": "corridor04_lidar_degenerate",
+  "params": {
+   "residual": "point_to_plane",
+   "neighbors": 20,
+   "stride": 16,
+   "sigma": 0.03,
+   "d_max": 1.0,
+   "threshold": 0.0,
+   "min_information": 0.01,
+   "eps": 1e-06,
+   "max_iterations": 30
+  },
+  "metrics": {
+   "ate_rmse": 69.53890286034861,
+   "rpe_rmse": 0.8819892606493639
+  }
+ },
+ {
+  "algo": "loam",
+  "scenario": "corridor04_lidar_degenerate",
+  "params": {
+   "variant": "lego_loam",
+   "distortion": "predicted",
+   "window": 5,
+   "curvature": 0.05,
+   "d_max": 1.0,
+   "map_every": 10,
+   "voxel_edge": 0.2,
+   "voxel_plane": 0.4,
+   "sigma_edge": 0.15,
+   "sigma_plane": 0.03,
+   "cutoff": 5.0,
+   "min_information_odometry": 0.04,
+   "min_information_map": 0.01,
+   "eps": 0.0001,
+   "max_iterations": 20
+  },
+  "metrics": {
+   "ate_rmse": 17.00701483024158,
+   "rpe_rmse": 0.1830586471851762
+  }
+ },
+ {
+  "algo": "fast_lio",
+  "scenario": "corridor04_lidar_degenerate",
+  "params": {
+   "motion": "constant_velocity",
+   "compensation": "backward",
+   "sigma_gyro": 0.002,
+   "sigma_accel": 0.02,
+   "sigma_gyro_walk": 0.0001,
+   "sigma_accel_walk": 0.001,
+   "gravity": 9.81,
+   "sigma_velocity": 0.05,
+   "sigma_gyro_bias": 0.02,
+   "sigma_accel_bias": 0.15,
+   "sigma_gravity": 0.1,
+   "window": 2,
+   "curvature": 0.05,
+   "voxel": 0.4,
+   "neighbors": 10,
+   "neighbor_radius": 2.0,
+   "plane_thickness": 0.03,
+   "sigma_plane": 0.03,
+   "max_residual": 0.5,
+   "iterations": 10,
+   "tolerance": 0.0001,
+   "sigma_turn": 0.2,
+   "sigma_step": 0.2
+  },
+  "metrics": {
+   "ate_rmse": 9.033058264029783,
+   "rpe_rmse": 0.3127289529489554
+  }
  }
 ]

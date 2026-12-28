@@ -188,11 +188,16 @@ Svd svd(const Matrix& a) {
 
 Vector singular_values(const Matrix& a) { return folded(a).s; }
 
-Vector null_vector(const Matrix& a) {
-  Vector out;
-  for (const Vector& row : folded(a).v) out.push_back(row.back());
+Matrix null_space(const Matrix& a, size_t k) {
+  const Matrix v = folded(a).v;
+  Matrix out(k);
+  for (size_t j = 0; j < k; ++j) {
+    for (const Vector& row : v) out[j].push_back(row[v.size() - 1 - j]);
+  }
   return out;
 }
+
+Vector null_vector(const Matrix& a) { return null_space(a, 1)[0]; }
 
 Rotation nearest_rotation(const Rotation& m) {
   const Svd f = svd(rows3(m));

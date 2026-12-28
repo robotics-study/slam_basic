@@ -37,7 +37,7 @@
 //   degenerate case, identical in Python).
 // - RESAMPLE: systematic (the low-variance sampler of Thrun et al. ch. 4) when ESS =
 //   1/Σw² < N/2 — one uniform draw u ∈ [0, 1/N), a cumulative-weight walk with a strict
-//   `>` tie rule, and weights reset to exactly 1/N afterwards. Without it almost all
+//   `>` tie rule, and weights reset to exactly 1/N afterward. Without it almost all
 //   weight ends up on one particle within a few steps (weight degeneracy); its cost is
 //   that copies replace distinct particles (sample impoverishment).
 // - READOUT: position = weighted mean, heading = atan2(Σ w·sin θ, Σ w·cos θ) (the

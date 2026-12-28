@@ -59,10 +59,10 @@ const Home = () => {
                 <p className="sub">
                     {t(
                         "Study notes on single-robot SLAM and state estimation: foundations, recursive Bayes filters, " +
-                        "scan registration, feature extraction, filter-based SLAM, graph-based SLAM and visual geometry. " +
+                        "scan registration, feature extraction, filter-based SLAM, graph-based SLAM, visual geometry, inertial estimation and LiDAR odometry. " +
                         "Each implemented algorithm comes with its derivation, proofs, and C++ and Python source.",
                         "단일 로봇 SLAM과 state estimation 학습 노트. SLAM 문제와 least squares를 먼저 정리하고, recursive Bayes filter, scan matching, feature extraction, " +
-                        "filter-based SLAM, graph-based SLAM, visual geometry 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
+                        "filter-based SLAM, graph-based SLAM, visual geometry, inertial estimation, LiDAR odometry 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
                         "C++·Python 소스를 함께 싣는다.",
                     )}
                 </p>

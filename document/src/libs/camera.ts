@@ -1,7 +1,7 @@
 // python/slam/core/camera.py의 미러 — 시나리오의 3D 점을 보는 pinhole camera. project가 알고리즘과 함께 쓰는 측정 모델이고,
 // CameraSimulator는 여기에 시야, 가림, 픽셀 노이즈, 놓친 점, 잘못된 match, 점과 무관한 feature, descriptor의 비트 오류를 더한다.
 // 드로는 모두 하위 스트림 하나에서 나오므로 카메라를 켜도 다른 입력은 그대로다.
-import {Matrix} from "./leastSquares"
+import {Matrix, Vector} from "./leastSquares"
 import {DESCRIPTOR_BITS, DescriptorWords, drawDescriptor, toHex} from "./points"
 import {Rng, STREAM, substream} from "./rng"
 import {act, actInverse, compose, fromDegrees} from "./se3"
@@ -36,8 +36,12 @@ export const projectionJacobian = (camera: CameraConfig, [x, y, z]: Vec3): Matri
 ]
 
 // 카메라 pose가 T_world_camera Exp(ξ)가 될 때 ξ = (ρ, φ)에 대한 픽셀의 미분 (2×6). 점은 −ρ + p × φ만큼 움직인다.
-export const poseJacobian = (camera: CameraConfig, p: Vec3): Matrix => projectionJacobian(camera, p).map(([a, b, c]) =>
-    [-a, -b, -c, b * p[2] - c * p[1], c * p[0] - a * p[2], a * p[1] - b * p[0]])
+export const poseJacobian = (camera: CameraConfig, p: Vec3): Matrix =>
+    projectionJacobian(camera, p).map((row) => poseRow(row, p))
+
+// 점에 대한 미분의 한 행을 ξ에 대한 미분으로 바꾸는 chain rule.
+export const poseRow = ([a, b, c]: Vector, p: Vec3): Vector =>
+    [-a, -b, -c, b * p[2] - c * p[1], c * p[0] - a * p[2], a * p[1] - b * p[0]]
 
 // rectified stereo에서 이 깊이의 점이 갖는 u − u_right.
 export function disparity(camera: CameraConfig, depth: number): number {

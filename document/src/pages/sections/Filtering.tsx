@@ -476,7 +476,7 @@ const FilteringEstimation = () => {
                 </ul>}
             />
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     R. E. Kalman,{" "}

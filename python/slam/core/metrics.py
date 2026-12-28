@@ -7,7 +7,7 @@ Every demo reports these through run_finished; the definitions here ARE the spec
                 (position only, meters).
 - rpe_rmse      relative pose error: for every step t >= 1 the robot-frame twist
                 difference e_t = pose_minus(est_{t-1}, est_t) - pose_minus(gt_{t-1}, gt_t)
-                (componentwise), and sqrt(mean ||e_t||^2) with the FIXED norm
+                (componentwise, dtheta wrapped), and sqrt(mean ||e_t||^2) with the FIXED norm
                 sqrt(dx^2 + dy^2 + dtheta^2) — meters and radians share one norm by
                 convention, so this number is a convention too: compare across
                 algorithms/languages, not against other tools.
@@ -58,7 +58,7 @@ def rpe_rmse(poses: list[Pose], gts: list[Pose]) -> float:
         e_gt = pose_minus(gts[t - 1], gts[t])
         dx = e_hat.dx - e_gt.dx
         dy = e_hat.dy - e_gt.dy
-        dt = e_hat.dtheta - e_gt.dtheta
+        dt = wrap(e_hat.dtheta - e_gt.dtheta)
         total += dx * dx + dy * dy + dt * dt
     return math.sqrt(total / (len(poses) - 1))
 
@@ -182,16 +182,16 @@ def relative_error(poses: list[Pose], gts: list[Pose], distance: float) -> Relat
     ``distance`` meters (Zhang & Scaramuzza, IROS 2018). Every pose starts one."""
     if len(poses) != len(gts):
         raise ValueError("relative errors need one estimate per ground-truth step")
-    travelled = [0.0]
+    traveled = [0.0]
     for a, b in zip(gts, gts[1:], strict=False):
         dx, dy = b.x - a.x, b.y - a.y
-        travelled.append(travelled[-1] + math.sqrt(dx * dx + dy * dy))
+        traveled.append(traveled[-1] + math.sqrt(dx * dx + dy * dy))
     square = angle = 0.0
     pairs = 0
     end = 0
     for start in range(len(gts)):
         # Equal steps add up to the distance only within rounding.
-        while end < len(gts) and travelled[end] - travelled[start] < distance - 1e-9:
+        while end < len(gts) and traveled[end] - traveled[start] < distance - 1e-9:
             end += 1
         if end == len(gts):
             break

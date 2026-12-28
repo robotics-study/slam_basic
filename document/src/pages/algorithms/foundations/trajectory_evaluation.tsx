@@ -24,7 +24,7 @@ const PSEUDOCODE = `def aligned_ate(P, Q, with_scale):               # estimate,
 
 def relative_error(P, Q, distance):
     for i in 0..T:
-        j = first step with travelled(Q, i, j) >= distance           # 5
+        j = first step with traveled(Q, i, j) >= distance           # 5
         e = (P[j] ⊖ P[i]) - (Q[j] ⊖ Q[i])                            # 6
         collect |e.xy| and wrap(e.theta)
     return rmse of both, separately`
@@ -145,7 +145,8 @@ const TrajectoryEvaluationPage = () => {
                         The accelerometer measures gravity, which fixes the vertical direction, and it measures lengths
                         in meters, which fixes the scale. A single camera only measures directions, and these do not
                         change if all distances grow by the same factor. The odometry of a camera with unknown scale is
-                        derived on the page <PageLink slug="epipolar_geometry"/>.
+                        derived on the page <PageLink slug="epipolar_geometry"/>. The page{" "}
+                        <PageLink slug="imu_model"/> explains what an accelerometer measures.
                     </p>
                     <p>
                         An alignment with too much freedom hides errors. If a robot with wheel odometry is evaluated
@@ -156,6 +157,7 @@ const TrajectoryEvaluationPage = () => {
                     <p>
                         accelerometer는 중력을 재므로 연직 방향이 정해지고, 길이를 m 단위로 재므로 scale도 정해진다. 카메라 한 대는 방향만 잰다. 모든 거리가 같은 비율로
                         늘어나도 방향은 변하지 않는다. scale을 알 수 없는 카메라의 움직임은 <PageLink slug="epipolar_geometry"/> 페이지에서 유도한다.
+                        accelerometer가 재는 양은 <PageLink slug="imu_model"/> 페이지에서 설명한다.
                     </p>
                     <p>
                         정렬에 필요 이상의 자유도를 주면 오차가 감춰진다. wheel odometry를 쓰는 로봇을 scale까지 정렬해 평가하면 틀린 바퀴 지름의 영향이 ATE에서 사라진다.
@@ -349,7 +351,7 @@ const TrajectoryEvaluationPage = () => {
                         In the example with the heading error of 2° at 0, 10 and 18 m, the RMSE over all 31 pieces of
                         5 m with poses every 0.5 m is 0.031, 0.053 and 0.017 m. The values depend on how many of the
                         pieces contain the error, and near the ends of the drive these are fewer. They no longer
-                        depend on the distance driven afterwards.
+                        depend on the distance driven afterward.
                     </p>
                 </>}
                 ko={<>
@@ -623,7 +625,7 @@ const TrajectoryEvaluationPage = () => {
                 ]},
             ]}/>
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     J. Sturm, N. Engelhard, F. Endres, W. Burgard, D. Cremers,{" "}
@@ -654,7 +656,7 @@ const TrajectoryEvaluationPage = () => {
                     <a href="https://doi.org/10.1002/0471221279" target="_blank" rel="noopener noreferrer">
                         <em>Estimation with Applications to Tracking and Navigation</em>
                     </a>,
-                    Wiley, 2001 — Section 5.4: consistency of state estimators and its statistical tests.
+                    Wiley, 2001 — Ch. 5: consistency of state estimators and its statistical tests.
                 </li>
                 <li>
                     R. Kümmerle, B. Steder, C. Dornhege, M. Ruhnke, G. Grisetti, C. Stachniss, A. Kleiner,{" "}

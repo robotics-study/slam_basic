@@ -53,13 +53,21 @@ const RUNNERS = {
     particle_filter: engines.runParticleFilter,
     mcl: engines.runMcl,
     icp: engines.runIcp,
+    gicp: engines.runGicp,
     ndt: engines.runNdt,
     dbscan: engines.runDbscan,
     ekf_slam: engines.runEkfSlam,
     fastslam_1: engines.runFastSlam1,
+    gmapping: engines.runGMapping,
+    cartographer: engines.runCartographer,
     spa: engines.runSpa,
     graphslam: engines.runGraphSlam,
     robust_backend: engines.runRobustBackend,
+    error_state_kf: engines.runErrorStateKf,
+    loam: engines.runLoam,
+    fast_lio: engines.runFastLio,
+    visual_odometry: engines.runVisualOdometry,
+    orb_slam: engines.runOrbSlam,
 };
 
 // algo × scenario 조합. metricKeys 를 생략하면 python trace 의 모든 지표 키를 기본 tol 로
@@ -71,13 +79,24 @@ const CHECKS = [
     {algo: "particle_filter", scenarios: ["corridor03_drift"]},
     {algo: "mcl", scenarios: ["corridor03_drift"]},
     {algo: "icp", scenarios: ["room01_straight"]},
+    {algo: "gicp", scenarios: ["corridor04_lidar_degenerate"]},
+    // hall 의 scan 에는 20번째 이웃이 1e-13 m² 안에서 비기는 점이 scan 마다 네 개쯤 있다. 어느 쪽을 고르는지는 sin·cos 의
+    // 마지막 비트가 정하고, 고른 점이 다르면 normal 이 달라져 pose 가 1e-4 m 까지 갈라진다 (측정값 9e-5 m).
+    {algo: "gicp", scenarios: ["hall01_lidar_loop"], metricKeys: [{key: "ate_rmse", tol: 1e-3}, {key: "rpe_rmse", tol: 1e-6}]},
     {algo: "ndt", scenarios: ["room02_diagonal"]},
     {algo: "dbscan", scenarios: ["blobs01_line"]},
     {algo: "ekf_slam", scenarios: ["office01_landmarks"]},
     {algo: "fastslam_1", scenarios: ["office01_landmarks", "loop01_ring", "office01_unknown_ids"]},
+    {algo: "gmapping", scenarios: ["loop01_scan_ring"]},
+    {algo: "cartographer", scenarios: ["loop01_scan_ring"]},
     {algo: "spa", scenarios: ["loop01_ring"]},
     {algo: "graphslam", scenarios: ["loop01_ring"]},
     {algo: "robust_backend", scenarios: ["loop01_wrong_loops", "loop01_ambiguous_places"]},
+    {algo: "error_state_kf", scenarios: ["room03_camera_imu"]},
+    {algo: "loam", scenarios: ["hall01_lidar_loop", "corridor04_lidar_degenerate"]},
+    {algo: "fast_lio", scenarios: ["hall01_lidar_loop", "corridor04_lidar_degenerate"]},
+    {algo: "visual_odometry", scenarios: ["room03_camera_loop"]},
+    {algo: "orb_slam", scenarios: ["room03_camera_loop"]},
 ];
 
 const DEFAULT_TOL = 1e-9;
@@ -109,11 +128,14 @@ const firstDifference = (a, b, path, tolerance = () => EPISODE_TOL) => {
     return null;
 };
 
-// robust_backend 의 trace 는 기본 method 하나뿐이다. 나머지 method 의 지표는 trace 대신 golden JSON 과 비교한다.
+// trace 는 기본 파라미터의 것 하나뿐이다. robust_backend 의 나머지 method, gicp의 다른 residual, loam의 다른 variant, IMU를 쓰지 않는 fast_lio의 지표는 trace 대신 golden JSON 과 비교한다.
 const VARIANTS = JSON.parse(readFileSync(join(root, "scripts", "variant-golden.json"), "utf-8"));
 
 // theory 페이지는 추정기가 없어 trace 도 없다. tools/web_export/export_theory_golden.py 가 Python 구현으로
 // 만든 입력과 출력을 읽어, 같은 입력을 TS 모듈에 넣은 결과와 비교한다.
+const imuNoise = ({gyro, accel, gyro_walk: gyroWalk, accel_walk: accelWalk}) => ({gyro, accel, gyroWalk, accelWalk});
+// 값과 위치에 모두 의존하는 요약. export_theory_golden.py의 _digest와 같다.
+const digest = (values) => values.reduce((out, v) => (out * 31 + Math.trunc(v)) % 1000003, 0);
 const THEORY = {
     motion_models: ({input: {start, seed, velocity, alphaV, motions, alphaO, actual, believed, side}}) => {
         const m = engines.motionModels, rng = new engines.Rng(seed);
@@ -158,6 +180,19 @@ const THEORY = {
             ate: [false, true].map((scale) => alignedAteRmse(estimate, truth, scale)),
             relative: [0.5, 2].map((d) => relativeError(estimate, truth, d)),
             corrected, nees: nees([0.02, -0.01, 0.03], corrected.covariance), bounds: neesBounds(3, 50),
+        };
+    },
+    data_association: ({input: {landmarks, start, q, r, covariance, drives}}) => {
+        const {compatible, jointCompatibility, localize} = engines.dataAssociation;
+        const predicted = {pose: start, covariance}, exact = {pose: start, covariance: q.map((row) => row.map(() => 0))};
+        const options = drives[0][0].detections.map((z) => compatible(predicted, landmarks, z, r, 0.95));
+        return {
+            compatible: options.map((found) => found.map((c) => [c.landmark, c.distance])),
+            search: jointCompatibility(options, covariance, r, 0.95),
+            drives: drives.map((frames) => Object.fromEntries(["nearest", "joint", "given"].map((method) => {
+                const track = localize(frames, landmarks, exact, q, r, method, 0.95), {estimate} = track[track.length - 1];
+                return [method, {pairs: track.map((s) => s.pairs), end: estimate.pose, covariance: estimate.covariance}];
+            }))),
         };
     },
     nonlinear_least_squares: ({landmarks, bearings, sigma, runs}) => runs.map(({start, options}) => {
@@ -224,6 +259,28 @@ const THEORY = {
             depthStd: m.depthStd(4, 0.3, camera.fx, sigma), interval: m.depthInterval(0.5, 0.05, 2),
         };
     },
+    perspective_n_point: ({input: {camera, points, pixels, pose}}) => {
+        const m = engines.perspectiveNPoint;
+        const rays = pixels.map(([u, v]) => engines.camera.backProject(camera, u, v).slice(0, 2));
+        const linear = m.epnp(points.slice(8), rays.slice(8));
+        const planar = points.slice(8, 16).map(([x, y]) => [x, y, 4]);
+        const seen = planar.map((p) => engines.se3.actInverse(pose, p));
+        const {minimal, refined, inliers, trials} = m.estimateCameraPose(camera, points, pixels, 3, new engines.Rng(32));
+        return {
+            minimal: m.p3p(points.slice(8, 11), rays.slice(8, 11)), linear,
+            flat: m.epnp(planar, seen.map(([x, y, z]) => [x / z, y / z])), ransac: minimal, refined, inliers,
+            trials: trials.length, covariance: m.poseCovariance(camera, points.slice(8), linear, 1),
+        };
+    },
+    bundle_adjustment: ({input: {camera, huber, start, observations}}) => {
+        const m = engines.bundleAdjustment;
+        const {bundle, result: {history, status}} = m.bundleAdjust(camera, start, observations, {huber});
+        return {
+            ...bundle, costs: history.map((it) => it.cost), status, nnz: history[history.length - 1].nnz,
+            reduced: m.reducedSystem(m.normalEquations(camera, start, observations), start.poses.length),
+            gauge: m.gaugeDirections(start),
+        };
+    },
     variable_ordering: ({input: {links, positions, dims}}) => {
         const m = engines.elimination;
         const orders = [dims.map((_, k) => k), m.minimumDegree(dims.length, links), m.nestedDissection(links, positions)];
@@ -236,6 +293,99 @@ const THEORY = {
             return [strategy, steps.map((step) => smoother.update(step))];
         }),
     ),
+    imu_model: ({input: {samples, yaw, gravity, p, v, noise, t, accelBias, gyroBias, count, dt, density, walk, seed}}) => {
+        const m = engines.imuModel;
+        const aligned = engines.strapdown.alignAtRest(samples, gravity, yaw);
+        const sizes = m.clusterSizes(count, 5), taus = sizes.map((k) => k * dt);
+        const deviations = m.allanDeviation(m.recordAtRest(count, dt, density, walk, new engines.Rng(seed)), dt, sizes);
+        return {
+            aligned, end: m.deadReckon(samples, {r: aligned.r, p, v}, aligned.bias, [0, 0, -gravity]).pop(),
+            drift: Object.values(m.drift(t, accelBias, gyroBias, imuNoise(noise), gravity)),
+            exact: m.gyroBiasDrift(t, gyroBias, gravity), sizes, deviations, fit: m.fitAllan(taus, deviations),
+            model: taus.map((tau) => m.allanModel(tau, density, walk)),
+        };
+    },
+    imu_preintegration: ({input: {samples, gravity, noise, bias, other, si, sj, keyframes, poses}}) => {
+        const {preintegrate, predict, imuFactor} = engines.preintegration, m = engines.imuPreintegration;
+        const pre = preintegrate(samples, bias, imuNoise(noise));
+        const {uncorrected, firstOrder} = m.correctionError(samples, pre, other, imuNoise(noise));
+        const segments = keyframes.slice(1).map((b, k) => samples.slice(20 * keyframes[k], 20 * b + 1));
+        const {states, biases, result} = m.smooth(segments, poses, 0.002, 0.005, imuNoise(noise), gravity);
+        return {
+            increment: pre.increment, byBias: pre.byBias, cov: pre.cov, predicted: predict(si, pre, other, gravity),
+            error: imuFactor(pre, si, other, sj, bias, gravity), correction: [uncorrected, firstOrder],
+            states, biases, cost: result.history[result.history.length - 1].cost,
+        };
+    },
+    motion_distortion: ({input: {scenario: slug, step: t, period, bias, offsets}}) => {
+        const m = engines.motionDistortion, {scenario, grid} = loadScenario(slug);
+        const {steps, tick, lidar: config} = engines.episodeOf(grid, scenario);
+        const spline = new engines.Spline(scenario.spline), lidar = new engines.Lidar(config, tick);
+        const {xyz, offset} = lidar.decode(steps[t].cloud), time = steps[t].stamp;
+        const points = engines.alignment.moved(lidar.mount, engines.alignment.pointsOf(xyz));
+        const samples = [steps[t - 1].imu.at(-1), ...steps[t].imu], truth = m.truePose(spline, time);
+        return {
+            velocity: m.bodyVelocity(spline.state(time)), rate: m.velocityRate(spline, time, period),
+            motion: m.motion(spline, time, period),
+            corrections: m.METHODS.map((method) => {
+                const {points: found, errors, rms} = m.corrected(
+                    points, offset, m.correction(method, spline, time, period, samples, bias), truth);
+                const every = (_, k) => k % 411 === 0;
+                return {rms, points: found.filter(every), errors: errors.filter(every),
+                    coefficients: offsets.map((d) => m.coefficients(method, d, period))};
+            }),
+        };
+    },
+    feature_matching: ({input: {camera, seed, light, sigma, at, first, second, options}}) => {
+        const {cornerDetection: corners, featureMatching: matching, orb} = engines;
+        return [false, true].map((repeated) => {
+            const rng = new engines.Rng(seed);
+            const scene = matching.roomCorner(rng, repeated);
+            const {render, correspondingPixel, PLAIN} = engines.render;
+            const images = [render(scene, camera, first, PLAIN, rng), render(scene, camera, second, light, rng)];
+            const tensor = corners.structureTensor(images[1], sigma);
+            const pixel = ({cols, data}) => data[at[0] * cols + at[1]];
+            const [a, b] = images.map((image) => orb.extract(image, options));
+            const pairs = engines.matching.match(a.map((f) => f.descriptor), b.map((f) => f.descriptor));
+            const fast = corners.fastResponse(images[1]);
+            return {
+                images: images.map(({data}) => digest(data)), harris: pixel(corners.harrisResponse(tensor)),
+                eigenvalues: corners.eigenvalues(tensor).map(pixel), fast: digest(fast.data),
+                maxima: corners.localMaxima(fast, 15).length, scales: corners.scaleResponse(images[0], ...at, [1, 2, 4]),
+                pixel: correspondingPixel(scene, camera, first, second, [70, 40]),
+                features: [...a, ...b].filter((_, k) => k % 12 === 0).map((f) => [f.u, f.v, f.level, f.angle, f.response]),
+                descriptors: digest([...a, ...b].flatMap((f) => f.descriptor)), matches: pairs,
+                judged: matching.judge(scene, camera, first, second, a, b, pairs),
+            };
+        });
+    },
+    appearance_based: ({input: {seed, repeated, count, step, shift, pairs}}) => {
+        const {appearanceBased: m, bagOfWords: bag, fabMap} = engines;
+        const rng = new engines.Rng(seed);
+        const style = m.drawStyle(40, 3, rng);
+        const training = m.drive(m.build(style, repeated, false, rng), m.CAMERA, 26, step, 0, 30);
+        const views = m.drive(m.build(style, repeated, true, rng), m.CAMERA, count, step, shift, 31);
+        const vocabulary = bag.trainVocabulary(training.flatMap((v) => m.descriptorsOf(v.features)), 4, 3, rng);
+        const wordsOf = (v) => vocabulary.words(m.descriptorsOf(v.features));
+        const known = training.map(wordsOf), words = views.map(wordsOf);
+        const idf = bag.idf(known, vocabulary.size);
+        const found = m.candidates(words.map((w) => bag.bowVector(w, idf)), vocabulary.size, 8, 2);
+        const correct = found.map((c, t) => c.image >= 0 && m.samePlace(views[t].pose, views[c.image].pose));
+        const curve = m.precisionRecall(found.map((c) => c.score), correct, 12);
+        const tree = fabMap.chowLiu(known, vocabulary.size);
+        const draws = new engines.Rng(1);
+        const posteriors = [tree, fabMap.independentWords(known, vocabulary.size)].map((model) => {
+            const fab = new fabMap.FabMap(model, known);
+            words.slice(0, 30).forEach((w) => fab.add(w));
+            return fab.posterior(words[35], 27);
+        });
+        return {
+            poses: views.filter((_, k) => k % 7 === 0).map((v) => v.pose), size: vocabulary.size, words: words[35], idf,
+            candidates: found, correct, curve, best: m.recallAtFullPrecision(curve), tree,
+            posteriors, neighborhoods: posteriors.map(({places}) => fabMap.strongestNeighborhood(places)),
+            inliers: pairs.map(([a, b]) => m.geometricInliers(views[a].features, views[b].features, m.CAMERA, draws)),
+        };
+    },
 };
 const THEORY_EXPECTED = {
     motion_models: ({output}) => output,
@@ -248,8 +398,16 @@ const THEORY_EXPECTED = {
     ransac: ({output}) => output,
     epipolar_geometry: ({output}) => output,
     triangulation: ({output}) => output,
+    perspective_n_point: ({output}) => output,
+    bundle_adjustment: ({output}) => output,
     variable_ordering: ({output}) => output,
     sliding_window: ({output}) => output,
+    data_association: ({output}) => output,
+    imu_model: ({output}) => output,
+    imu_preintegration: ({output}) => output,
+    motion_distortion: ({output}) => output,
+    feature_matching: ({output}) => output,
+    appearance_based: ({output}) => output,
 };
 
 // 어느 엔진의 trace 에도 드러나지 않는 기하 함수. 기준값은 python/tests/test_se3.py 와 test_lidar.py 의
@@ -314,7 +472,7 @@ for (const {algo, scenario: slug, params, metrics} of VARIANTS) {
     const {scenario, grid} = loadScenario(slug);
     const got = finalOf(RUNNERS[algo](grid, scenario, params)).metrics;
     const difference = firstDifference(got, metrics, "metrics", () => DEFAULT_TOL);
-    const tag = `${algo}(${params.method}) × ${slug}`;
+    const tag = `${algo}(${params.method ?? params.residual ?? params.variant ?? params.motion}) × ${slug}`;
     if (difference) failures++;
     console.log(difference ? `FAIL ${tag}: ${difference}` : `ok   ${tag}`);
 }

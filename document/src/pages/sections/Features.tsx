@@ -4,6 +4,7 @@ import {BlockMath, InlineMath} from "../../components/math/Tex";
 import Terms from "../../components/math/Terms";
 import Proof from "../../components/math/Proof";
 import CanvasFigure from "../../components/CanvasFigure";
+import PageLink from "../../components/PageLink";
 import {useCanvasColors} from "../../libs/useTheme";
 
 // features 섹션 소개 — landmark는 어디서 오는가. 정적 피겨: 한 스캔의 점들이 eps 반지름으로
@@ -134,16 +135,17 @@ const Features = () => {
             <T
                 en={<>
                     <p>
-                        The implementation in this section covers the first two stages. Its ids stay stable only
+                        DBSCAN and the averaging of its clusters cover the first two stages. The ids stay stable only
                         because the points of all steps are accumulated in the world frame and clustered together,
                         which requires known poses. Without known poses the third stage has to use the uncertainty of
-                        the pose, as described under data association on the EKF-SLAM page.
+                        the pose. The page <PageLink slug="data_association"/> derives the tests and compares them.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        이 섹션의 구현은 앞의 두 단계를 다룬다. id가 안정적으로 유지되는 것은 모든 스텝의 점을 world frame에 쌓아 함께 clustering하기 때문이며, 그러려면
-                        pose를 알아야 한다. pose를 모르면 셋째 단계에서 pose의 불확실성까지 써야 한다. EKF-SLAM 페이지의 data association에서 설명한다.
+                        DBSCAN과 cluster의 평균은 앞의 두 단계에 해당한다. id가 안정적으로 유지되는 것은 모든 스텝의 점을 world frame에 쌓아 함께 clustering하기 때문이며, 그러려면
+                        pose를 알아야 한다. pose를 모르면 셋째 단계에서 pose의 불확실성까지 써야 한다. 그 검정의 유도와 비교는{" "}
+                        <PageLink slug="data_association"/> 페이지에 있다.
                     </p>
                 </>}
             />
@@ -345,7 +347,7 @@ const Features = () => {
                 </>}
             />
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     M. Ester, H.-P. Kriegel, J. Sander, X. Xu,{" "}

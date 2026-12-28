@@ -6,6 +6,7 @@
 
 #include "slam/core/geometry.hpp"
 #include "slam/core/libm.hpp"
+#include "slam/core/particles.hpp"
 
 // Bit-identical mirror of the Python module: every multiply, add and divide rounds where
 // the Python line rounds (-ffp-contract=off), and sin/cos go through core/libm.hpp.
@@ -232,54 +233,22 @@ void FastSlam1::reweight(const std::vector<double>& log_like) {
 }
 
 std::optional<std::vector<int>> FastSlam1::resample() {
-  double square = 0.0;
-  for (const double v : w_) square += v * v;
-  if (1.0 / square >= threshold_ * static_cast<double>(m_)) return std::nullopt;
-  double u = rng_.uniform01() * inv_m_;
-  double c = w_[0];
-  int i = 0;
-  std::vector<int> ancestors;
+  if (slam::core::effective_sample_size(w_) >= threshold_ * static_cast<double>(m_)) {
+    return std::nullopt;
+  }
+  std::vector<int> ancestors = slam::core::systematic(w_, rng_.uniform01());
   std::vector<Pose> particles;
   std::vector<LandmarkTree> maps;
-  ancestors.reserve(w_.size());
   particles.reserve(w_.size());
   maps.reserve(w_.size());
-  for (int k = 0; k < m_; ++k) {
-    while (i < m_ - 1 && u > c) {
-      i += 1;
-      c += w_[static_cast<size_t>(i)];
-    }
-    ancestors.push_back(i);
-    particles.push_back(particles_[static_cast<size_t>(i)]);
-    maps.push_back(maps_[static_cast<size_t>(i)]);
-    u += inv_m_;
+  for (const int a : ancestors) {
+    particles.push_back(particles_[static_cast<size_t>(a)]);
+    maps.push_back(maps_[static_cast<size_t>(a)]);
   }
   particles_ = std::move(particles);
   maps_ = std::move(maps);
   w_.assign(w_.size(), inv_m_);
   return ancestors;
-}
-
-std::pair<Pose, std::array<double, 3>> FastSlam1::pose() const {
-  double x = 0.0, y = 0.0, s_sin = 0.0, s_cos = 0.0;
-  for (size_t i = 0; i < w_.size(); ++i) {
-    const Pose& p = particles_[i];
-    x += w_[i] * p.x;
-    y += w_[i] * p.y;
-    s_sin += w_[i] * slam::core::libm_sin(p.theta);
-    s_cos += w_[i] * slam::core::libm_cos(p.theta);
-  }
-  const double theta = std::atan2(s_sin, s_cos);
-  double var_x = 0.0, var_y = 0.0, var_t = 0.0;
-  for (size_t i = 0; i < w_.size(); ++i) {
-    const double dx = particles_[i].x - x;
-    const double dy = particles_[i].y - y;
-    const double dt = wrap(particles_[i].theta - theta);
-    var_x += w_[i] * (dx * dx);
-    var_y += w_[i] * (dy * dy);
-    var_t += w_[i] * (dt * dt);
-  }
-  return {Pose{x, y, theta}, {std::sqrt(var_x), std::sqrt(var_y), std::sqrt(var_t)}};
 }
 
 std::vector<LandmarkEstimate> FastSlam1::landmarks() const {
@@ -319,7 +288,7 @@ void FastSlam1::update(const Step& step, TraceRecorder* recorder) {
   if (step.has_odom) move(step.odom);
   const bool weighted = step.has_detections ? associate(step.detections) : observe(step.obs);
   const std::optional<std::vector<int>> ancestors = weighted ? resample() : std::nullopt;
-  const auto [mean, cov] = pose();
+  const auto [mean, cov] = slam::core::pose_statistics(particles_, w_);
   poses_.push_back(mean);
   if (recorder == nullptr) return;
   recorder->pose_estimated(step.t, mean, cov);

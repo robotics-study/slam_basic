@@ -9,10 +9,12 @@ export interface Localized<T = string> {
 // 대분류(section) — 계보의 섹션 그 자체. 소스 코드 트리(python/slam/<section>)와 1:1 로
 // 대응한다. foundations 는 추정기가 없는 이론 페이지, filtering 은 알려진 지도 위의 추정(추정 기초), registration 은 odometry 없는
 // 등록, features 는 landmark 추출, filter_based 는 추정기 안에 지도를 넣는 계열,
-// graph_based 는 측정을 제약으로 모으는 그래프 계열, visual_geometry 는 카메라 영상의 기하를 다루는 이론 페이지다. 다중 로봇 조율은 자매 저장소
+// graph_based 는 측정을 제약으로 모으는 그래프 계열, visual_geometry 는 카메라 영상의 기하를 다루는 이론 페이지,
+// place_recognition 은 전에 본 장소를 알아보는 방법, visual_slam 은 영상의 열로 움직임과 지도를 함께 구하는 추정, inertial 은 IMU를 다른 센서와 함께 쓰는 추정, lidar_odometry 는 3D LiDAR의
+// sweep으로 움직임과 지도를 구하는 추정이다. 다중 로봇 조율은 자매 저장소
 // (mrmp_introduction)가 다루고, 단일 로봇 계획은 navigation_basic 이 다룬다.
 export type AlgoSection = "foundations" | "filtering" | "registration" | "features" | "filter_based" | "graph_based"
-    | "visual_geometry";
+    | "visual_geometry" | "place_recognition" | "visual_slam" | "inertial" | "lidar_odometry";
 
 export interface ISupportedExample {
     python?: boolean,

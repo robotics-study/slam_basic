@@ -28,7 +28,7 @@ naive independence assumption IS the model) so each keeps one scalar log-odds:
 - WHY IoU < 1 ANYWAY: thick obstacles' interiors and fully enclosed corner cells
   are physically unobservable (a beam stops at the first occupied cell it enters),
   so those cells keep their prior forever. unknown is not occupied.
-- RAY → CELLS (cells_along): the segment from the estimated pose point to the
+- RAY → CELLS (core/occupancy): the segment from the estimated pose point to the
   endpoint point, walked cell-by-cell in traversal order with the same DDA step
   rule as the simulator's raycast (tie takes Y; an axis whose delta is 0 never
   steps). The endpoint's cell is the hit cell (+L); cells before it get −L. If the
@@ -48,61 +48,11 @@ import math
 import numpy as np
 
 from ..core.estimator import Capability, Estimator
-from ..core.geometry import pose_compose, robot_to_world
+from ..core.geometry import pose_compose
+from ..core.occupancy import add_scan
 from ..core.params import ParamSet
 from ..core.trace import TraceRecorder
-from ..core.types import Cell, EstimateResult, LogOddsGrid, Point, Pose, ScanGrid, Step
-
-
-def cells_along(grid: ScanGrid, from_pt: Point, to_pt: Point) -> list[Cell]:
-    """Cells entered along the CLOSED segment from_pt → to_pt, in traversal order —
-    the last one is the endpoint's cell (the "hit"). Fixed DDA arithmetic mirrors
-    core/sim.raycast's step rule on the raw segment vector (no angle roundtrip):
-    tMax starts at the ray parameter of the next grid-line crossing and advances by
-    res/|d|; an axis with delta 0 never steps; a tie (tMaxX == tMaxY) takes Y. The
-    walk terminates because the endpoint lies inside the target cell — or it leaves
-    the raster, and the last in-bounds cell becomes the hit."""
-    x0, y0 = from_pt
-    dx = to_pt[0] - x0
-    dy = to_pt[1] - y0
-    h = grid.height  # row index grows downward — only the height enters tMax
-    r, c = grid.world_to_cell(x0, y0)
-    if not grid.in_bounds(r, c):
-        return []  # the estimate itself sits off-raster — nothing exists out there
-    target = grid.world_to_cell(to_pt[0], to_pt[1])
-    cells: list[Cell] = [(r, c)]
-    if (r, c) == target:
-        return cells  # degenerate segment (or same cell): the start IS the hit
-
-    ox, oy = grid.origin
-    res = grid.resolution
-    if dx > 0.0:
-        step_x, t_max_x = 1, (ox + (c + 1) * res - x0) / dx
-    elif dx < 0.0:
-        step_x, t_max_x = -1, (ox + c * res - x0) / dx
-    else:
-        step_x, t_max_x = 0, float("inf")
-    if dy > 0.0:
-        step_y, t_max_y = -1, (oy + (h - r) * res - y0) / dy  # row index grows downward
-    elif dy < 0.0:
-        step_y, t_max_y = 1, (oy + (h - 1 - r) * res - y0) / dy
-    else:
-        step_y, t_max_y = 0, float("inf")
-    delta_x = res / abs(dx) if dx != 0.0 else float("inf")
-    delta_y = res / abs(dy) if dy != 0.0 else float("inf")
-
-    while True:
-        if t_max_x < t_max_y:
-            c += step_x
-            t_max_x += delta_x
-        else:
-            r += step_y
-            t_max_y += delta_y
-        if not grid.in_bounds(r, c):
-            return cells  # left the raster — last in-bounds cell absorbs the hit
-        cells.append((r, c))
-        if (r, c) == target:
-            return cells
+from ..core.types import EstimateResult, LogOddsGrid, Pose, Step
 
 
 class GridMapping(Estimator):
@@ -145,27 +95,11 @@ class GridMapping(Estimator):
         self._poses.append(pose)
 
         if step.scan is not None:
-            hit_l = self._logit
             field = self._l
-            touched: set[Cell] = set()
-            for z in step.scan:  # scan order (beam ascending) — fixed accumulation order
-                w_pt = robot_to_world(z, pose)
-                cells = cells_along(grid, (pose.x, pose.y), w_pt)
-                if not cells:
-                    continue
-                for cell in cells[:-1]:  # passed through → free evidence
-                    field[cell[0]][cell[1]] -= hit_l
-                    touched.add(cell)
-                hr, hc = cells[-1]      # the endpoint's cell → occupied evidence
-                field[hr][hc] += hit_l
-                touched.add((hr, hc))
+            touched = add_scan(field, grid, pose, step.scan, self._logit)
             if recorder is not None:
                 recorder.pose_estimated(step.t, pose)
-                # Row-major sorted emission (sorted tuples sort by row then col —
-                # identical order to a C++ std::set<std::pair> walk).
-                recorder.map_updated(
-                    step.t, [(r, c, float(field[r][c])) for (r, c) in sorted(touched)]
-                )
+                recorder.map_updated(step.t, [(r, c, float(field[r][c])) for r, c in touched])
             return
         if recorder is not None:  # no scan (impossible on beam scenarios, handled anyway)
             recorder.pose_estimated(step.t, pose)

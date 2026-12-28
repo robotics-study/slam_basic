@@ -79,6 +79,14 @@ def test_from_rpy_is_yaw_pitch_roll() -> None:
     assert _matrix(se3.from_rpy(roll, pitch, yaw)) == pytest.approx(expected, abs=1e-15)
 
 
+def test_the_planar_pose_undoes_lift_and_reads_the_yaw() -> None:
+    a = Pose(1.5, -0.7, 2.9)
+    got = se3.planar_pose(se3.lift(a))
+    assert (got.x, got.y) == (a.x, a.y) and math.isclose(got.theta, a.theta, abs_tol=1e-15)
+    tilted = se3.planar_pose(Pose3(se3.from_rpy(0.2, -0.3, 1.1), (1.0, 2.0, 3.0)))
+    assert math.isclose(tilted.theta, 1.1, abs_tol=1e-15)
+
+
 def test_lift_agrees_with_planar_composition() -> None:
     p, u = Pose(1.0, 2.0, 0.7), Twist(0.5, -0.3, 0.4)
     _close(se3.compose(se3.lift(p), se3.lift(Pose(u.dx, u.dy, u.dtheta))),

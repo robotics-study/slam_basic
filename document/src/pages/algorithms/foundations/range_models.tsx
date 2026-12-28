@@ -637,7 +637,7 @@ const RangeModelsPage = () => {
                 ]},
             ]}/>
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     S. Thrun, W. Burgard, D. Fox,{" "}

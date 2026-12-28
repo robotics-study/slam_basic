@@ -146,7 +146,7 @@ struct BlockCholesky {
 };
 
 // Eliminate the variables one at a time in `order`. Removing a variable connects all its
-// remaining neighbours, which is where fill-in comes from. nullopt when H (plus the
+// remaining neighbors, which is where fill-in comes from. nullopt when H (plus the
 // damping) is not positive definite.
 std::optional<BlockCholesky> factorize(const System& system,
                                        const std::optional<std::vector<int>>& order = std::nullopt,

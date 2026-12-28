@@ -4,10 +4,11 @@
 The inverse standard-normal CDF (the probit) uses Acklam's rational approximation —
 the piece of mathematics KLD-sampling needs to turn a probability into a chi-square
 quantile. The normal and chi-square CDFs come from one regularized incomplete gamma
-function, because JavaScript has no erf and all three languages must agree. The coefficients are Acklam's published
-constants verbatim; the branch structure and operation order ARE the contract, so
-all three languages round identically (log/sqrt bind to the same libSystem scalar
-calls / hardware instructions as CPython's math module).
+function, because JavaScript has no erf and all three languages must agree. The
+coefficients are Acklam's published constants verbatim; the branch structure and
+operation order ARE the contract, so all three languages round identically (log/sqrt
+bind to the same libSystem scalar calls / hardware instructions as CPython's math
+module).
 
 Accuracy: |relative error| < 1.15e-9 by construction — measured here against table
 values: inv_norm_cdf(0.975) = 1.959963986120195 vs the true 1.9599639845400536

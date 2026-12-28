@@ -40,7 +40,7 @@ export function rpeRmse(poses: Pose[], gts: Pose[]): number {
         const eGt = poseMinus(gts[t - 1], gts[t])
         const dx = eHat[0] - eGt[0]
         const dy = eHat[1] - eGt[1]
-        const dt = eHat[2] - eGt[2]
+        const dt = wrap(eHat[2] - eGt[2])
         total += dx * dx + dy * dy + dt * dt
     }
     return Math.sqrt(total / (poses.length - 1))
@@ -147,15 +147,15 @@ export interface RelativeError {
 // 실제 trajectory가 distance(m)만큼 움직인 구간마다 relative pose의 오차를 구한다 (Zhang & Scaramuzza, IROS 2018).
 export function relativeError(poses: Pose[], gts: Pose[], distance: number): RelativeError {
     if (poses.length !== gts.length) throw new Error("relative errors need one estimate per ground-truth step")
-    const travelled = [0.0]
+    const traveled = [0.0]
     for (let i = 1; i < gts.length; i++) {
         const dx = gts[i][0] - gts[i - 1][0], dy = gts[i][1] - gts[i - 1][1]
-        travelled.push(travelled[i - 1] + Math.sqrt(dx * dx + dy * dy))
+        traveled.push(traveled[i - 1] + Math.sqrt(dx * dx + dy * dy))
     }
     let square = 0.0, angle = 0.0, pairs = 0, end = 0
     for (let start = 0; start < gts.length; start++) {
         // 같은 길이의 스텝을 더한 값은 반올림 오차 안에서만 distance와 같다.
-        while (end < gts.length && travelled[end] - travelled[start] < distance - 1e-9) end++
+        while (end < gts.length && traveled[end] - traveled[start] < distance - 1e-9) end++
         if (end === gts.length) break
         const moved = poseMinus(poses[start], poses[end]), truth = poseMinus(gts[start], gts[end])
         const dx = moved[0] - truth[0], dy = moved[1] - truth[1], turn = wrap(moved[2] - truth[2])

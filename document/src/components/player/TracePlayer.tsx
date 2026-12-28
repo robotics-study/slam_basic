@@ -49,7 +49,7 @@ const SceneLegend = ({scene, picked}: {scene: SlamScene; picked: boolean}) => {
         [["icp", "ndt"].includes(scene.algorithm), "●", palette.est,
             t("scans placed at the estimate", "추정 pose에 놓은 스캔")],
         [scene.clouds.length > 0, "●", palette.particle, t("particles", "particle")],
-        [scene.particleMaps.length > 0, "━", palette.particle, t("trajectories of the particles", "particle들의 trajectory")],
+        [scene.particleMaps.length > 0 || scene.clouds.some((c) => c.ancestors), "━", palette.particle, t("trajectories of the particles", "particle들의 trajectory")],
         [scene.particleMaps.length > 0, "●", palette.landmark, t("landmarks of every particle", "particle마다 가진 landmark")],
         [scene.particleMaps.length > 0 && picked, "▮", palette.pick, t("selected particle", "고른 particle")],
         [scene.beliefs.length > 0, "■", palette.particle, "belief"],

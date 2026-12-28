@@ -161,10 +161,13 @@ const GraphBased = () => {
                         factors and the elimination of the landmarks by the Schur complement.</li>
                     <li><PageLink slug="variable_ordering"/> examines the sparse factorization that all these methods
                         share. Its page derives the elimination to a Bayes net and compares elimination orders.</li>
+                    <li><PageLink slug="sliding_window"/> bounds the cost per step. Its page derives the prior that
+                        replaces old poses and shows which linearization points keep it consistent.</li>
                     <li><PageLink slug="robust_backend"/> deals with wrong loop closures. Its page compares loss
                         functions and consistency checks that reject them.</li>
                     <li><PageLink slug="cartographer"/> combines pose graph optimization with a front end that
-                        detects loop closures by scan matching. The next heading describes the search it uses.</li>
+                        detects loop closures by scan matching. Its page derives the branch-and-bound search and proves that it
+                        finds the best candidate.</li>
                 </ul>}
                 ko={<ul>
                     <li><PageLink slug="spa"/>에서는 pose만 변수로 두고 odometry와 loop closure로 잇는다. edge의 error와 Jacobian, pose 하나를 고정하기
@@ -173,51 +176,25 @@ const GraphBased = () => {
                         소거하는 과정을 유도한다.</li>
                     <li><PageLink slug="variable_ordering"/>에서는 이 방법들이 모두 쓰는 sparse 분해를 살펴본다. 변수를 소거해 Bayes net을 얻는 과정을 유도하고
                         소거 순서를 비교한다.</li>
+                    <li><PageLink slug="sliding_window"/>에서는 스텝마다 드는 계산량을 일정하게 유지한다. 오래된 pose를 대신하는 prior를 유도하고, consistency를 유지하려면
+                        어디에서 선형화해야 하는지 보인다.</li>
                     <li><PageLink slug="robust_backend"/>에서는 잘못된 loop closure를 다룬다. 이를 배제하는 loss function과 consistency check를
                         비교한다.</li>
                     <li><PageLink slug="cartographer"/>는 pose graph optimization에, scan matching으로 loop closure를 찾는 front end를 결합한
-                        시스템이다. 여기서 쓰는 탐색 방법은 다음 절에서 설명한다.</li>
+                        시스템이다. branch-and-bound 탐색을 유도하고, 이 탐색이 가장 좋은 후보를 찾는다는 것을 증명한다.</li>
                 </ul>}
             />
 
             <h2>{t("Loop Closure in Practice", "실제 시스템의 loop closure")}</h2>
             <T
-                en={<p>
-                    The result is only as good as the edges, and drift is corrected mainly by the edges that recognize a
-                    previously visited place. Cartographer (Hess et al., 2016) shows how a complete system produces
-                    them. Consecutive scans are accumulated into submaps. To find loop closures, it matches scans
-                    against past submaps, using branch-and-bound to search a window of poses without evaluating every
-                    candidate. Each accepted match becomes a constraint of the form above. The scan matching of the
-                    registration section supplies the edges, and pose graph optimization solves for the poses.
-                </p>}
-                ko={<p>
-                    결과의 품질은 edge의 품질에 달려 있다. drift는 주로 전에 지나간 장소를 알아본 edge가 바로잡는다.
-                    Cartographer(Hess et al., 2016)는 실제 시스템에서 이런 edge를 만드는 방법을 보여 준다. 연속된
-                    스캔을 submap에 쌓고, loop closure를 찾을 때는 스캔을 과거 submap과 맞춰 본다. 이때
-                    branch-and-bound를 써서 모든 후보를 평가하지 않고도 search window 안의 pose를 전부 검토한 것과 같은
-                    결과를 얻는다. 받아들인 매칭은 위와 같은 형태의 제약으로 그래프에 추가된다. registration 섹션의
-                    scan matching이 edge를 만들고, pose graph optimization이 pose를 구한다.
-                </p>}
-            />
-            <BlockMath math="\max_{\xi \in \mathcal W_c}\ \sum_{k=1}^{K} M_{\text{near}}(T_\xi h_k) \;\le\; \sum_{k=1}^{K}\ \max_{\xi \in \mathcal W_c} M_{\text{near}}(T_\xi h_k)"/>
-            <Terms items={[
-                ["\\xi", t("new term: a candidate pose of the scan in the search window", "새로 추가된 항. search window 안에 있는 스캔의 후보 pose")],
-                ["\\mathcal W_c", t("new term: a subset of candidates, one node of the search tree", "새로 추가된 항. 후보의 부분집합. 탐색 트리의 노드 하나에 해당한다")],
-                ["h_k,\\ K", t("new term: the points of the scan and their number", "새로 추가된 항. 스캔의 점들과 그 개수")],
-                ["T_\\xi", t("new term: transformation of a scan point by the candidate pose", "새로 추가된 항. 후보 pose로 스캔의 점을 옮기는 변환")],
-                ["M_{\\text{near}}", t("new term: probability stored in the submap cell nearest to the point", "새로 추가된 항. 점에서 가장 가까운 submap 셀에 저장된 확률")],
-            ]}/>
-            <T
                 en={<>
                     <p>
-                        The inequality holds because each term on the right is at least as large as the corresponding
-                        term on the left for every single <InlineMath math="\xi"/>. The right side is an upper bound
-                        for all candidates in <InlineMath math="\mathcal W_c"/>. If it is lower than the best score
-                        found so far, the whole subset is discarded without evaluation, and the best candidate is
-                        never lost. The maxima over square windows of cells are computed once per submap, so
-                        evaluating a bound costs as much as evaluating one candidate. The size of the search shows the
-                        need for this: with 5 cm steps over ±7 m in both directions and angular steps of 0.095° over
-                        ±30°, there are about <InlineMath math="281^2 \cdot 631 \approx 5\cdot10^7"/> candidates.
+                        The result is only as good as the edges, and drift is corrected mainly by the edges that recognize a
+                        previously visited place. Cartographer (Hess et al., 2016) shows how a complete system produces
+                        them. It collects consecutive scans in submaps and searches new scans in the past submaps. A
+                        branch-and-bound search returns the best pose in a large window although it evaluates only a small part
+                        of the candidates. The page <PageLink slug="cartographer"/> derives the bound and proves that the best
+                        candidate is never lost.
                     </p>
                     <p>
                         A wrong loop closure is the most damaging error in this method, because the squared error lets a
@@ -228,11 +205,9 @@ const GraphBased = () => {
                 </>}
                 ko={<>
                     <p>
-                        오른쪽의 각 항은 어떤 <InlineMath math="\xi"/>에 대해서도 왼쪽의 해당 항보다 작지 않으므로 이 부등식이 성립한다. 오른쪽은{" "}
-                        <InlineMath math="\mathcal W_c"/>에 속한 모든 후보의 upper bound다. 이 값이 지금까지 찾은 가장 좋은 점수보다 낮으면 부분집합
-                        전체를 계산하지 않고 버리며, 이때 최적 후보를 잃는 일은 없다. 정사각형 셀 영역의 최댓값은 submap마다 한 번만 계산해 두므로, bound를 구하는 비용은 후보
-                        하나를 평가하는 비용과 같다. 이런 방법이 필요한 이유는 탐색의 크기에서 알 수 있다. 두 방향으로 ±7 m를 5 cm 간격으로, ±30°를 0.095° 간격으로 나누면
-                        후보가 약 <InlineMath math="281^2 \cdot 631 \approx 5\cdot10^7"/>개다.
+                        결과의 품질은 edge의 품질에 달려 있다. drift는 주로 전에 지나간 장소를 알아본 edge가 바로잡는다. Cartographer(Hess et al., 2016)는 실제
+                        시스템에서 이런 edge를 만드는 방법을 보여 준다. 연속된 스캔을 submap에 모으고, 새 스캔을 과거의 submap에서 찾는다. branch-and-bound로 탐색하면 후보의
+                        일부만 계산하고도 넓은 범위에서 가장 좋은 pose를 얻는다. bound의 유도와 최적 후보를 잃지 않는다는 증명은 <PageLink slug="cartographer"/> 페이지에 있다.
                     </p>
                     <p>
                         이 방법에서 가장 해로운 오류는 잘못된 loop closure다. 제곱 오차를 쓰면 edge 하나가 trajectory 전체를 변형할 수 있다. 실제 시스템에서는 점수가
@@ -242,7 +217,7 @@ const GraphBased = () => {
                 </>}
             />
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     G. Grisetti, R. Kümmerle, C. Stachniss, W. Burgard,{" "}

@@ -392,7 +392,7 @@ const GraphSlamPage = () => {
                         corrects past poses with later observations.</li>
                     <li><strong>Growth.</strong> The number of poses grows with the duration of the run, even in a small
                         area. Practical systems create poses only after a minimum motion (<em>keyframes</em>),
-                        marginalize old ones, or solve incrementally.</li>
+                        marginalize old ones (<PageLink slug="sliding_window"/>), or solve incrementally.</li>
                     <li><strong>Assumptions.</strong> The landmark of each observation must be known. A wrong
                         association is an outlier and pulls on the entire solution.</li>
                 </ul>}
@@ -411,7 +411,7 @@ const GraphSlamPage = () => {
                         0.172 m다. landmark의 오차는 0.110 m와 0.113 m로 거의 같다. trajectory의 차이는 대부분, 필터가 각 pose를 그 스텝까지의 정보로만 추정하는 데
                         비해 GraphSLAM은 나중의 관측으로 과거의 pose까지 바로잡기 때문에 생긴다.</li>
                     <li><strong>크기의 증가.</strong> 좁은 영역에서 움직이더라도 시간이 지나면 pose가 계속 늘어난다. 실제 시스템에서는 일정 거리 이상 움직였을 때만 pose를
-                        추가하거나(<em>keyframe</em>), 오래된 pose를 marginalize하거나, incremental하게 푼다.</li>
+                        추가하거나(<em>keyframe</em>), 오래된 pose를 marginalize하거나(<PageLink slug="sliding_window"/>), incremental하게 푼다.</li>
                     <li><strong>가정.</strong> 관측마다 어느 landmark를 본 것인지 알아야 한다. association이 틀리면 outlier가 되어 해 전체에 영향을 준다.</li>
                 </ul>}
             />

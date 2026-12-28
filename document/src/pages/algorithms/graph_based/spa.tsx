@@ -240,7 +240,7 @@ const SpaPage = () => {
                 <SparsityFigure/>
             </CanvasFigure>
 
-            <h2>Gauge freedom</h2>
+            <h2>{t("Gauge Freedom", "Gauge freedom")}</h2>
             <T
                 en={<p>
                     All edges measure relative poses. Moving and rotating the whole trajectory leaves every error

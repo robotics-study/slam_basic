@@ -38,12 +38,13 @@ const RansacPage = () => {
                     model. Random sample consensus (RANSAC), introduced by Fischler and Bolles (1981), estimates a model
                     from such data. This page derives how many samples the method needs and uses a line in a planar scan
                     as its example. The page <PageLink slug="epipolar_geometry"/> applies the same code to matched
-                    pixels.
+                    pixels, which come from the methods on the page <PageLink slug="feature_matching"/>.
                 </p>}
                 ko={<p>
                     영상 사이의 matching에는 틀린 쌍이 섞이고, 스캔에는 모델에 없는 물체의 점이 섞인다. Fischler와 Bolles(1981)가 제안한 random sample
                     consensus(RANSAC)는 이런 데이터에서 모델을 추정하는 방법이다. 이 페이지에서는 필요한 표본의 수를 유도하고, 평면 스캔 속의 직선을 예로 든다.{" "}
-                    <PageLink slug="epipolar_geometry"/> 페이지에서는 같은 코드를 matching한 픽셀에 적용한다.
+                    <PageLink slug="epipolar_geometry"/> 페이지에서는 같은 코드를 matching한 픽셀에 적용한다. 픽셀을 matching하는
+                    방법은 <PageLink slug="feature_matching"/> 페이지에 있다.
                 </p>}
             />
 
@@ -193,7 +194,7 @@ const RansacPage = () => {
                         The fraction <InlineMath math="w"/> is unknown before the search. The largest consensus set found so far
                         provides an estimate, <InlineMath math="w = \lvert C \rvert / n"/>. The search starts with a large
                         limit and recomputes <InlineMath math="N"/> whenever a larger set appears (Hartley and Zisserman 2004,
-                        Sec. 4.7). It ends when the number of samples drawn reaches <InlineMath math="N"/>.
+                        Ch. 4). It ends when the number of samples drawn reaches <InlineMath math="N"/>.
                     </p>
                     <p>
                         While the best set is smaller than the set of inliers, <InlineMath math="w"/> is too low and{" "}
@@ -213,7 +214,7 @@ const RansacPage = () => {
                     <p>
                         탐색을 시작할 때는 비율 <InlineMath math="w"/>를 모른다. 지금까지 찾은 가장 큰 consensus set으로{" "}
                         <InlineMath math="w = \lvert C \rvert / n"/>이라고 추정한다. 처음에는 상한을 크게 두고, 더 큰 집합이 나올 때마다{" "}
-                        <InlineMath math="N"/>을 다시 계산한다(Hartley와 Zisserman 2004, 4.7절). 뽑은 표본의 수가 <InlineMath math="N"/>에 이르면 끝낸다.
+                        <InlineMath math="N"/>을 다시 계산한다(Hartley와 Zisserman 2004, 4장). 뽑은 표본의 수가 <InlineMath math="N"/>에 이르면 끝낸다.
                     </p>
                     <p>
                         지금까지의 집합이 inlier 전체보다 작으면 <InlineMath math="w"/>는 실제보다 낮고 <InlineMath math="N"/>은 필요한 것보다 크므로, 탐색이 오래 걸릴

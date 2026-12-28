@@ -318,7 +318,7 @@ const CameraModelPage = () => {
                     <InlineMath math="B"/> 하나에 대한 식이 된다.
                 </p>}
             />
-            <BlockMath math="\begin{gathered} h_1^\top B\, h_2 = 0, \qquad h_1^\top B\, h_1 = h_2^\top B\, h_2, \\[6pt] B = K^{-\top} K^{-1} \sim \begin{bmatrix} \frac{1}{f_x^2} & 0 & -\frac{c_x}{f_x^2} \\ 0 & \frac{1}{f_y^2} & -\frac{c_y}{f_y^2} \\ -\frac{c_x}{f_x^2} & -\frac{c_y}{f_y^2} & \frac{c_x^2}{f_x^2} + \frac{c_y^2}{f_y^2} + 1 \end{bmatrix} \end{gathered}"/>
+            <BlockMath math="\begin{gathered} h_1^\top B\, h_2 = 0, \qquad h_1^\top B\, h_1 = h_2^\top B\, h_2, \\[6pt] B = K^{-\top} K^{-1} \sim \begin{bmatrix} \frac{1}{f_x^2} & 0 & -\frac{c_x}{f_x^2} \\[8pt] 0 & \frac{1}{f_y^2} & -\frac{c_y}{f_y^2} \\[8pt] -\frac{c_x}{f_x^2} & -\frac{c_y}{f_y^2} & \frac{c_x^2}{f_x^2} + \frac{c_y^2}{f_y^2} + 1 \end{bmatrix} \end{gathered}"/>
             <Terms items={[
                 ["h_1,\\ h_2", t("new term: first and second column of H", "새로 추가된 항. H의 첫째 열과 둘째 열")],
                 ["B", t("new term: symmetric matrix of the intrinsics, known only up to a factor", "새로 추가된 항. intrinsic parameter로 이루어진 대칭행렬. 배수를 제외하고 정해진다")],

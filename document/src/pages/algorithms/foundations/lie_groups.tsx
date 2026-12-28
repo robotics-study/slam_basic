@@ -222,7 +222,7 @@ const LieGroupsPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="J_l(\phi) = \begin{bmatrix} \tfrac{2}{\pi} & -\tfrac{2}{\pi} & 0 \\ \tfrac{2}{\pi} & \tfrac{2}{\pi} & 0 \\ 0 & 0 & 1 \end{bmatrix}, \qquad t = J_l(\phi)\,\rho = \begin{bmatrix} 1 \\ 1 \\ 0 \end{bmatrix}, \qquad R = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix}"/>
+            <BlockMath math="J_l(\phi) = \begin{bmatrix} 2/\pi & -2/\pi & 0 \\ 2/\pi & 2/\pi & 0 \\ 0 & 0 & 1 \end{bmatrix}, \qquad t = J_l(\phi)\,\rho = \begin{bmatrix} 1 \\ 1 \\ 0 \end{bmatrix}, \qquad R = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix}"/>
             <Terms items={[
                 ["J_l(\\phi)", <T en={<>left Jacobian at the angle <InlineMath math="\pi/2"/> about the vertical axis</>} ko={<>수직축을 도는 각이 <InlineMath math="\pi/2"/>일 때의 left Jacobian</>}/>],
                 ["\\rho", <T en={<>linear part <InlineMath math="(\pi/2, 0, 0)"/></>} ko={<>선형 부분 <InlineMath math="(\pi/2, 0, 0)"/></>}/>],

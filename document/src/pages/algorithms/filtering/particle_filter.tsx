@@ -1041,8 +1041,9 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         the estimated trajectory. The surroundings of the start cell are point-symmetric, so at{" "}
                         <InlineMath math="t=0"/> particles in both directions survive (42 distinct particles, heading std ≈
                         1.36 rad). The first eastward move eliminates the west-facing group, and the rest of the run is
-                        tracking with <code>ate_rmse</code> ≈ 0.057. The large <code>rpe_rmse</code> (≈1.05) comes mostly from
-                        the heading jump at the moment that group disappears, not from tracking error.
+                        tracking with <code>ate_rmse</code> ≈ 0.057. The <code>rpe_rmse</code> is ≈ 0.075.
+                        Its largest rotation error, 0.15 rad, occurs in the first step, because the mean over both groups at{" "}
+                        <InlineMath math="t=0"/> differs from the true heading by 0.12 rad.
                     </p>
                     <p>
                         The chip changes <code>n_particles</code>. The metrics hardly differ between 150 and 500, for the
@@ -1056,8 +1057,8 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 출발 셀 주변이 점대칭이라{" "}
                         <InlineMath math="t=0"/>에는 두 방향의 particle이 모두 살아남는다(서로 다른 particle 42개, heading 표준편차 ≈
                         1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 제거되고, 이후로는 tracking이 이어진다(
-                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>가 큰 것(≈1.05)은 tracking 오차보다는 그 무리가
-                        사라지는 순간 추정 heading이 크게 바뀌기 때문이다.
+                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>는 약 0.075다. 회전 오차는 첫 스텝에서
+                        0.15 rad로 가장 크다. <InlineMath math="t=0"/>에는 두 무리를 함께 평균한 heading이 실제와 0.12 rad만큼 다르기 때문이다.
                     </p>
                     <p>
                         칩으로 <code>n_particles</code>를 바꿀 수 있다. σ를 다룬 절에서 설명한 이유로 150과 500의 지표는 거의

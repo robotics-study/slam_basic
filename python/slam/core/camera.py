@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
-from .least_squares import Matrix
+from .least_squares import Matrix, Vector
 from .points import draw_descriptor
 from .rng import Rng, Stream, substream
 from .se3 import act, act_inverse, compose, from_degrees
@@ -58,14 +58,18 @@ def projection_jacobian(camera: CameraConfig, p: Vec3) -> Matrix:
     ]
 
 
+def pose_row(row: Vector, p: Vec3) -> Vector:
+    """Chain rule from the point in the camera frame to xi = (rho, phi) for one row of a
+    Jacobian: under T_world_camera Exp(xi) the point moves by -rho + p x phi."""
+    a, b, c = row
+    x, y, z = p
+    return [-a, -b, -c, b * z - c * y, c * x - a * z, a * y - b * x]
+
+
 def pose_jacobian(camera: CameraConfig, p: Vec3) -> Matrix:
     """Derivative of the pixel with respect to xi = (rho, phi) when the camera pose
-    becomes T_world_camera Exp(xi) (2x6). The point then moves by -rho + p x phi."""
-    x, y, z = p
-    out: Matrix = []
-    for a, b, c in projection_jacobian(camera, p):
-        out.append([-a, -b, -c, b * z - c * y, c * x - a * z, a * y - b * x])
-    return out
+    becomes T_world_camera Exp(xi) (2x6)."""
+    return [pose_row(row, p) for row in projection_jacobian(camera, p)]
 
 
 def disparity(camera: CameraConfig, depth: float) -> float:

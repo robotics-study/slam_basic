@@ -11,9 +11,12 @@ from collections.abc import Callable, Sequence
 
 from .factors import between_residual, pose_variable, to_pose
 from .geometry import pose_compose
-from .least_squares import Iteration, Matrix, Residual, Variable
+from .least_squares import Iteration, Matrix, Options, Residual, Variable, optimize
 from .trace import TraceRecorder
-from .types import Pose, Step
+from .types import Pose, Step, Twist
+
+# loop_weights(k, chi2 of the loop closures) -> one weight per loop closure.
+LoopWeightFn = Callable[[int, list[float]], list[float]]
 
 
 class PoseGraph:
@@ -36,20 +39,45 @@ class PoseGraph:
         if recorder is not None:
             recorder.pose_estimated(step.t, pose)
         if step.odom is not None:
-            self.residuals.append(
-                between_residual(step.t - 1, step.t, step.odom, self._odometry)
-            )
-            if recorder is not None:
-                recorder.constraint_added(step.t - 1, step.t, step.odom)
+            self.add_edge(step.t - 1, step.t, step.odom, recorder)
         for closure in step.loops or ():
-            self.loops.append(len(self.residuals))
-            self.residuals.append(between_residual(closure.i, step.t, closure.d, self._loop))
-            if recorder is not None:
-                recorder.constraint_added(closure.i, step.t, closure.d, True)
+            self.add_loop(closure.i, step.t, closure.d, recorder)
+
+    def add_edge(self, i: int, j: int, d: Twist, recorder: TraceRecorder | None) -> None:
+        """A relative pose the back end trusts: odometry, or a scan matched to its submap."""
+        self.residuals.append(between_residual(i, j, d, self._odometry))
+        if recorder is not None:
+            recorder.constraint_added(i, j, d)
+
+    def add_loop(self, i: int, j: int, d: Twist, recorder: TraceRecorder | None) -> None:
+        self.loops.append(len(self.residuals))
+        self.residuals.append(between_residual(i, j, d, self._loop))
+        if recorder is not None:
+            recorder.constraint_added(i, j, d, True)
 
     def variables(self) -> list[Variable]:
         """The nodes, the first one fixed: the edges alone leave the gauge free."""
         return [pose_variable(pose, fixed=k == 0) for k, pose in enumerate(self.poses)]
+
+    def solve_weighted(
+        self, options: Options, loop_weights: LoopWeightFn, recorder: TraceRecorder | None
+    ) -> list[Pose]:
+        """Iteratively reweighted least squares. Only the loop closures are reweighted,
+        because the other edges contain no outliers."""
+
+        def weights(k: int, chi2: list[float]) -> list[float]:
+            out = [1.0] * len(chi2)
+            of_loops = loop_weights(k, [chi2[i] for i in self.loops])
+            for index, w in zip(self.loops, of_loops, strict=True):
+                out[index] = w
+            return out
+
+        result = optimize(self.variables(), self.residuals, options, weights)
+        if recorder is not None:
+            self.emit_iterates(
+                result.history, recorder, lambda it: [it.weights[k] for k in self.loops]
+            )
+        return [to_pose(value) for value in result.state]
 
     def emit_iterates(
         self,

@@ -205,7 +205,7 @@
     },
     "pose3": {
       "$ref": "#/$defs/pose3",
-      "description": "pose3_estimated 전용: 그 스텝에서 추정한 카메라 pose T_world_camera."
+      "description": "pose3_estimated 전용: 그 스텝에서 추정한 3D pose. 카메라를 쓰는 알고리즘은 T_world_camera, LiDAR만 쓰는 알고리즘은 T_world_body다."
     },
     "points3": {
       "type": "array",
