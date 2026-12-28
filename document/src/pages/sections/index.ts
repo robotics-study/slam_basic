@@ -19,8 +19,11 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "The Recursive Bayes Filter", ko: "Recursive Bayes Filter"},
+            {en: "The Kalman Filter as the Gaussian Case", ko: "Gaussian인 경우의 Kalman Filter"},
+            {en: "Representing the Belief", ko: "Belief를 나타내는 방법"},
             {en: "Localization and Mapping", ko: "Localization과 Mapping"},
             {en: "Algorithms in This Section", ko: "이 섹션의 알고리즘"},
+            {en: "References", ko: "References"},
         ],
     },
     // 두 번째 섹션 — odometry 없이 측정만으로 pose를 구하는 point cloud registration.
@@ -30,8 +33,10 @@ const data: ISectionIntro[] = [
         sections: [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Limits of Wheel Odometry", ko: "Wheel odometry의 한계"},
+            {en: "Composing Relative Poses and Drift", ko: "Relative pose의 합성과 drift"},
             {en: "Correspondence and Alignment", ko: "Correspondence와 Alignment"},
             {en: "Representing a Scan with Distributions", ko: "스캔을 정규분포로 나타내기"},
+            {en: "References", ko: "References"},
         ],
     },
     // landmark 계열이 소비하는 (id, bearing, range)의 id 목록이 어디서 오는가.
@@ -42,6 +47,9 @@ const data: ISectionIntro[] = [
             {en: "The Problem", ko: "문제 정의"},
             {en: "Landmark Maps and Grid Maps", ko: "Landmark map과 grid map"},
             {en: "Density-Based Clustering", ko: "Density-Based Clustering"},
+            {en: "Position of a Landmark and Its Error", ko: "Landmark의 위치와 오차"},
+            {en: "Lines and Corners", ko: "직선과 모서리"},
+            {en: "References", ko: "References"},
         ],
     },
     // 추정기 안에 지도를 넣는 섹션 — Rao-Blackwellization, particle당 grid map, tightly-coupled LiDAR-inertial odometry.
@@ -53,6 +61,8 @@ const data: ISectionIntro[] = [
             {en: "Rao-Blackwellization", ko: "Rao-Blackwellization"},
             {en: "Grid Mapping with Rao-Blackwellized Particle Filters", ko: "Grid Mapping with Rao-Blackwellized Particle Filters"},
             {en: "Tightly-Coupled LiDAR-Inertial Odometry", ko: "Tightly-Coupled LiDAR-Inertial Odometry"},
+            {en: "Comparing the Approaches", ko: "접근법 비교"},
+            {en: "References", ko: "References"},
         ],
     },
     // 계보의 종착점 — 측정을 제약으로 모아 trajectory 전체를 함께 푼다.
@@ -61,8 +71,11 @@ const data: ISectionIntro[] = [
         contents: lazy(() => import("./GraphBased")),
         sections: [
             {en: "The Problem", ko: "문제 정의"},
+            {en: "Gauss-Newton on a Graph", ko: "그래프에서의 Gauss-Newton"},
+            {en: "Pose Graphs Solved by Hand", ko: "손으로 푸는 pose graph"},
             {en: "Keeping Past Poses as Variables", ko: "과거 pose를 변수로 남기기"},
             {en: "Loop Closure in Practice", ko: "실제 시스템의 loop closure"},
+            {en: "References", ko: "References"},
         ],
     },
 ]
