@@ -11,11 +11,15 @@
 // Python and C++.
 
 #include <cmath>
+#include <stdexcept>
 
 #include <gtest/gtest.h>
 
 #include "slam/core/stats.hpp"
 
+using slam::core::chi2_cdf;
+using slam::core::chi2_quantile;
+using slam::core::normal_cdf;
 using slam::core::inv_norm_cdf;
 
 TEST(Stats, CentralBranchIsExactAtHalfAndSymmetric) {
@@ -51,4 +55,20 @@ TEST(Stats, TailsAndMonotonicity) {
     EXPECT_LE(prev, y);
     prev = y;
   }
+}
+
+TEST(Stats, NormalAndChiSquareCdf) {
+  for (double x : {0.01, 0.5, 1.0, 3.0, 8.0, 20.0, 60.0}) {
+    EXPECT_NEAR(chi2_cdf(x, 2), 1.0 - std::exp(-0.5 * x), 1e-14);
+    EXPECT_NEAR(chi2_cdf(x, 1), std::erf(std::sqrt(0.5 * x)), 1e-14);
+  }
+  EXPECT_EQ(chi2_quantile(0.0, 3), 0.0);
+  EXPECT_THROW(chi2_cdf(1.0, 0), std::invalid_argument);
+  EXPECT_THROW(chi2_quantile(1.0, 3), std::invalid_argument);
+  // The same doubles as in Python.
+  EXPECT_EQ(normal_cdf(1.0), 0.841344746068543);
+  EXPECT_EQ(normal_cdf(-3.0), 0.0013498980316300937);
+  EXPECT_EQ(chi2_cdf(4.0, 3), 0.7385358700508895);
+  EXPECT_EQ(chi2_quantile(0.95, 3), 7.814727903251176);
+  EXPECT_EQ(chi2_quantile(0.975, 150), 185.8004470037935);
 }

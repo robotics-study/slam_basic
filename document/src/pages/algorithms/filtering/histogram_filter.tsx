@@ -3,6 +3,7 @@ import Terms from "../../../components/math/Terms";
 import {BlockMath, InlineMath} from "../../../components/math/Tex";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
+import PageLink from "../../../components/PageLink";
 import CodeTabs from "../../../components/CodeTabs";
 import {SandboxScene} from "../../../components/panels/Sandbox";
 import {runHistogramFilter} from "../../../libs/algorithms/histogram-filter";
@@ -276,7 +277,8 @@ const HistogramFilter = () => {
                         have this property. With 20° bins, a beam at a grazing angle can hit an entirely different wall,
                         and even the state nearest to the truth predicts wrong ranges. For the same reason, beams,
                         fov_deg, range_max and sigma_range are not free parameters of the filter; they are taken from the
-                        scenario's sensor.
+                        scenario's sensor. The Gaussian used here is one part of the beam model derived on the page{" "}
+                        <PageLink slug="range_models"/>.
                     </p>
                 </>}
                 ko={<>
@@ -309,7 +311,8 @@ const HistogramFilter = () => {
                         중심에서 grid 각도를 향하면 빔 방향이 표의 각도와 일치하고, residual에는 거리 노이즈만 남는다. 더 굵은
                         heading grid에서는 그렇지 않다. 20° 간격이라면 벽을 스치는 빔이 전혀 다른 벽에 맞을 수 있어서, 참값에
                         가장 가까운 상태조차 거리를 틀리게 예측한다. 같은 이유로 beams, fov_deg, range_max, sigma_range는
-                        필터가 자유롭게 정하는 파라미터가 아니다. 시나리오의 센서 설정을 그대로 가져온다.
+                        필터가 자유롭게 정하는 파라미터가 아니다. 시나리오의 센서 설정을 그대로 가져온다. 여기서 쓰는 Gaussian은{" "}
+                        <PageLink slug="range_models"/> 페이지에서 유도하는 beam model의 한 성분이다.
                     </p>
                 </>}
             />

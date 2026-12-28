@@ -3,13 +3,13 @@ import {Ground, Layer, strip, XY} from "./Field"
 
 // Field의 층을 three.js 물체로 바꾼다.
 
-const material = (color: string, opacity = 1, tinted = false) => new THREE.MeshBasicMaterial({
+export const material = (color: string, opacity = 1, tinted = false) => new THREE.MeshBasicMaterial({
     color: tinted ? 0xffffff : color, transparent: opacity < 1, opacity, side: THREE.DoubleSide,
     // 같은 높이에서 겹친 조각을 한 번만 칠해, 반투명한 선의 이음매가 진해지지 않게 한다.
     depthFunc: THREE.LessDepth,
 })
 
-const instances = (
+export const instances = (
     shape: THREE.BufferGeometry, look: THREE.Material, count: number, tints: string[] | undefined,
     put: (i: number, m: THREE.Matrix4) => void,
 ) => {
@@ -128,7 +128,7 @@ export const fieldObject = (layer: Layer, ground: Ground): THREE.Object3D => {
         case "posts": {
             const shape = new THREE.CylinderGeometry(layer.radius, layer.radius, layer.height, 16)
                 .rotateX(Math.PI / 2).translate(0, 0, layer.height / 2)
-            const mesh = instances(shape, new THREE.MeshStandardMaterial({color, roughness: 0.6, transparent: opacity !== undefined, opacity}),
+            const mesh = instances(shape, new THREE.MeshStandardMaterial({color, roughness: 0.6, transparent: opacity !== undefined, opacity: opacity ?? 1}),
                 layer.points.length, undefined, (i, m) => m.setPosition(layer.points[i][0], layer.points[i][1], 0))
             mesh.castShadow = true
             return mesh

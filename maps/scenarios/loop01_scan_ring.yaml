@@ -1,0 +1,24 @@
+# loop01의 중앙 블록을 한 바퀴 돌고 첫 변을 한 번 더 지나는 빔 스캔 시나리오 — 스캔으로 지도까지 추정하는
+# gmapping과 cartographer가 쓴다. odometry 노이즈는 loop01_ring과 같고, landmark 대신 스캔만 준다.
+#
+# range_max 4 m는 긴 변(8.25 m)보다 짧다. 변의 가운데에서는 양쪽 벽만 보이므로 스캔이 진행 방향의 위치를
+# 정하지 못한다. 돌아와서 첫 변을 다시 지나는 구간이 loop를 닫는 곳이다.
+map: ../grid/loop01.yaml
+path:                        # 시계 방향 한 바퀴 + 첫 변
+  - [1.875, 1.375]
+  - [1.875, 7.625]
+  - [10.125, 7.625]
+  - [10.125, 1.375]
+  - [1.875, 1.375]
+  - [1.875, 7.625]
+step_meters: 0.5             # 71 이동 + 출발 = 72 스텝
+sensor:
+  type: beam
+  beams: 73                  # 5° 간격. 첫 빔과 마지막 빔은 같은 방향이다
+  fov_deg: 360.0
+  range_max: 4.0
+  sigma_range: 0.03
+odom_noise:
+  sigma_xy: 0.05
+  sigma_theta: 0.035
+seed: 42

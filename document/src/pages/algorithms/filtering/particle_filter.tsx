@@ -4,6 +4,7 @@ import Terms from "../../../components/math/Terms";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
 import CodeTabs from "../../../components/CodeTabs";
+import PageLink from "../../../components/PageLink";
 import {SandboxScene} from "../../../components/panels/Sandbox";
 import {runParticleFilter} from "../../../libs/algorithms/particle-filter";
 import pyImpl from "../../../../../python/slam/filtering/particle_filter.py?raw";
@@ -851,13 +852,13 @@ const ParticleFilterPage = () => {
                     <p>
                         For an accurate sensor the number rises by a constant factor with every added dimension, here
                         about 7. A pose with three coordinates is feasible. A map in the state is not, which is why
-                        FastSLAM samples only the trajectory.
+                        <PageLink slug="fastslam_1">FastSLAM</PageLink> samples only the trajectory.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         센서가 정확하면 차원이 하나 늘 때마다 필요한 수가 일정한 배수로 커진다. <InlineMath math="s = 0.1"/>에서는 약 7배다. 좌표가 세 개인
-                        pose는 감당할 수 있지만 지도까지 상태에 넣을 수는 없다. FastSLAM이 trajectory만 sampling하는 이유다.
+                        pose는 감당할 수 있지만 지도까지 상태에 넣을 수는 없다. <PageLink slug="fastslam_1">FastSLAM</PageLink>이 trajectory만 sampling하는 이유다.
                     </p>
                 </>}
             />
@@ -871,7 +872,8 @@ const ParticleFilterPage = () => {
                         <InlineMath math="\sigma_r"/> is small, a particle survives a scan only if its predicted ranges agree
                         with the observed ones to within a few centimeters on every beam. Samples drawn uniformly over
                         (cell × full heading) rarely land that close to the truth. The filter then follows whichever particle happened to be closest, and the result changes with the seed. With coarse sampling, one needs
-                        a broad likelihood, more particles, or a better proposal distribution.
+                        a broad likelihood, more particles, or a better proposal distribution. Other measurement models
+                        and their smoothness are compared on the page <PageLink slug="range_models"/>.
                     </p>
                     <p>
                         A broad likelihood has a cost. It gives similar scores to all particles near the truth, so the
@@ -893,7 +895,8 @@ const ParticleFilterPage = () => {
                         노이즈보다 여섯 배 크다. 일부러 크게 잡은 값이다. <InlineMath math="\sigma_r"/>이 작으면 모든 빔에서
                         예측 거리가 관측과 몇 cm 안으로 맞는 particle만 살아남는다. (셀 × 전체 heading)에서 균일하게 뽑은 sample이
                         참값에 그만큼 가까이 놓이는 일은 드물다. 그러면 필터는 우연히 가장 가까웠던 particle만 따라가고, 결과가
-                        시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다.
+                        시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다. 다른 measurement
+                        model과 그 매끄러움은 <PageLink slug="range_models"/> 페이지에서 비교한다.
                     </p>
                     <p>
                         likelihood를 넓게 잡으면 손해도 있다. 참값 근처의 particle들이 모두 비슷한 점수를 받으므로, 유효한 빔이{" "}
@@ -1038,8 +1041,9 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         the estimated trajectory. The surroundings of the start cell are point-symmetric, so at{" "}
                         <InlineMath math="t=0"/> particles in both directions survive (42 distinct particles, heading std ≈
                         1.36 rad). The first eastward move eliminates the west-facing group, and the rest of the run is
-                        tracking with <code>ate_rmse</code> ≈ 0.057. The large <code>rpe_rmse</code> (≈1.05) comes mostly from
-                        the heading jump at the moment that group disappears, not from tracking error.
+                        tracking with <code>ate_rmse</code> ≈ 0.057. The <code>rpe_rmse</code> is ≈ 0.075.
+                        Its largest rotation error, 0.15 rad, occurs in the first step, because the mean over both groups at{" "}
+                        <InlineMath math="t=0"/> differs from the true heading by 0.12 rad.
                     </p>
                     <p>
                         The chip changes <code>n_particles</code>. The metrics hardly differ between 150 and 500, for the
@@ -1053,8 +1057,8 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 출발 셀 주변이 점대칭이라{" "}
                         <InlineMath math="t=0"/>에는 두 방향의 particle이 모두 살아남는다(서로 다른 particle 42개, heading 표준편차 ≈
                         1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 제거되고, 이후로는 tracking이 이어진다(
-                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>가 큰 것(≈1.05)은 tracking 오차보다는 그 무리가
-                        사라지는 순간 추정 heading이 크게 바뀌기 때문이다.
+                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>는 약 0.075다. 회전 오차는 첫 스텝에서
+                        0.15 rad로 가장 크다. <InlineMath math="t=0"/>에는 두 무리를 함께 평균한 heading이 실제와 0.12 rad만큼 다르기 때문이다.
                     </p>
                     <p>
                         칩으로 <code>n_particles</code>를 바꿀 수 있다. σ를 다룬 절에서 설명한 이유로 150과 500의 지표는 거의

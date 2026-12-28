@@ -1,0 +1,33 @@
+# 두 pose에서 같은 점들을 본다. two-view geometry(essential matrix, triangulation)의 입력이다. 카메라 사이의 거리는
+# 약 0.2 m 로 점까지의 거리(2 … 5 m)보다 훨씬 짧고, 회전은 세 축 모두에 있다. 대응은 주어지지만 관측마다 20 % 가 틀리므로
+# 두 영상에서 모두 맞는 대응은 약 64 % 이고, RANSAC이 필요하다. 거리의 scale은 두 영상만으로 정해지지 않는다.
+map: ../grid/room03.yaml
+poses3:                      # [x, y, z (m), roll, pitch, yaw (도)]
+  - [2.6, 1.5, 0.0, 0, 0, 80]
+  - [2.8, 1.52, 0.03, 1, -2, 84]
+sensor:
+  type: landmarks            # 카메라 알고리즘은 쓰지 않는 평면 관측
+  range_max: 5.0
+  sigma_range: 0.05
+  sigma_bearing: 0.03
+landmarks:
+  - [3.375, 2.625]
+odom_noise:
+  sigma_xy: 0.02
+  sigma_theta: 0.02
+points:
+  walls: {count: 300, z_min: 0.1, z_max: 2.4}
+  box: {count: 60, min: [0.6, 3.6, 0.2], max: [3.4, 6.0, 2.2]}   # 벽보다 가까운 점 — 한 평면에 모이지 않게 한다
+camera:
+  width: 640
+  height: 480
+  fx: 420.0
+  fy: 420.0
+  cx: 320.0
+  cy: 240.0
+  mount: [0.0, 0.0, 0.8, 0, 0, 0]
+  depth_min: 0.3
+  depth_max: 7.0
+  sigma_pixel: 0.5
+  p_outlier: 0.2             # 잘못된 match
+seed: 42

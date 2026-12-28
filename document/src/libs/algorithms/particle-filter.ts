@@ -6,8 +6,9 @@
 // 리샘플의 strict `>` 워크와 마지막 무사용 u += 1/N 까지. Rng 는 splitmix64 BigInt 미러라
 // 드로 자체는 비트 단위로 같다.
 import {GridMap, worldToCell} from "../grid"
-import {poseCompose, wrap} from "../geometry"
+import {poseCompose} from "../geometry"
 import {buildEpisode, raycast} from "../sim"
+import {effectiveSampleSize, poseStatistics, systematic} from "../particles"
 import {Rng} from "../rng"
 import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
@@ -99,25 +100,11 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
     // --- resample: ESS = 1/Σw² 가 N/2 아래로 떨어지면 systematic 리샘플 — 단일 드로를
     // [0, 1/N)에 스케일하고 누적 weight 워크는 strict `>`, 매 복사 후 u += 1/N(마지막은 무사용).
     function resampleIfEffective(): void {
-        let essDen = 0.0
-        for (let i = 0; i < n; i++) {
-            const wv = ws[i]
-            essDen += wv * wv
-        }
-        const ess = 1.0 / essDen
-        if (ess < n / 2.0) {
-            let u = rng.uniform01() * invN
-            let c = ws[0], i = 0
-            const nx: number[] = [], ny: number[] = [], nt: number[] = []
-            for (let j = 0; j < n; j++) {
-                while (i < n - 1 && u > c) {
-                    i += 1
-                    c += ws[i]
-                }
-                nx.push(xs[i]); ny.push(ys[i]); nt.push(ths[i])
-                u += invN // 마지막 무사용 증분까지 — 고정 루프 형태
-            }
-            xs = nx; ys = ny; ths = nt
+        if (effectiveSampleSize(ws) < n / 2.0) {
+            const ancestors = systematic(ws, rng.uniform01())
+            xs = ancestors.map((a) => xs[a])
+            ys = ancestors.map((a) => ys[a])
+            ths = ancestors.map((a) => ths[a])
             ws = new Array<number>(n).fill(invN) // 리샘플 후 균일 — 정확히 1/N
         }
     }
@@ -140,32 +127,10 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
         if (step.scan !== undefined && step.scan.length > 0) weight(step.scan)
         resampleIfEffective()
 
-        // 판독(고정 순서): 가중 평균 x, y 를 오름차순으로; circular mean 헤딩; 그다음
-        // 두 번째 오름차순 패스의 population 분산(θ 는 seam 을 통과해 wrap).
-        let xHat = 0.0, yHat = 0.0, sSin = 0.0, sCos = 0.0
-        for (let i = 0; i < n; i++) {
-            const wv = ws[i]
-            xHat += wv * xs[i]
-            yHat += wv * ys[i]
-            sSin += wv * Math.sin(ths[i])
-            sCos += wv * Math.cos(ths[i])
-        }
-        const thetaHat = Math.atan2(sSin, sCos)
-        let varX = 0.0, varY = 0.0, varT = 0.0
-        for (let i = 0; i < n; i++) {
-            const wv = ws[i]
-            const dx = xs[i] - xHat
-            const dy = ys[i] - yHat
-            const dt = wrap(ths[i] - thetaHat)
-            varX += wv * (dx * dx)
-            varY += wv * (dy * dy)
-            varT += wv * (dt * dt)
-        }
-        const pose: Pose = [xHat, yHat, thetaHat]
-        const cov: [number, number, number] = [Math.sqrt(varX), Math.sqrt(varY), Math.sqrt(varT)]
+        const states = xs.map((x, i): Pose => [x, ys[i], ths[i]])
+        const {pose, cov} = poseStatistics(states, ws)
         poses.push(pose)
-        const cloud: Array<[number, number, number, number]> = []
-        for (let i = 0; i < n; i++) cloud.push([xs[i], ys[i], ths[i], ws[i]])
+        const cloud = states.map((p, i): [number, number, number, number] => [p[0], p[1], p[2], ws[i]])
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose, cov})
         events.push({seq: seq++, event: "particles_updated", t: step.t, particles: cloud})
     }

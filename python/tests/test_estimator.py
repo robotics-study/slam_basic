@@ -2,21 +2,30 @@
 
 import io
 import json
+from dataclasses import replace
 
 import numpy as np
+import pytest
 from conftest import grid_from
 
-from slam.core.estimator import Capability, Estimator
+from slam.core.estimator import (
+    Capability,
+    Estimator,
+    check_capabilities,
+    provided_capabilities,
+)
 from slam.core.geometry import pose_compose
 from slam.core.metrics import ate_rmse, evaluate, landmark_rmse, map_iou, rpe_rmse
 from slam.core.params import ParamSet
 from slam.core.trace import TraceRecorder
 from slam.core.types import (
+    CameraConfig,
     Episode,
     EstimateResult,
     LandmarkEstimate,
     LogOddsGrid,
     Pose,
+    SensorConfig,
     Step,
     Twist,
 )
@@ -153,3 +162,35 @@ def test_evaluate_bundle_keys() -> None:
     )
     m = evaluate(result, episode)
     assert set(m) == {"ate_rmse", "rpe_rmse", "map_iou", "landmark_rmse"}
+
+
+def test_capability_rules() -> None:
+    beam, landmarks, loops = Capability.BEAM, Capability.LANDMARKS, Capability.LOOP_CLOSURES
+    # One of the named primary sensors is enough; undeclared extra inputs are ignored.
+    check_capabilities("a", {beam, landmarks}, {landmarks, loops})
+    # Naming no primary sensor means any scenario sensor will do.
+    check_capabilities("a", {loops}, {beam, loops})
+    with pytest.raises(ValueError, match="a needs beam; the scenario provides detections"):
+        check_capabilities("a", {beam}, {Capability.DETECTIONS})
+    with pytest.raises(ValueError, match="a needs loop_closures; the scenario provides beam"):
+        check_capabilities("a", {beam, loops}, {beam})
+
+
+def test_camera_capabilities_are_extra_inputs() -> None:
+    sensor = SensorConfig(type="landmarks", range_max=1.0, sigma_range=0.0, sigma_bearing=0.0)
+    mono = CameraConfig(width=1, height=1, fx=1.0, fy=1.0, cx=0.0, cy=0.0, depth_min=0.1,
+                        depth_max=1.0, sigma_pixel=0.0, ids_given=False)
+    stereo = replace(mono, ids_given=True, baseline=0.1, descriptor_flip=0.0)
+    assert provided_capabilities(sensor, None, None) == {Capability.LANDMARKS}
+    assert provided_capabilities(sensor, None, mono) == {Capability.LANDMARKS, Capability.CAMERA}
+    provided = provided_capabilities(sensor, None, stereo)
+    assert provided == {
+        Capability.LANDMARKS, Capability.CAMERA, Capability.CAMERA_IDS, Capability.CAMERA_STEREO,
+        Capability.CAMERA_DESCRIPTORS,
+    }
+    # A camera estimator names no planar sensor; an older estimator does not notice the camera.
+    check_capabilities("vo", {Capability.CAMERA, Capability.CAMERA_STEREO}, provided)
+    check_capabilities("ekf", {Capability.LANDMARKS}, provided)
+    with pytest.raises(ValueError, match="vo needs camera_stereo; the scenario provides camera"):
+        check_capabilities("vo", {Capability.CAMERA_STEREO},
+                           provided_capabilities(sensor, None, mono))

@@ -3,6 +3,7 @@ import {T, useLang, useTr} from "../../libs/i18n";
 import {BlockMath, InlineMath} from "../../components/math/Tex";
 import Terms from "../../components/math/Terms";
 import CanvasFigure from "../../components/CanvasFigure";
+import PageLink from "../../components/PageLink";
 import {useCanvasColors} from "../../libs/useTheme";
 
 // registration 섹션 소개 — 바퀴 없는 odometry. 정적 피겨: 같은 벽의 두 스캔이 어긋난 채로
@@ -261,6 +262,10 @@ const Registration = () => {
                 en={<ul>
                     <li><strong>ICP</strong> (Besl &amp; McKay 1992): point-to-point correspondence, a closed-form rigid
                         solve, and iteration. Later registration methods are usually compared against it.</li>
+                    <li><strong>Point-to-plane and Generalized ICP</strong> (Chen &amp; Medioni 1992; Segal, Haehnel &amp;
+                        Thrun 2009): the distance to the local plane replaces the distance to the point, and GICP describes
+                        the neighborhood of every point by a covariance (<PageLink slug="gicp"/>). This page treats 3D
+                        scans with six unknowns.</li>
                     <li><strong>NDT</strong> (Biber &amp; Strasser 2003): fits a Gaussian to each cell of the reference
                         scan and scores the new scan against those distributions. Within a cell the objective is a smooth
                         function of the pose, so its gradient and Hessian are available in closed form.</li>
@@ -268,6 +273,9 @@ const Registration = () => {
                 ko={<ul>
                     <li><strong>ICP</strong>(Besl &amp; McKay 1992): point-to-point correspondence, rigid transform의 closed-form solution, 반복으로
                         이루어진다. 이후의 registration 방법은 대개 ICP와 비교해 평가한다.</li>
+                    <li><strong>Point-to-plane ICP와 Generalized ICP</strong>(Chen &amp; Medioni 1992, Segal, Haehnel &amp; Thrun 2009): 점까지의 거리 대신
+                        점 둘레의 평면까지의 거리를 쓴다. GICP는 점마다 주변의 모양을 covariance로 나타낸다(<PageLink slug="gicp"/>). 이 페이지에서는 미지수가 여섯 개인 3D 스캔을
+                        다룬다.</li>
                     <li><strong>NDT</strong>(Biber &amp; Strasser 2003): 기준 스캔의 셀마다 Gaussian을 맞추고 새 스캔을
                         그 분포들로 score를 계산한다. 셀 안에서 objective function이 pose에 대해 매끄러우므로 gradient와 Hessian을
                         해석적으로 구할 수 있다.</li>
@@ -337,7 +345,7 @@ const Registration = () => {
                 </>}
             />
 
-            <h2>{t("References", "References")}</h2>
+            <h2>References</h2>
             <ol>
                 <li>
                     P. J. Besl, N. D. McKay,{" "}
@@ -345,6 +353,13 @@ const Registration = () => {
                         <em>A Method for Registration of 3-D Shapes</em>
                     </a>,
                     IEEE Transactions on Pattern Analysis and Machine Intelligence 14(2):239–256, 1992 — ICP.
+                </li>
+                <li>
+                    A. Segal, D. Haehnel, S. Thrun,{" "}
+                    <a href="https://doi.org/10.15607/RSS.2009.V.021" target="_blank" rel="noopener noreferrer">
+                        <em>Generalized-ICP</em>
+                    </a>,
+                    Robotics: Science and Systems V, 2009 — GICP.
                 </li>
                 <li>
                     P. Biber, W. Strasser,{" "}

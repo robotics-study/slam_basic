@@ -9,6 +9,20 @@
 
 namespace slam::core {
 
+// The inputs a scenario carries; loops / camera / imu / lidar = nullptr when it declares none.
+std::set<Capability> provided_capabilities(const SensorConfig& sensor,
+                                           const LoopClosureConfig* loops,
+                                           const CameraConfig* camera,
+                                           const ImuConfig* imu = nullptr,
+                                           const LidarConfig* lidar = nullptr);
+
+// Throws std::runtime_error unless a scenario providing `provided` can feed the estimator
+// `name`. The primary sensor must be one of those the estimator names (naming none means
+// it uses none); every extra input it names must be present. Inputs it does not name are
+// ignored, so a new kind of input never affects an existing estimator.
+void check_capabilities(const std::string& name, const std::set<Capability>& required,
+                        const std::set<Capability>& provided);
+
 // Base for every estimator: filtering / registration / filter_based / graph_based.
 // One abstract per-step hook (update) plus a finalize that returns the run's
 // EstimateResult; the concrete run() template is SHARED (not per-algorithm): it

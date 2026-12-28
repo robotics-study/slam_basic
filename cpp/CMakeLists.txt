@@ -20,11 +20,17 @@ add_compile_options(-ffp-contract=off)
 file(GLOB_RECURSE SLAM_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/maps/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/foundations/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/filtering/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/features/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/registration/*.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/filter_based/*.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/graph_based/*.cpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/graph_based/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/inertial/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/lidar_odometry/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/visual_geometry/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/visual_slam/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/place_recognition/*.cpp)
 
 add_library(slam ${SLAM_SOURCES})
 target_include_directories(slam PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

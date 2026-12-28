@@ -1,20 +1,26 @@
 # slam_basic
 
-SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan matching, feature extraction, filter-based SLAM, graph-based SLAM)을 C++과 Python으로 각각 구현한다.
+SLAM 알고리즘 구현체와 demo 모음. 열한 섹션(문제 정의와 공용 도구, 추정 기초, scan matching, feature extraction, filter-based SLAM, graph-based SLAM, visual geometry, place recognition, visual SLAM, inertial 추정, LiDAR odometry)을 C++과 Python으로 각각 구현한다.
 
 ## 프로젝트 개요
 
 **단일 로봇 SLAM/localization** 알고리즘만 다룬다. 계획(planning)은 이 저장소의 범위가 아니다. 단일 로봇 내비게이션 계획은 자매 저장소 [navigation_basic](https://github.com/robotics-study/navigation_basic), 다중 로봇 조율(MAPF)은 [mrmp_introduction](https://github.com/robotics-study/mrmp_introduction) 에서 다룬다. 여기서는 센서 측정과 odometry를 받아 pose를 추정하는 localization과, 지도까지 함께 추정하는 SLAM을 원 논문의 계보 순서로 다룬다.
 
-다섯 섹션의 계보:
+열한 섹션의 계보:
 
 | 섹션 (= 코드 디렉토리) | 알고리즘 (⏳ = planned) | 무엇을 가르치는 섹션 |
 |---|---|---|
-| `filtering` | histogram_filter, grid_mapping, particle_filter, mcl | localization과 mapping을 따로 다룬다. 이산 상태의 histogram filter(Thrun et al. 2005), 셀마다 독립으로 Bayes update를 하는 log-odds occupancy grid mapping(Moravec & Elfes 1985, Elfes 1989), 연속 상태의 bootstrap particle filter(Gordon, Salmond & Smith 1993), 이를 로봇 pose에 적용한 Monte Carlo Localization(Fox et al. 1999, sample 수를 조절하는 KLD-sampling은 Fox 2003) |
-| `registration` | icp, ndt | 연속한 두 스캔을 registration해 relative pose를 구한다. point-to-point ICP(Besl & McKay, TPAMI 1992: correspondence 찾기 + rigid transform의 closed-form solution)와 정규 분포로 스캔을 표현하는 NDT(Biber & Straßer, IROS 2003) |
-| `features` | dbscan | 스캔 점을 밀도 기반으로 clustering해 landmark 후보를 뽑는다(Ester et al. KDD 1996, 해설 논문 Kriegel, Kröger, Sander & Zimek, WIREs DMKD 2011). 결정성을 위해 점 인덱스 순서로 확장한다 |
-| `filter_based` | ekf_slam, fastslam_1 ⏳, fastslam_2 ⏳, gmapping ⏳, fast_lio ⏳, fast_lio2 ⏳ | 지도를 필터의 상태에 넣는다. landmark로 상태를 증강하는 EKF-SLAM(Smith, Self & Cheeseman 1987), trajectory는 particle로 landmark는 particle별 EKF로 추정하는 Rao-Blackwellized 필터 FastSLAM(Montemerlo et al. AAAI 2002)과 proposal distribution을 개선한 FastSLAM 2.0(IJCAI 2003), particle마다 grid map을 두고 adaptive resampling을 하는 GMapping(Grisetti, Stachniss & Burgard, T-RO 2007). Tightly-coupled LiDAR-inertial odometry는 2D로 단순화해 다룬다. iterated Kalman filter를 쓰는 FAST-LIO(Xu & Zhang, RA-L 2021)와, feature extraction 없이 raw point를 incremental k-d tree 지도에 registration하는 FAST-LIO2(Xu et al. T-RO 2022) |
-| `graph_based` | spa ⏳, graphslam ⏳, cartographer ⏳ | 측정을 제약으로 모아 한꺼번에 최적화한다. pose만 변수로 두는 Sparse Pose Adjustment(SPA, Konolige et al. IROS 2010), landmark까지 information form으로 다루는 GraphSLAM(Thrun & Montemerlo, IJRR 2006), submap과 branch-and-bound loop closure에 Sparse Pose Adjustment를 결합한 Cartographer(Hess et al. ICRA 2016) |
+| `foundations` | slam_problem, motion_models, range_models, lie_groups, nonlinear_least_squares, trajectory_evaluation | 뒤의 섹션이 공통으로 쓰는 문제 정의와 도구를 다루는 이론 섹션이다. 추정기가 없는 theory 페이지로 구성한다. online SLAM과 full SLAM의 posterior, dead reckoning 오차의 증가(Cadena et al., T-RO 2016. Bailey & Durrant-Whyte, RAM 2006), MAP 추정을 nonlinear least squares로 바꾸어 Gauss-Newton과 Levenberg-Marquardt로 푸는 방법(Levenberg 1944, Marquardt 1963), odometry와 거리 센서의 확률 모델(Thrun et al. 2005), SO(3)와 SE(3)의 Lie group(Solà et al., arXiv 2018), trajectory와 지도의 평가(Sturm et al., IROS 2012) |
+| `filtering` | histogram_filter, ekf_localization, grid_mapping, particle_filter, mcl | localization과 mapping을 따로 다룬다. 이산 상태의 histogram filter(Thrun et al. 2005), landmark로 위치를 추정하는 Kalman filter와 EKF localization(Kalman 1960, Leonard & Durrant-Whyte 1991), 셀마다 독립으로 Bayes update를 하는 log-odds occupancy grid mapping(Moravec & Elfes 1985, Elfes 1989), 연속 상태의 bootstrap particle filter(Gordon, Salmond & Smith 1993), 이를 로봇 pose에 적용한 Monte Carlo Localization(Fox et al. 1999, sample 수를 조절하는 KLD-sampling은 Fox 2003) |
+| `registration` | icp, gicp, ndt | 연속한 두 스캔을 registration해 relative pose를 구한다. point-to-point ICP(Besl & McKay, TPAMI 1992: correspondence 찾기 + rigid transform의 closed-form solution), point-to-plane ICP와 Generalized ICP(Chen & Medioni 1992, Segal et al., RSS 2009), 정규 분포로 스캔을 표현하는 NDT(Biber & Straßer, IROS 2003) |
+| `features` | dbscan, data_association | 스캔 점을 밀도 기반으로 clustering해 landmark 후보를 뽑는다(Ester et al. KDD 1996, 해설 논문 Kriegel, Kröger, Sander & Zimek, WIREs DMKD 2011). 결정성을 위해 점 인덱스 순서로 확장한다. 관측과 landmark를 짝짓는 data association은 joint compatibility test(Neira & Tardós, T-RA 2001)까지 다룬다 |
+| `filter_based` | ekf_slam, fastslam_1, fastslam_2 ⏳, gmapping | 지도를 필터의 상태에 넣는다. landmark로 상태를 증강하는 EKF-SLAM(Smith, Self & Cheeseman 1987), trajectory는 particle로 landmark는 particle별 EKF로 추정하는 Rao-Blackwellized 필터 FastSLAM(Montemerlo et al. AAAI 2002)과 proposal distribution을 개선한 FastSLAM 2.0(IJCAI 2003), particle마다 grid map을 두고 adaptive resampling을 하는 GMapping(Grisetti, Stachniss & Burgard, T-RO 2007). |
+| `graph_based` | spa, graphslam, variable_ordering, sliding_window, robust_backend, cartographer | 측정을 제약으로 모아 한꺼번에 최적화한다. pose만 변수로 두는 Sparse Pose Adjustment(SPA, Konolige et al. IROS 2010), landmark까지 information form으로 다루는 GraphSLAM(Thrun & Montemerlo, IJRR 2006), 변수의 소거 순서와 sparsity(√SAM, Dellaert & Kaess, IJRR 2006), 오래된 pose를 marginalize하는 sliding window(Sibley et al., JFR 2010), 틀린 loop closure를 견디는 robust back end(Sünderhauf & Protzel, IROS 2012), submap과 branch-and-bound loop closure에 Sparse Pose Adjustment를 결합한 Cartographer(Hess et al. ICRA 2016) |
+| `visual_geometry` | camera_model, feature_matching, ransac, epipolar_geometry, triangulation, perspective_n_point, bundle_adjustment | 카메라 영상에서 pose와 점을 구하는 기하를 다룬다. 추정기가 없는 theory 페이지이며, 숫자를 받아 숫자를 돌려주는 함수로 쓴다. calibration(Zhang, TPAMI 2000), feature 검출과 matching(ORB, Rublee et al., ICCV 2011), RANSAC(Fischler & Bolles, CACM 1981), essential matrix(Longuet-Higgins 1981, Hartley 1997), bundle adjustment(Triggs et al. 2000) |
+| `place_recognition` | appearance_based | 지나갔던 장소를 영상으로 알아본다. binary descriptor의 bag of words(Gálvez-López & Tardós, T-RO 2012)와 FAB-MAP(Cummins & Newman, IJRR 2008) |
+| `visual_slam` | visual_odometry, orb_slam | 카메라로 trajectory와 점 지도를 추정한다. visual odometry(Nistér et al., CVPR 2004)와 ORB-SLAM(Mur-Artal et al., T-RO 2015)의 축소 구현 |
+| `inertial` | imu_model, error_state_kf, imu_preintegration | IMU의 측정 모델과 strapdown integration, error-state Kalman filter와 iterated Kalman filter, 두 pose 사이의 sample을 residual 하나로 묶는 IMU preintegration(Forster et al., T-RO 2017) |
+| `lidar_odometry` | motion_distortion, loam, fast_lio, fast_lio2 ⏳ | 회전하는 3D LiDAR의 sweep으로 움직임과 지도를 추정한다. motion distortion의 보정, edge와 plane feature를 정렬하는 LOAM(Zhang & Singh, RSS 2014), iterated Kalman filter로 IMU를 tightly coupled 방식으로 융합하는 FAST-LIO(Xu & Zhang, RA-L 2021), feature extraction 없이 raw point를 incremental k-d tree 지도에 registration하는 FAST-LIO2(Xu et al. T-RO 2022) |
 
 모든 알고리즘은 추상 클래스 기반으로 다음 세 가지가 자동으로 성립해야 한다:
 1. **Performance estimate** — 공통 metric(ATE RMSE, mapping 계열은 map IoU와 landmark 오차)을 benchmark runner가 수집.
@@ -33,13 +39,15 @@ SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan ma
 ├── maps/
 │   ├── grid/                    #   GT occupancy grid (ROS 스타일 yaml + pgm)
 │   └── scenarios/               #   trajectory waypoint + 센서/노이즈/시드 시나리오 (yaml, 맵 참조)
-├── configs/<section>/           # 알고리즘별 파라미터 yaml (언어 공용) — section ∈ {filtering, registration, features, filter_based, graph_based}
+├── configs/<section>/           # 알고리즘별 파라미터 yaml (언어 공용) — 추정기가 있는 section ∈ {filtering, registration, features, filter_based, graph_based, visual_slam, inertial, lidar_odometry}
 ├── cpp/
 │   ├── CMakeLists.txt
 │   ├── include/slam/
 │   │   ├── core/                # estimator.hpp, params.hpp, trace.hpp, types.hpp, rng.hpp, sim.hpp, metrics.hpp
 │   │   ├── maps/                # occupancy_grid.hpp, pgm.hpp, loader.hpp (raycast 포함)
+│   │   ├── foundations/         # 이론 페이지의 계산 모듈 (추정기 아님)
 │   │   ├── filtering/  registration/  features/  filter_based/  graph_based/    # 알고리즘 헤더 (사이트 섹션과 1:1)
+│   │   ├── visual_geometry/  place_recognition/  visual_slam/  inertial/  lidar_odometry/
 │   │   └── src/                 # include/와 동일 구조의 구현
 │   ├── demos/                   # demo_<algo>.cpp — 실행 시 trace 파일 출력
 │   └── tests/                   # GoogleTest
@@ -48,7 +56,9 @@ SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan ma
 │   ├── slam/
 │   │   ├── core/                # estimator.py, params.py, trace.py, types.py, rng.py, sim.py, metrics.py
 │   │   ├── maps/                # cpp include/slam/maps/ 와 1:1 미러
+│   │   ├── foundations/         # 이론 페이지의 계산 모듈 (추정기 아님)
 │   │   ├── filtering/  registration/  features/  filter_based/  graph_based/    # 알고리즘 모듈 (사이트 섹션과 1:1)
+│   │   ├── visual_geometry/  place_recognition/  visual_slam/  inertial/  lidar_odometry/
 │   │   └── demos/               # demo_<algo>.py — demo_common.run(name, factory) 조립만
 │   └── tests/                   # pytest
 └── tools/                       # Python. slam 패키지에 의존 (설치 후 사용)
@@ -62,7 +72,9 @@ SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan ma
 ### 의존 방향 (위반은 리뷰 Critical)
 - `core` 는 stdlib(+ numpy/Eigen)만 의존한다. 알고리즘 모듈을 알지 못한다. 시뮬레이터(`sim`)도 core 에 있다 — GT trajectory resampling, odometry 노이즈, 빔 raycast, landmark 관측 생성은 알고리즘이 아니라 계약의 일부다.
 - `maps` 는 `core` 만 의존한다.
-- 알고리즘 모듈(다섯 섹션)은 `core` 의 추상 인터페이스(`Estimator`, `Observation`, 시뮬레이터가 만드는 `Step`)에만 의존한다. **구체 맵 클래스 직접 참조 금지**, 알고리즘 모듈 간 상호 의존 금지.
+- 알고리즘 모듈(`foundations`와 `visual_geometry`를 뺀 아홉 섹션)은 `core` 의 추상 인터페이스(`Estimator`, `Observation`, 시뮬레이터가 만드는 `Step`)에만 의존한다. **구체 맵 클래스 직접 참조 금지**, 알고리즘 모듈 간 상호 의존 금지. 여러 알고리즘이 쓰는 도구(예: `least_squares`)는 `core` 에 둔다.
+- `visual_geometry` 는 `core` 만 의존하고, `foundations` 처럼 `Estimator` 를 상속하지 않는 함수로 쓴다. 이 함수들은 페이지에 그대로 실리는 소스이면서 `place_recognition` 과 `visual_slam` 의 재료이므로, 다른 섹션이 import해도 된다. 섹션 사이의 의존은 이 방향만 허용한다.
+- `foundations` 는 `core` 만 의존한다. `Estimator` 를 상속하지 않고 숫자를 받아 숫자를 돌려주는 함수로 쓴다. trace, config, demo, benchmark 대상이 아니다.
 - `tools/viz`, `tools/bench`, `tools/web_export` 는 trace/param/map 포맷(spec)과 `core`/`maps` 로더에만 의존한다. 알고리즘 내부 상태 접근 금지 — 시각화에 필요한 모든 정보는 trace 이벤트로 방출되어야 한다.
 - `demos` 는 최상위 조립 계층: 알고리즘 + 시나리오 + configs 를 묶기만 한다. 로직 금지.
 
@@ -79,7 +91,8 @@ SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan ma
 - 관측 타입은 둘 중 하나 — 알고리즘은 `required_capabilities()` 로 소비하는 센서 타입을 선언한다:
   - `BEAM`: 빔 스캔 = 정해진 fov 에 균일 간격 각도, GT pose에서 DDA raycast로 얻은 끝점들(robot frame). 노이즈는 빔 방향 거리 Gaussian.
   - `LANDMARKS`: 점 landmark 관측 `(id, bearing, range)` — association 은 논문처럼 주어진다고 정직하게 가정한다 (FastSLAM 원논문이 그렇다). id 는 시나리오의 목록 순서. 이 landmark가 어디서 오는지는 features 섹션(dbscan)이 가르친다.
-  - `IMU`(선형 가속도 + 각속도 샘플)는 LiDAR-inertial 계열(fast_lio PR)과 함께 확장된다: 시나리오에 imu 노이즈 파라미터와 dt 가 늘고 Step 이 imu 샘플을 싣는다. 그때까지는 BEAM/LANDMARKS 뿐.
+  - `IMU`: gyroscope 와 accelerometer 샘플. `spline:` 시나리오(시각이 있는 매끄러운 SE(3) trajectory)에만 있고, 한 스텝에 샘플 여러 개를 싣는다.
+  - 그 밖의 입력(`DETECTIONS`, `LOOP_CLOSURES`, `CAMERA` 등)과 각 입력을 쓰는 시나리오는 `spec/data_formats.md` 의 "확장 현황" 표가 정본이다.
 - 시뮬레이터는 GT trajectory(waypoint를 `step_meters` 로 등간격(arc length) resampling)에서 스텝마다 `Step(t, gt_pose, u_noisy, z)` 를 만든다. 알고리즘은 `u_noisy` 와 `z` 만 본다 — GT 는 시각화와 metric 의 몫이다.
 
 ### 파라미터 추상화
@@ -88,8 +101,8 @@ SLAM 알고리즘 구현체와 demo 모음. 다섯 섹션(추정 기초, scan ma
 - 같은 yaml 을 C++/Python 양쪽이 그대로 읽는다.
 
 ### Trace (step-by-step 시각화의 계약)
-- trace 는 JSON Lines 파일. 한 줄이 이벤트 하나이고 `seq` 순서가 내러티브다 — wall-clock 시간은 담지 않는다. 유일한 시간 필드는 스텝 번호 `t`.
-- 이벤트: `run_started`(algorithm/scenario/params 스냅샷 + seed + 센서 선언 + GT landmark 좌표, demo 가 방출), `step_observed`(demo 가 매 스텝 방출하는 입력 측: t, gt_pose, u_noisy, scan/endpoints 또는 landmark obs), 알고리즘이 방출하는 추정 이벤트 — `pose_estimated`(필터 계열의 단계별 pose 추정 + 대각 공분산), `belief_updated`(histogram: 셀별 확률 양자화), `particles_updated`(particle cloud), `landmark_estimated`(추정 mean+σ), `map_updated`(log-odds 갱신 셀 스파스 목록), `constraint_added`(graph_based: i→j pose 제약), `trajectory_found`(batch 계열의 최종 trajectory) — 마지막 `run_finished`(metrics: ate_rmse, rpe_rmse, map_iou 등 키 사전순).
+- trace 는 JSON Lines 파일. 한 줄이 이벤트 하나이고 `seq` 순서가 내러티브다 — wall-clock 시간은 담지 않는다. 시간 필드는 스텝 번호 `t`와, spline 시나리오에서만 시뮬레이션 시각 `stamp`(초)다.
+- 이벤트: `run_started`(algorithm/scenario/params 스냅샷 + seed + 센서 선언 + GT landmark 좌표, demo 가 방출), `step_observed`(demo 가 매 스텝 방출하는 입력 측: t, gt_pose, u_noisy, scan/endpoints 또는 landmark obs), 알고리즘이 방출하는 추정 이벤트 — `pose_estimated`(필터 계열의 단계별 pose 추정 + 대각 공분산), `belief_updated`(histogram: 셀별 확률 양자화), `particles_updated`(particle cloud, trajectory를 추정하는 필터는 resampling한 스텝에 조상 번호 `ancestors`), `particle_maps_updated`(particle마다 가진 landmark 지도), `landmark_estimated`(추정 mean+σ), `map_updated`(log-odds 갱신 셀 스파스 목록), `constraint_added`(graph_based: i→j pose 제약), `trajectory_found`(batch 계열의 최종 trajectory) — 마지막 `run_finished`(metrics: ate_rmse, rpe_rmse, map_iou 등 키 사전순).
 - float 직렬화는 byte-equality 가 아니라 **parse 후 수치 equality** 계약 (Python 5.0 vs C++ 5 는 같은 값; 정수는 양쪽 모두 정수 바이트).
 - trace 방출은 demo·viz 시 on. hot loop 에서 recorder 가 null 이면 zero-cost 여야 한다.
 - **데모 산출물 형식 (룰)**: 모든 알고리즘의 demo trace 는 `replay.py` 로 (1) 애니메이션 **GIF** (`--gif`, 스텝 재생 + 최종 프레임 홀드) 와 (2) 중간 과정 **PNG 스냅샷** 세트 (`--snapshots`, 진행률 균등 분할) 로 렌더링 가능해야 한다. 산출물은 두 언어 데모 각각에 대해 `out/viz/<algo>/py/`, `out/viz/<algo>/cpp/` 아래에 둔다 (`out/` 은 gitignore — 커밋하지 않는다).
@@ -148,13 +161,13 @@ PYTHONPATH=$PWD/python python tools/web_export/export_web_assets.py \
 
 ## 문서 사이트 (document/)
 
-React 18 + Vite + TS + Tailwind SPA. 개념 그림은 Konva(2D), 추정기 데모는 three.js(3D), 수식은 KaTeX, 이중언어는 `<T en ko>`. 사이트 섹션(`filtering` / `registration` / `filter_based` / `graph_based`)은 저장소 코드 디렉토리와 1:1 미러 — 알고리즘 페이지는 `pages/algorithms/<section>/<slug>.tsx`, 카드·사이드바 그룹핑도 같은 섹션 키를 쓴다. 빌드/검증: `cd document && ./node_modules/.bin/tsc --noEmit && node scripts/check-engine-parity.mjs && node scripts/check-tex.mjs && yarn build`, dev 서버 `yarn dev`. check-tex 는 모든 math 문자열을 KaTeX 에 실제 렌더해 파싱 에러와 strict warn 을 잡는다. JSX attribute 문자열은 JS 이스케이프를 처리하지 않으니 math="..." 에는 역슬래시를 단일로 적는다 — 이중으로 적으면 개시 매크로 + 리터럴 텍스트가 렌더되고, checker 는 그 클래스를 warn 으로 잡아낸다.
+React 18 + Vite + TS + Tailwind SPA. 개념 그림은 Konva(2D), 추정기 데모는 three.js(3D), 수식은 KaTeX, 이중언어는 `<T en ko>`. 사이트 섹션(`foundations` / `filtering` / `registration` / `features` / `filter_based` / `graph_based` / `visual_geometry` / `place_recognition` / `visual_slam` / `inertial` / `lidar_odometry`)은 저장소 코드 디렉토리와 1:1 미러 — 알고리즘 페이지는 `pages/algorithms/<section>/<slug>.tsx`, 카드·사이드바 그룹핑도 같은 섹션 키를 쓴다. 빌드/검증: `cd document && ./node_modules/.bin/tsc --noEmit && node scripts/check-engine-parity.mjs && node scripts/check-tex.mjs && yarn build`, dev 서버 `yarn dev`. check-tex 는 모든 math 문자열을 KaTeX 에 실제 렌더해 파싱 에러와 strict warn 을 잡는다. JSX attribute 문자열은 JS 이스케이프를 처리하지 않으니 math="..." 에는 역슬래시를 단일로 적는다 — 이중으로 적으면 개시 매크로 + 리터럴 텍스트가 렌더되고, checker 는 그 클래스를 warn 으로 잡아낸다.
 
 ### 알고리즘 페이지 규칙 (순서 고정)
 
 인트로 → 개념/유도(제목에는 다루는 대상을 그대로 적는다) → **Properties and Complexity** → **The Algorithm** → 증명(collapsible) → (반례 등 이론 보조) → **Demo** → **Implementation** → **References**. registry `sections[]` 도 같은 순서로.
 
-- **알고리즘 배치는 항상 계보순**: registry 배열(= 사이드바·pager·홈 카드 순서)은 섹션 순서 filtering → registration → filter_based → graph_based, 섹션 안에서는 계보 순서(예: histogram_filter → particle_filter → mcl). 새 알고리즘도 자기 계보 위치에 끼워 넣는다 (끝에 append 금지).
+- **알고리즘 배치는 항상 계보순**: registry 배열(= 사이드바·pager·홈 카드 순서)은 섹션 순서 foundations → filtering → registration → features → filter_based → graph_based → visual_geometry → place_recognition → visual_slam → inertial → lidar_odometry, 섹션 안에서는 계보 순서(예: histogram_filter → particle_filter → mcl). 새 알고리즘도 자기 계보 위치에 끼워 넣는다 (끝에 append 금지).
 - **The Algorithm**: 자료구조·루프 요약 문단 → `Pseudocode` 블록(`# 1~n` 스텝 마커) → 바로 아래 "1. ~한다" 번호 목록으로 각 스텝의 무엇/왜 해설 (예: resampling 시점, association 규칙 같은 함정 포함).
 - **증명**: 산문 서술 금지. 가정 → BlockMath 부등식 체인 → 모순/결론의 단계형.
 - **수식 항 설명 필수 (`Terms` 컴포넌트)**: 모든 display 수식(BlockMath) 바로 아래에 `components/math/Terms` 로 기호별 설명을 붙인다. **모든 기호를 그 자리에서 정의한다** — 이전 페이지에서 정의한 기호도 다시 적어, 독자가 페이지를 왔다 갔다 하지 않게 한다.
@@ -162,6 +175,8 @@ React 18 + Vite + TS + Tailwind SPA. 개념 그림은 Konva(2D), 추정기 데�
 - **Demo**: 라이브 sandbox(`components/panels/Sandbox.tsx`) — 페이지가 모듈 상수 `runLive`(libs/algorithms 의 TS 엔진 = Python 구현의 정확한 미러)와 preset 시나리오를 넘기면, 브라우저에서 직접 실행하고 재생한다. GT trajectory 위에 추정 trajectory·particle cloud·추정 landmark·지도 성장이 같은 타임라인으로 굴러간다. TS 엔진은 `scripts/check-engine-parity.mjs` 에 등록해 python trace 와 필드 단위 parity 를 매 빌드 검증하고, 수출 trace(`<algo>/<scenario>.jsonl.gz`)는 parity 의 기준 자료로만 쓰인다.
 - **Implementation**: 실제 저장소 소스를 vite `?raw` 로 embed (사본 금지), python/c++ 탭 토글 + 파일별 GitHub 링크.
 - **References**: 실제 논문 링크(DOI) 필수.
+- **theory 페이지** (registry 의 `variant: "theory"`): 센서 데이터를 받는 추정기가 없는 페이지에 쓴다. 순서는 인트로 → 개념/유도 → (알고리즘이 있으면 Properties and Complexity 와 The Algorithm) → 증명(collapsible) → Demo → Implementation → References 다. 해당 내용이 없는 절은 억지로 만들지 않고 뺀다. `Estimator` 상속, config yaml, trace demo 를 요구하지 않으며 데모는 페이지 전용 컴포넌트로 만든다. 계산은 두 언어의 `foundations/` 나 `core/` 에 두고 TS 미러를 `scripts/check-engine-parity.mjs` 의 theory 검사에 등록한다. 기준값은 `tools/web_export/export_theory_golden.py` 가 Python 구현으로 만든다. 소스 경로가 `<section>/<slug>` 가 아니면 registry 의 `source` 에 적는다.
+- **사이트 안의 링크**: 본문에서 다른 페이지로 갈 때는 `components/PageLink` 를 쓴다. 아직 집필되지 않은 페이지면 링크 없이 제목만 표시된다.
 - **데모는 3D**: sandbox는 `components/player/SlamField.tsx`가 `components/3d/Field.tsx`에 층(`layers`)으로 그린다. 로봇은 앞에 2D LiDAR를 단 Clearpath Jackal이고, 노란 로봇이 실제 pose, 비쳐 보이는 로봇이 추정이다. `tools/web_export/pack_robot.py`가 공개 mesh를 묶어 `document/public/robots/jackal.bin`을 만들고 라이선스는 `third_party/clearpath_jackal/`에 있다.
 - **시각 자료 적극 배치**: 홈의 그림은 실제 시나리오를 Go2가 걷는 3D 장면(`components/panels/intro/HeroMap.tsx`)이다. 로봇 mesh와 걸음은 reinforce_learning_basic에서 가져왔고 라이선스는 `third_party/unitree_go2/`에 있다. three.js는 lazy import로만 부른다. 페이지·소개마다 Konva figure (CanvasFigure 래핑, 테마 색은 useCanvasColors). 데이터 표는 가운데 정렬(전역 CSS 처리됨).
 

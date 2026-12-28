@@ -5,8 +5,9 @@
 // 미러한다: t=0 고정 prior는 particle 오름차순 드로, t≥1 KLD 루프는 sample을 하나씩 —
 // ancestor 워크(strict `>`), Gaussian 셋, x ⊕ (u + ε), 스캔 순서 likelihood, floor bin 키.
 import {GridMap, worldToCell} from "../grid"
-import {poseCompose, wrap} from "../geometry"
+import {poseCompose} from "../geometry"
 import {buildEpisode, raycast} from "../sim"
+import {poseStatistics} from "../particles"
 import {Rng} from "../rng"
 import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
@@ -170,33 +171,10 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
             kldUpdate(step.odom, step.scan)
         }
 
-        // 판독(고정 순서, particle_filter 페이지와 동일): 가중 평균 x, y를 오름차순으로;
-        // circular mean 헤딩; 그다음 두 번째 오름차순 패스의 population 분산.
-        let xHat = 0.0, yHat = 0.0, sSin = 0.0, sCos = 0.0
-        const n = ws.length
-        for (let i = 0; i < n; i++) {
-            const wv = ws[i]
-            xHat += wv * xs[i]
-            yHat += wv * ys[i]
-            sSin += wv * Math.sin(ths[i])
-            sCos += wv * Math.cos(ths[i])
-        }
-        const thetaHat = Math.atan2(sSin, sCos)
-        let varX = 0.0, varY = 0.0, varT = 0.0
-        for (let i = 0; i < n; i++) {
-            const wv = ws[i]
-            const dx = xs[i] - xHat
-            const dy = ys[i] - yHat
-            const dt = wrap(ths[i] - thetaHat)
-            varX += wv * (dx * dx)
-            varY += wv * (dy * dy)
-            varT += wv * (dt * dt)
-        }
-        const pose: Pose = [xHat, yHat, thetaHat]
-        const cov: [number, number, number] = [Math.sqrt(varX), Math.sqrt(varY), Math.sqrt(varT)]
+        const states = xs.map((x, i): Pose => [x, ys[i], ths[i]])
+        const {pose, cov} = poseStatistics(states, ws)
         poses.push(pose)
-        const cloud: Array<[number, number, number, number]> = []
-        for (let i = 0; i < n; i++) cloud.push([xs[i], ys[i], ths[i], ws[i]])
+        const cloud = states.map((p, i): [number, number, number, number] => [p[0], p[1], p[2], ws[i]])
         events.push({seq: seq++, event: "pose_estimated", t: step.t, pose, cov})
         events.push({seq: seq++, event: "particles_updated", t: step.t, particles: cloud})
     }

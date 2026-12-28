@@ -28,7 +28,7 @@
 // - POSE IS GIVEN: the scenario's NOISELESS odometry is integrated onto the
 //   DECLARED anchor pose (x0/y0/theta_deg); ATE/RPE read ~0 by construction. What
 //   blurs a real mapping-while-localizing run is what filter_based adds later.
-// - RAY → CELLS (cells_along): the segment from the estimated pose point to the
+// - RAY → CELLS (core/occupancy): the segment from the estimated pose point to the
 //   endpoint point, walked cell-by-cell in traversal order with the same DDA step
 //   rule as core/sim raycast (tie takes Y; an axis whose delta is 0 never steps).
 //   The endpoint's cell is the hit (+L); cells before it get −L. A walk that
@@ -41,14 +41,6 @@
 // exactly Python's sorted(tuple) order).
 
 namespace slam::filtering {
-
-// Cells entered along the CLOSED segment from_pt → to_pt, in traversal order —
-// the last one is the endpoint's cell (the "hit"). Fixed DDA arithmetic mirrors
-// core/sim raycast's step rule on the raw segment vector (no angle roundtrip):
-// tMax starts at the ray parameter of the next grid-line crossing and advances by
-// res/|d|; an axis with delta 0 never steps; a tie (tMaxX == tMaxY) takes Y.
-std::vector<slam::core::Cell> cells_along(const slam::core::ScanGrid& grid,
-                                          slam::core::Point from_pt, slam::core::Point to_pt);
 
 // Not `final`: the unit tests drive update() directly and read the field through a
 // probe subclass, mirroring how the Python tests reach _l.

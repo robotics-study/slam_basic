@@ -48,8 +48,9 @@ from __future__ import annotations
 import math
 
 from ..core.estimator import Capability, Estimator
-from ..core.geometry import pose_compose, wrap
+from ..core.geometry import pose_compose
 from ..core.params import ParamSet
+from ..core.particles import pose_statistics
 from ..core.rng import Rng
 from ..core.sim import raycast
 from ..core.stats import inv_norm_cdf
@@ -268,45 +269,14 @@ class Mcl(Estimator):
         elif step.odom is not None:
             self._kld_update(step.odom, step.scan)
 
-        # Readout (fixed order): weighted mean x, y ascending; then the circular
-        # heading from the sin/cos sums; then population variances in a second
-        # ascending pass (θ's deviation wrapped around the seam).
-        x_hat = 0.0
-        y_hat = 0.0
-        s_sin = 0.0
-        s_cos = 0.0
-        n = len(self._w)
-        for i in range(n):
-            wv = self._w[i]
-            x_hat += wv * self._x[i]
-            y_hat += wv * self._y[i]
-            s_sin += wv * math.sin(self._theta[i])
-            s_cos += wv * math.cos(self._theta[i])
-        theta_hat = math.atan2(s_sin, s_cos)
-
-        var_x = 0.0
-        var_y = 0.0
-        var_t = 0.0
-        for i in range(n):
-            wv = self._w[i]
-            dx = self._x[i] - x_hat
-            dy = self._y[i] - y_hat
-            dt = wrap(self._theta[i] - theta_hat)
-            var_x += wv * (dx * dx)
-            var_y += wv * (dy * dy)
-            var_t += wv * (dt * dt)
-        cov = [math.sqrt(var_x), math.sqrt(var_y), math.sqrt(var_t)]
-
-        pose = Pose(x_hat, y_hat, theta_hat)
+        cloud = [Pose(*p) for p in zip(self._x, self._y, self._theta, strict=True)]
+        pose, cov = pose_statistics(cloud, self._w)
         self._poses.append(pose)
         if recorder is not None:
             recorder.pose_estimated(step.t, pose, cov)
             recorder.particles_updated(
                 step.t,
-                [
-                    (self._x[i], self._y[i], self._theta[i], self._w[i])
-                    for i in range(n)
-                ],
+                [(p.x, p.y, p.theta, w) for p, w in zip(cloud, self._w, strict=True)],
             )
 
     def finalize(self, recorder: TraceRecorder | None) -> EstimateResult:

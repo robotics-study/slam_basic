@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,22 @@ struct Scenario {
   double sigma_xy = 0.0;
   double sigma_theta = 0.0;
   long long seed = 0;
+  bool has_loops = false;  // optional simulated loop closure front end
+  core::LoopClosureConfig loops;
+  bool has_camera = false;  // optional pinhole camera observing the 3D points
+  core::CameraConfig camera;
+  bool has_points = false;
+  core::PointsConfig points;
+  // One SE(3) body pose per step instead of a path. `waypoints` then holds their (x, y) and
+  // `step_meters` is infinite, since nothing is resampled.
+  bool has_poses3 = false;
+  std::vector<core::Vec6> poses3;
+  // The third way to declare the motion. `waypoints` then holds the (x, y) of the control
+  // points and `step_meters` is infinite. An imu needs it.
+  std::optional<core::SplineConfig> spline;
+  std::optional<core::ImuConfig> imu;
+  std::optional<core::WorldConfig> world;
+  std::optional<core::LidarConfig> lidar;  // needs the spline and the world
 };
 
 // Dispatches on the yaml `type` field. Only occupancy_grid is implemented; other

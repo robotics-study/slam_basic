@@ -1,6 +1,7 @@
 import {T, useTr} from "../../../libs/i18n";
 import {BlockMath, InlineMath} from "../../../components/math/Tex";
 import Terms from "../../../components/math/Terms";
+import PageLink from "../../../components/PageLink";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
 import CodeTabs from "../../../components/CodeTabs";
@@ -672,7 +673,8 @@ const IcpPage = () => {
                     <p>
                         Censi (2008) solves the point-to-line problem without this linearization, and reports
                         quadratic convergence in a finite number of steps, together with a lower robustness to large
-                        initial displacements.
+                        initial displacements. The 3D form with six unknowns and distances to planes is derived in{" "}
+                        <PageLink slug="gicp"/>.
                     </p>
                     <p>
                         <strong>A corridor.</strong> The matrix <InlineMath math="A = \sum a_ja_j^\top"/> also shows
@@ -684,7 +686,7 @@ const IcpPage = () => {
                 ko={<>
                     <p>
                         Censi(2008)는 이 선형화 없이 point-to-line 문제를 푸는 방법을 제시했다. 유한한 스텝 안에 quadratic convergence를 보이지만, 초기
-                        변위가 크면 덜 견고하다고 보고했다.
+                        변위가 크면 덜 견고하다고 보고했다. 미지수가 여섯 개이고 평면까지의 거리를 쓰는 3D 방법은 <PageLink slug="gicp"/>에서 유도한다.
                     </p>
                     <p>
                         <strong>복도.</strong> 행렬 <InlineMath math="A = \sum a_ja_j^\top"/>는 스캔으로 무엇을 정할 수 있는지도 보여 준다.

@@ -1,0 +1,193 @@
+# orb_slam — ORB-SLAM의 tracking, local mapping, loop closing(Mur-Artal, Montiel & Tardós, T-RO 31(5), 2015)을
+# 한 thread에서 차례로 실행한다. stereo 입력은 ORB-SLAM2(Mur-Artal & Tardós, T-RO 33(5), 2017)를 따른다.
+# 영상 대신 시뮬레이터의 feature(픽셀, 오른쪽 영상의 열, descriptor)를 입력으로 받는다. 점의 id는 읽지 않는다.
+#
+# 논문의 임계값은 한 영상에서 ORB feature를 천 개 넘게 쓸 때의 값이다. 이 시뮬레이터에는 영상마다 feature가 47개쯤 있어,
+# 공유하는 점의 수에 거는 임계값(covisibility_min, essential_min)을 그만큼 낮추었다.
+algorithm: orb_slam
+section: visual_slam
+params:
+  - name: camera_mode
+    type: enum
+    default: stereo
+    choices: [stereo, monocular]
+    description: stereo 는 오른쪽 영상의 열까지 쓰고, monocular 는 왼쪽 영상만 쓴다.
+  - name: loop_closing
+    type: bool
+    default: true
+    description: false 이면 loop closing을 하지 않는다. tracking과 local mapping만 남는다.
+  - name: full_adjustment
+    type: bool
+    default: true
+    description: loop closure 뒤에 모든 keyframe과 점을 bundle adjustment로 다시 보정할지 정한다. ORB-SLAM2에는 있고 ORB-SLAM에는 없는 단계다.
+  - name: search_radius
+    type: float
+    default: 40.0
+    min: 1.0
+    description: tracking에서 예측한 픽셀 둘레의 이 반지름(pixel) 안에서만 match를 찾는다.
+  - name: covisibility_min
+    type: int
+    default: 8
+    min: 1
+    description: 두 keyframe이 점을 이 수만큼 공유하면 covisibility graph의 edge로 잇는다(논문은 15).
+  - name: essential_min
+    type: int
+    default: 20
+    min: 1
+    description: essential graph에 남기는 covisibility edge가 공유해야 하는 점의 수(논문은 100).
+  - name: local_keyframes
+    type: int
+    default: 8
+    min: 1
+    description: local map에 넣는, 최신 keyframe과 점을 가장 많이 공유하는 keyframe 수의 상한.
+  - name: loop_candidates
+    type: int
+    default: 3
+    min: 1
+    description: keyframe마다 기하학적으로 검증하는 loop 후보의 최대 수.
+  - name: vocabulary_branching
+    type: int
+    default: 10
+    min: 2
+    description: vocabulary tree의 노드마다 자식의 수.
+  - name: vocabulary_depth
+    type: int
+    default: 3
+    min: 1
+    max: 6
+    description: vocabulary tree의 깊이. word는 최대 branching^depth 개다.
+  - name: vocabulary_descriptors
+    type: int
+    default: 2000
+    min: 1
+    description: vocabulary를 훈련하는 무작위 descriptor의 수.
+  - name: vocabulary_seed
+    type: int
+    default: 1
+    description: vocabulary를 훈련하는 난수의 seed. 시나리오의 seed와 무관하다.
+  - name: first_translation
+    type: float
+    default: 0.0
+    min: 0.0
+    description: monocular에서 지도를 만드는 첫 두 frame 사이의 거리(m). 0 이면 그 사이의 wheel odometry에서 얻는다. 그 뒤로는 odometry를 쓰지 않는다.
+  - name: keyframe_ratio
+    type: float
+    default: 0.9
+    min: 0.0
+    max: 1.0
+    description: 확인된 match의 수가 마지막 keyframe이 보는 점의 수에 이 값을 곱한 것보다 적으면 새 keyframe을 넣는다.
+  - name: max_hamming
+    type: int
+    default: 64
+    min: 0
+    max: 256
+    description: match로 받아들이는 두 descriptor의 최대 Hamming distance.
+  - name: match_ratio
+    type: float
+    default: 0.8
+    min: 0.0
+    description: 가장 가까운 descriptor까지의 거리가 두 번째로 가까운 것의 이 비율보다 작아야 match로 받아들인다.
+  - name: reprojection_threshold
+    type: float
+    default: 5.0
+    min: 0.1
+    description: inlier로 보는 reprojection error의 한계(pixel). sigma_pixel 의 세 배쯤이 알맞다.
+  - name: confidence
+    type: float
+    default: 0.99
+    min: 0.5
+    max: 0.9999
+    description: RANSAC이 outlier 없는 표본을 적어도 하나 뽑을 확률.
+  - name: max_trials
+    type: int
+    default: 200
+    min: 1
+    description: RANSAC 표본 수의 상한.
+  - name: min_inliers
+    type: int
+    default: 8
+    min: 6
+    description: 확인된 match가 이보다 적으면 그 frame의 pose를 받아들이지 않는다. monocular의 시작에 필요한 점의 수이기도 하다.
+  - name: min_parallax_deg
+    type: float
+    default: 1.5
+    min: 0.0
+    max: 90.0
+    description: triangulation으로 새 점을 만들 때 두 광선이 이루어야 하는 최소 각도(도).
+  - name: start_parallax_deg
+    type: float
+    default: 3.0
+    min: 0.0
+    max: 90.0
+    description: monocular에서 지도를 만들기 시작할 때, 첫 frame과 마지막 frame에서 본 점들의 parallax의 중앙값이 넘어야 하는 각도(도).
+  - name: min_disparity
+    type: float
+    default: 5.0
+    min: 0.1
+    description: stereo 관측 하나로 새 점을 만들 때 필요한 최소 disparity(pixel). 작을수록 멀고 깊이가 부정확한 점을 받아들인다.
+  - name: huber
+    type: float
+    default: 2.0
+    min: 0.1
+    description: bundle adjustment에서 Huber loss의 폭(pixel).
+  - name: max_iterations
+    type: int
+    default: 10
+    min: 1
+    description: bundle adjustment 한 번의 최대 iteration 수.
+  - name: width
+    type: int
+    default: 640
+    min: 1
+    description: 영상의 폭(pixel). demo가 시나리오의 camera 블록에서 주입한다.
+  - name: height
+    type: int
+    default: 480
+    min: 1
+    description: 영상의 높이(pixel). demo가 주입한다.
+  - name: fx
+    type: float
+    default: 420.0
+    min: 1.0
+    description: 가로 focal length(pixel). demo가 주입한다.
+  - name: fy
+    type: float
+    default: 420.0
+    min: 1.0
+    description: 세로 focal length(pixel). demo가 주입한다.
+  - name: cx
+    type: float
+    default: 320.0
+    description: principal point의 u(pixel). demo가 주입한다.
+  - name: cy
+    type: float
+    default: 240.0
+    description: principal point의 v(pixel). demo가 주입한다.
+  - name: sigma_pixel
+    type: float
+    default: 1.0
+    min: 0.01
+    description: 픽셀 좌표의 noise σ(pixel). demo가 주입한다.
+  - name: baseline
+    type: float
+    default: 0.12
+    min: 0.001
+    description: stereo 카메라의 두 중심 사이의 거리(m). demo가 주입한다.
+  - name: x0
+    type: float
+    default: 0.0
+    description: 시작 pose의 x(m). demo가 첫 pose에서 주입한다.
+  - name: y0
+    type: float
+    default: 0.0
+    description: 시작 pose의 y(m). demo가 주입한다.
+  - name: theta_deg
+    type: float
+    default: 0.0
+    description: 시작 heading(도). demo가 주입한다.
+  - name: seed
+    type: int
+    default: 42
+    description: RANSAC의 난수 seed. demo가 시나리오의 seed를 주입한다.
+scenarios:
+  - room03_camera_loop

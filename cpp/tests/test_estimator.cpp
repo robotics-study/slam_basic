@@ -140,6 +140,10 @@ TEST(Metrics, AteRpeGolden) {
   EXPECT_DOUBLE_EQ(slam::core::ate_rmse(ests, gts), 1.0);
   // RPE: both trajectories move exactly +x per step -> relative twist difference 0.
   EXPECT_DOUBLE_EQ(slam::core::rpe_rmse(ests, gts), 0.0);
+  // Turns of +3.1 and -3.1 rad differ by 2 pi - 6.2, not by 6.2.
+  std::vector<Pose> left{Pose{0.0, 0.0, 0.0}, Pose{0.0, 0.0, 3.1}};
+  std::vector<Pose> right{Pose{0.0, 0.0, 0.0}, Pose{0.0, 0.0, -3.1}};
+  EXPECT_NEAR(slam::core::rpe_rmse(left, right), 2.0 * M_PI - 6.2, 1e-12);
 }
 
 TEST(Metrics, MapIouAndLandmarks) {
@@ -198,4 +202,47 @@ TEST(Metrics, EvaluateBundleKeys) {
   EXPECT_TRUE(m.count("rpe_rmse"));
   EXPECT_TRUE(m.count("map_iou"));
   EXPECT_TRUE(m.count("landmark_rmse"));
+}
+
+TEST(Estimator, CapabilityRules) {
+  using slam::core::check_capabilities;
+  const Capability beam = Capability::BEAM, loops = Capability::LOOP_CLOSURES;
+  // One of the named primary sensors is enough; undeclared extra inputs are ignored.
+  EXPECT_NO_THROW(check_capabilities("a", {beam, Capability::LANDMARKS},
+                                     {Capability::LANDMARKS, loops}));
+  // Naming no primary sensor means any scenario sensor will do.
+  EXPECT_NO_THROW(check_capabilities("a", {loops}, {beam, loops}));
+  EXPECT_THROW(check_capabilities("a", {beam}, {Capability::DETECTIONS}), std::runtime_error);
+  try {
+    check_capabilities("a", {beam, loops}, {beam});
+    FAIL() << "a missing extra input must be rejected";
+  } catch (const std::runtime_error& e) {
+    EXPECT_STREQ(e.what(), "a needs loop_closures; the scenario provides beam");
+  }
+  // Every capability name parses back to itself.
+  for (Capability c : {beam, Capability::LANDMARKS, Capability::DETECTIONS, loops}) {
+    EXPECT_EQ(slam::core::capability_from(slam::core::to_string(c)), c);
+  }
+}
+
+TEST(Estimator, CameraCapabilitiesAreExtraInputs) {
+  using slam::core::check_capabilities;
+  slam::core::SensorConfig sensor;
+  sensor.type = "landmarks";
+  slam::core::CameraConfig mono;
+  mono.ids_given = false;
+  slam::core::CameraConfig stereo;
+  stereo.baseline = 0.1;
+  stereo.descriptor_flip = 0.0;
+  slam::core::LoopClosureConfig loops;
+  std::set<Capability> all = slam::core::provided_capabilities(sensor, &loops, &stereo);
+  EXPECT_EQ(all, (std::set<Capability>{Capability::LANDMARKS, Capability::LOOP_CLOSURES,
+                                       Capability::CAMERA, Capability::CAMERA_IDS,
+                                       Capability::CAMERA_STEREO, Capability::CAMERA_DESCRIPTORS}));
+  EXPECT_NO_THROW(check_capabilities("vo", {Capability::CAMERA, Capability::CAMERA_STEREO}, all));
+  EXPECT_NO_THROW(check_capabilities("ekf", {Capability::LANDMARKS}, all));
+  EXPECT_THROW(check_capabilities("vo", {Capability::CAMERA_IDS},
+                                  slam::core::provided_capabilities(sensor, nullptr, &mono)),
+               std::runtime_error);
+  for (Capability c : all) EXPECT_EQ(slam::core::capability_from(slam::core::to_string(c)), c);
 }

@@ -1,0 +1,6 @@
+# 3D LiDAR 시나리오의 홀. 가운데 블록이 반대편을 가려 loop를 돌아야 출발점이 다시 보인다. 높이 정보는 시나리오의 world: 블록에
+# 있고, 여기에는 그 상자들의 바닥 모양만 occupied cell로 옮겼다.
+type: occupancy_grid
+image: hall01.pgm
+resolution: 0.25          # meters / pixel → world 16 x 12 m
+origin: [0.0, 0.0]        # 이미지 좌하단 픽셀의 world pose — θ 는 쓰지 않는다

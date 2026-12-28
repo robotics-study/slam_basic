@@ -1,10 +1,8 @@
-"""grid_mapping tests — the log-odds update and the cells_along walk contract.
+"""grid_mapping tests — the log-odds update.
 
 The unit tests pin the mechanics: a hit cell takes exactly +logit(p_hit), every
 cell the segment passes through takes exactly −logit(p_hit) per pass, untouched
-cells keep their prior 0.0 bit-for-bit (unknown ≠ occupied), and the DDA walk
-follows the same fixed rules as core/sim.raycast (tie takes Y; an axis whose delta
-is 0 never steps; a degenerate segment is just its own cell). The scenario run
+cells keep their prior 0.0 bit-for-bit (unknown ≠ occupied). The scenario run
 pins the branch premise end-to-end: with noiseless odometry anchored to the
 declared start pose, every estimated pose equals ground truth bit-for-bit (ATE and
 RPE read ~0), while the map still misses exactly the cells no beam can ever reach —
@@ -21,7 +19,7 @@ from slam.core.params import ParamDecl, ParamError, ParamSet
 from slam.core.sim import build_episode
 from slam.core.trace import TraceRecorder
 from slam.core.types import Episode, Pose, Step
-from slam.filtering.grid_mapping import GridMapping, cells_along
+from slam.filtering.grid_mapping import GridMapping
 from slam.maps.loader import load_scenario
 
 
@@ -52,27 +50,6 @@ def test_config_defaults_and_range_validation() -> None:
         raise AssertionError("expected ParamError for p_hit below min")
     except ParamError:
         pass
-
-
-def test_cells_along_walk_rules() -> None:
-    """The walk mirrors raycast's DDA on the raw segment vector: an axis with zero
-    delta never steps, a tMax tie takes Y, and a degenerate segment is just its own
-    cell (the start IS the hit)."""
-    grid = grid_from(["..", ".."])  # all free — this pins pure walk geometry
-
-    # Due east from (0.5, 0.5): dy == 0 → y never steps; stops ON the target cell.
-    assert cells_along(grid, (0.5, 0.5), (1.5, 0.5)) == [(1, 0), (1, 1)]
-    # Due north: dx == 0 → x never steps.
-    assert cells_along(grid, (0.5, 0.5), (0.5, 1.5)) == [(1, 0), (0, 0)]
-    # Exact diagonal from the cell center: tMaxX == tMaxY at the shared corner and
-    # the tie takes Y — the middle cell is (0, 0) (row index grows downward), NOT
-    # (1, 1); a wrong tie rule would pin [(1,0),(1,1),(0,1)] here.
-    assert cells_along(grid, (0.5, 0.5), (1.5, 1.5)) == [(1, 0), (0, 0), (0, 1)]
-    # Degenerate: the endpoint sits in the start cell — that cell IS the hit.
-    assert cells_along(grid, (0.5, 0.5), (0.75, 0.25)) == [(1, 0)]
-    # A segment starting off-raster updates nothing (impossible with an exact pose,
-    # but the walk's contract is explicit about it).
-    assert cells_along(grid, (5.0, 5.0), (0.5, 0.5)) == []
 
 
 def test_update_hits_passes_and_unknowns() -> None:

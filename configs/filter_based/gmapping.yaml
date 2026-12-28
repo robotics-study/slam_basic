@@ -1,0 +1,105 @@
+# gmapping — GMapping(Grisetti, Stachniss & Burgard, T-RO 2007). particle마다 grid map을 하나씩 가진 Rao-Blackwellized
+# particle filter다. 새 pose는 스캔 매칭으로 구한 Gaussian proposal에서 뽑고, N_eff가 작을 때만 resampling한다.
+#
+# seed, start pose는 demo가 시나리오에서 주입한다. sigma_xy와 sigma_theta는 시나리오 odom_noise와 같은 값을 적는다.
+algorithm: gmapping
+section: filter_based
+params:
+  - name: seed
+    type: int
+    default: 42
+    description: >-
+      particle의 motion noise와 resampling에 쓰는 splitmix64 스트림의 시드. 스텝마다 particle 오름차순으로 gaussian 세 개,
+      그다음 resampling을 하는 스텝에만 uniform 하나를 뽑는다. t=0에서는 뽑지 않는다.
+  - name: n_particles
+    type: int
+    default: 10
+    min: 1
+    max: 512
+    description: particle 수 M. trajectory 가설의 수이자 지도의 수다.
+  - name: resample_threshold
+    type: float
+    default: 0.5
+    min: 0.0
+    max: 1.0
+    description: N_eff = 1/Σw²가 이 값 × M보다 작으면 resampling한다. 0이면 하지 않는다.
+  - name: improved_proposal
+    type: bool
+    default: true
+    description: false이면 스캔 매칭을 하지 않고 motion model에서 뽑는다. 두 proposal을 비교할 때 쓴다.
+  - name: x0
+    type: float
+    default: 1.875
+    description: start pose의 x. demo가 시나리오의 첫 GT pose에서 주입한다.
+  - name: y0
+    type: float
+    default: 1.375
+    description: start pose의 y. 위와 같다.
+  - name: theta_deg
+    type: float
+    default: 90.0
+    description: start pose의 heading(도). 위와 같다.
+  - name: sigma_xy
+    type: float
+    default: 0.05
+    min: 0.001
+    max: 1.0
+    description: motion model의 위치 노이즈 σ(m).
+  - name: sigma_theta
+    type: float
+    default: 0.035
+    min: 0.001
+    max: 3.14159265358979
+    description: motion model의 heading 노이즈 σ(rad).
+  - name: p_hit
+    type: float
+    default: 0.9
+    min: 0.5
+    max: 0.999999
+    description: 대칭 inverse sensor model의 확률. 끝점의 셀에 +logit, 그 앞의 셀에 −logit을 더한다.
+  - name: sigma_hit
+    type: float
+    default: 0.1
+    min: 0.001
+    max: 1.0
+    description: >-
+      끝점과 지도 표면 사이 거리의 σ(m). 거리 노이즈보다 크게 두어, 벽을 셀마다 점 하나로 요약하는 오차와 빔 사이의
+      상관을 함께 흡수한다.
+  - name: min_match
+    type: float
+    default: 0.5
+    min: 0.0
+    max: 1.0
+    description: mode에서 지도 표면의 한 셀 이내에 끝나는 빔의 비율이 이보다 작으면 motion model에서 뽑는다.
+  - name: search_xy
+    type: float
+    default: 0.08
+    min: 0.001
+    max: 1.0
+    description: hill climbing의 첫 위치 스텝(m).
+  - name: search_theta
+    type: float
+    default: 0.04
+    min: 0.0001
+    max: 1.0
+    description: hill climbing의 첫 heading 스텝(rad).
+  - name: search_halvings
+    type: int
+    default: 4
+    min: 0
+    max: 16
+    description: 더 나아지지 않을 때 스텝을 반으로 줄이는 횟수.
+  - name: lattice_xy
+    type: float
+    default: 0.03
+    min: 0.0001
+    max: 1.0
+    description: mode 주위 5×5×5 lattice의 위치 간격(m).
+  - name: lattice_theta
+    type: float
+    default: 0.005
+    min: 0.0001
+    max: 1.0
+    description: 같은 lattice의 heading 간격(rad).
+scenarios:
+  - loop01_scan_ring

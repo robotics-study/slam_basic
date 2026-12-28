@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import {loadRobot, robotFile} from "./robotModel"
+import {Pose3} from "./trace/types"
 
 interface Stride {
     frames: number      // 한 주기의 pose 수
@@ -27,9 +28,21 @@ export class StrideRobot {
 
     // walked는 지금까지 걸은 거리(m). 다리의 위상을 정한다.
     place(x: number, y: number, yaw: number, walked: number) {
-        const {frames, length, poses} = this.stride
         this.group.position.set(x, y, 0)
-        this.group.rotation.z = yaw
+        this.group.rotation.set(0, 0, yaw)
+        this.step(walked)
+    }
+
+    // 바닥 좌표계의 pose를 그대로 받는다. 기울거나 떠 있는 추정 pose를 그릴 때 쓴다.
+    stand({r, t}: Pose3, walked: number) {
+        this.group.position.set(...t)
+        this.group.setRotationFromMatrix(new THREE.Matrix4().set(
+            r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1))
+        this.step(walked)
+    }
+
+    private step(walked: number) {
+        const {frames, length, poses} = this.stride
         const at = Math.floor(walked / length * frames) % frames * this.bodies.length * 7
         for (const [b, body] of this.bodies.entries()) {
             const k = at + 7 * b

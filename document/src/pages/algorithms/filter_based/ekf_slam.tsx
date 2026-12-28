@@ -4,6 +4,7 @@ import Terms from "../../../components/math/Terms"
 import Proof from "../../../components/math/Proof"
 import Pseudocode from "../../../components/Pseudocode"
 import CodeTabs from "../../../components/CodeTabs"
+import PageLink from "../../../components/PageLink"
 import {SandboxScene} from "../../../components/panels/Sandbox"
 import {runEkfSlam} from "../../../libs/algorithms/ekf-slam"
 import pyImpl from "../../../../../python/slam/filter_based/ekf_slam.py?raw"
@@ -913,7 +914,8 @@ const EkfSlamPage = () => {
                         Neira &amp; Tardós (2001) therefore test all pairings of one time step jointly, with the full
                         covariance of the stacked innovation, including the correlations. A wrong association cannot
                         be undone in an EKF. The mean is moved and the covariance shrinks at the same time, so later
-                        correct observations may fall outside the gate.
+                        correct observations may fall outside the gate. The page <PageLink slug="data_association"/>{" "}
+                        derives the joint test and its search and measures both methods.
                     </p>
                 </>}
                 ko={<>
@@ -934,7 +936,8 @@ const EkfSlamPage = () => {
                         한꺼번에 덮으므로 이 방법은 실패한다. 하나씩 보면 그럴듯한데 모아 놓으면 모순인 경우도 있다. 두 관측을 짝지은 landmark 사이의 거리가 측정과 맞지 않는
                         경우다. 그래서 Neira &amp; Tardós(2001)는 한 스텝의 모든 짝을 함께 검사한다. innovation을 쌓은 벡터의 covariance를 상관까지
                         포함해 쓰는 것이다. EKF에서 잘못된 association은 되돌릴 수 없다. 평균이 옮겨지는 동시에 covariance가 줄어들기 때문에, 이후의 올바른 관측이
-                        gate 밖으로 밀려날 수 있다.
+                        gate 밖으로 밀려날 수 있다. joint test와 그 탐색의 유도, 두 방법의 비교는{" "}
+                        <PageLink slug="data_association"/> 페이지에 있다.
                     </p>
                 </>}
             />
@@ -947,7 +950,8 @@ const EkfSlamPage = () => {
                         it reports is the covariance of those errors. A common check is the normalized estimation
                         error squared, <InlineMath math="e_p^\top\Sigma_{pp}^{-1}e_p"/>, whose mean over many runs
                         should be the dimension of <InlineMath math="e_p"/>, here 3. In the default scenario the
-                        filter passes: over 50 noise seeds the mean at the last step is 2.65. The motion there is
+                        filter passes: over 50 noise seeds the mean at the last step is 2.65, inside the 95% interval
+                        [2.36, 3.72] derived on the page <PageLink slug="trajectory_evaluation"/>. The motion there is
                         short, the heading uncertainty stays below 0.03 rad, and new landmarks keep appearing.
                     </p>
                     <p>
@@ -963,7 +967,8 @@ const EkfSlamPage = () => {
                         오차의 평균이 0이고, 추정기가 출력하는 covariance가 실제 오차의 covariance와 같을 때 그 추정기가{" "}
                         <strong>consistent</strong>하다고 한다. 흔히 normalized estimation error squared, 즉{" "}
                         <InlineMath math="e_p^\top\Sigma_{pp}^{-1}e_p"/>로 확인한다. 여러 번 실행한 평균이 <InlineMath math="e_p"/>의
-                        차원, 여기서는 3이 되어야 한다. 기본 시나리오에서는 문제가 없다. 노이즈 시드 50개로 실행했을 때 마지막 스텝의 평균은 2.65다. 이동 거리가 짧고
+                        차원, 여기서는 3이 되어야 한다. 기본 시나리오에서는 문제가 없다. 노이즈 시드 50개로 실행했을 때 마지막 스텝의 평균은 2.65이며,{" "}
+                        <PageLink slug="trajectory_evaluation"/> 페이지에서 유도한 95% 구간 [2.36, 3.72] 안에 든다. 이동 거리가 짧고
                         heading의 불확실성이 0.03 rad 아래에 머무르며 새 landmark가 계속 나타나기 때문이다.
                     </p>
                     <p>
@@ -1048,7 +1053,8 @@ const EkfSlamPage = () => {
                         <li>
                             Huang, Mourikis &amp; Roumeliotis (2010) explained the effect by the rank argument above:
                             the linearized system has an observable subspace of higher dimension than the nonlinear
-                            one. They choose the linearization points so that the dimensions agree.
+                            one. They choose the linearization points so that the dimensions agree. The page{" "}
+                            <PageLink slug="sliding_window"/> applies the same idea to an optimizer that marginalizes old poses.
                         </li>
                     </ul>
                 </>}
@@ -1064,7 +1070,8 @@ const EkfSlamPage = () => {
                         </li>
                         <li>
                             Huang, Mourikis &amp; Roumeliotis(2010)는 위의 논리로 이 현상을 설명했다. 선형화한 시스템의 observable subspace가
-                            비선형 시스템의 것보다 차원이 높다는 것이다. 이들은 두 차원이 같아지도록 linearization point를 고른다.
+                            비선형 시스템의 것보다 차원이 높다는 것이다. 이들은 두 차원이 같아지도록 linearization point를 고른다. 오래된 pose를
+                            marginalize하는 최적화에 같은 방법을 쓴 예는 <PageLink slug="sliding_window"/> 페이지에 있다.
                         </li>
                     </ul>
                 </>}
@@ -1147,7 +1154,7 @@ const EkfSlamPage = () => {
                         <InlineMath math="N"/> landmarks are mapped costs{" "}
                         <InlineMath math="\sum_{j \le N} O(j^2) = O(N^3)"/> when each landmark is seen a bounded
                         number of times. This quadratic update is what limits the size of the map in practice, and
-                        what FastSLAM and graph-based methods avoid by using conditional independence.
+                        what <PageLink slug="fastslam_1">FastSLAM</PageLink> and graph-based methods avoid by using conditional independence.
                     </p>
                     <p>
                         The implementation on this page is written for clarity and does not use the sparsity. It
@@ -1163,7 +1170,7 @@ const EkfSlamPage = () => {
                         관한 것이지만 비용은 <InlineMath math="O(N^2)"/>이다. 관측이 <InlineMath math="m"/>개인 스텝의 비용은{" "}
                         <InlineMath math="O(mN^2)"/>이다. landmark마다 관측 횟수가 제한되어 있을 때, <InlineMath math="N"/>개를 모두 지도에
                         넣을 때까지의 비용은 <InlineMath math="\sum_{j \le N} O(j^2) = O(N^3)"/>이다. 실제로 다룰 수 있는 지도의 크기를 제한하는 것이
-                        이 이차 비용이다. FastSLAM과 graph 기반 방법은 conditional independence를 이용해 이 비용을 피한다.
+                        이 이차 비용이다. <PageLink slug="fastslam_1">FastSLAM</PageLink>과 graph 기반 방법은 conditional independence를 이용해 이 비용을 피한다.
                     </p>
                     <p>
                         이 페이지의 구현은 알아보기 쉽게 작성한 것이라 sparsity를 이용하지 않는다. prediction과 Joseph form에서 행렬 전체를 곱하므로 곱 하나에{" "}

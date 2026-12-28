@@ -1,0 +1,6 @@
+# 카메라 시나리오의 방. 가운데 기둥(1 x 1 m)이 벽을 일부 가려 점의 가시성이 pose마다 달라지고, 북동쪽 모서리의
+# 튀어나온 벽이 방의 180° 대칭을 깬다. 벽과 기둥은 높이가 무한한 기둥으로 다룬다(spec/data_formats.md, camera 모델).
+type: occupancy_grid
+image: room03.pgm         # 0(검정)=occupied, 255(흰색)=free
+resolution: 0.25          # meters / pixel → world 8 x 6.5 m
+origin: [0.0, 0.0]        # 이미지 좌하단 픽셀의 world pose — θ 는 쓰지 않는다

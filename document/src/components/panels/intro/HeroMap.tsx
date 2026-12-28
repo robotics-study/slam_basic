@@ -29,7 +29,7 @@ const HeroMapStage = ({grid, scene: run, sensor}: {
     const [sx, sy] = [w * res, h * res]
     const fov = (sensor.fov_deg ?? 180) * Math.PI / 180
 
-    const {box, error} = useStage({
+    const {box, error, move} = useStage({
         from: [0.12 * sx, -0.84 * sx, 1.1 * sx], target: [sx / 2, sy / 2 - 0.7, 0], shadow: 0.62 * sx, fov: 32, wide: 1.75,
     }, ({scene, color, onTheme, load}) => {
         const n = w * h
@@ -142,7 +142,7 @@ const HeroMapStage = ({grid, scene: run, sensor}: {
             }
         }
     }, [grid, run])
-    return <StageBox box={box} error={error} shape="aspect-[4/3] sm:aspect-[2/1]"
+    return <StageBox box={box} error={error} move={move} shape="aspect-[4/3] sm:aspect-[2/1]"
                      label={t("a robot mapping an office", "사무실 지도를 만드는 로봇")}/>
 }
 

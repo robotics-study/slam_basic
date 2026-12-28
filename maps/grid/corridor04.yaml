@@ -1,0 +1,5 @@
+# LiDAR registration이 degenerate한 복도. 폭 2.5 m, 길이 39.5 m이고 벽에 아무 특징도 없다.
+type: occupancy_grid
+image: corridor04.pgm
+resolution: 0.25          # meters / pixel → world 40 x 3 m
+origin: [0.0, 0.0]        # 이미지 좌하단 픽셀의 world pose — θ 는 쓰지 않는다

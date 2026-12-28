@@ -1,0 +1,102 @@
+# loam — edge feature와 plane feature로 하는 LiDAR odometry와 mapping (Zhang & Singh, LOAM, RSS 2014). variant로 LeGO-LOAM(Shan &
+# Englot, IROS 2018)의 ground 분리와 두 단계 최적화를 켠다. start pose와 start velocity는 시나리오에서 주어지고 odometry와 IMU는 읽지
+# 않는다.
+algorithm: loam
+section: lidar_odometry
+params:
+  - name: variant
+    type: enum
+    choices: [loam, lego_loam]
+    default: loam
+    description: >-
+      loam = 모든 점에서 feature를 고르고 여섯 성분을 함께 푼다. lego_loam = ground에서 plane feature를, 나머지에서 edge feature를
+      고르고, 먼저 z·roll·pitch를 ground로, 다음에 x·y·yaw를 edge로 푼다.
+  - name: distortion
+    type: enum
+    choices: [predicted, joint]
+    default: predicted
+    description: >-
+      odometry에서 현재 sweep의 motion distortion을 보정하는 운동. joint = 구하는 중인 운동 (LOAM의 방식), predicted = 직전 sweep의
+      운동. 직전 sweep도 추정한 운동으로 보정돼 있으므로 joint는 직전 운동의 오차를 부호를 바꿔 되돌려 준다.
+  - name: window
+    type: int
+    default: 5
+    min: 1
+    max: 20
+    description: curvature를 구할 때 같은 ring에서 양쪽으로 보는 return의 수. 고른 feature 사이의 최소 간격이기도 하다.
+  - name: curvature
+    type: float
+    default: 0.05
+    min: 0.001
+    max: 1.0
+    description: 이 값보다 curvature가 크면 edge, 작으면 plane 후보다.
+  - name: d_max
+    type: float
+    default: 1.0
+    min: 0.05
+    max: 20.0
+    description: feature에서 직전 sweep의 가장 가까운 후보까지 허용하는 거리(m).
+  - name: map_every
+    type: int
+    default: 10
+    min: 1
+    max: 1000
+    description: mapping을 실행하는 sweep 간격. 10이면 odometry는 10 Hz, mapping은 1 Hz다.
+  - name: voxel_edge
+    type: float
+    default: 0.2
+    min: 0.01
+    max: 5.0
+    description: 지도에서 edge 점을 하나만 남기는 voxel의 한 변(m).
+  - name: voxel_plane
+    type: float
+    default: 0.4
+    min: 0.01
+    max: 5.0
+    description: 지도에서 plane 점을 하나만 남기는 voxel의 한 변(m). sweep의 plane 후보도 ring마다 이 간격으로 솎는다.
+  - name: sigma_edge
+    type: float
+    default: 0.15
+    min: 0.001
+    max: 10.0
+    description: point-to-line 거리의 표준편차(m). 광선 사이의 각도가 2°라 edge의 위치가 부정확하므로 plane보다 크다.
+  - name: sigma_plane
+    type: float
+    default: 0.03
+    min: 0.001
+    max: 10.0
+    description: point-to-plane 거리의 표준편차(m).
+  - name: cutoff
+    type: float
+    default: 5.0
+    min: 0.1
+    max: 1000.0
+    description: 거리가 표준편차의 이 배수를 넘으면 bisquare 가중치가 0이다.
+  - name: min_information_odometry
+    type: float
+    default: 0.04
+    min: 0.0
+    max: 1.0
+    description: >-
+      odometry에서 H를 가중치의 합으로 나눈 값의 eigenvalue가 이보다 작은 방향은 갱신하지 않고 직전 운동을 유지한다.
+  - name: min_information_map
+    type: float
+    default: 0.01
+    min: 0.0
+    max: 1.0
+    description: mapping에서 같은 일을 하는 문턱값. 그 방향은 odometry의 pose를 유지한다.
+  - name: eps
+    type: float
+    default: 0.0001
+    min: 1.0e-12
+    max: 0.1
+    description: 갱신량의 가장 큰 성분(m, rad)이 이 값 이하이면 수렴으로 본다.
+  - name: max_iterations
+    type: int
+    default: 20
+    min: 1
+    max: 1000
+    description: 정렬 한 번에 쓰는 반복의 상한. 두 단계로 풀면 단계마다 이만큼이다.
+scenarios:
+  - hall01_lidar_loop
+  - corridor04_lidar_degenerate

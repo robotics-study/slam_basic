@@ -50,3 +50,59 @@ export function invNormCdf(p: number): number {
     return (((((A1 * r + A2) * r + A3) * r + A4) * r + A5) * r + A6) * q /
         (((((B1 * r + B2) * r + B3) * r + B4) * r + B5) * r + 1.0)
 }
+
+// regularized incomplete gamma 함수 (P, Q). a = halfDof / 2이고 P + Q = 1이다. x < a + 1에서는 급수가, 그보다 크면
+// 연분수(modified Lentz)가 빨리 수렴한다. 작은 쪽 꼬리를 직접 구하므로 자릿수가 상쇄되지 않는다. JavaScript에는 erf가 없다.
+function incompleteGamma(halfDof: number, x: number): [number, number] {
+    if (x <= 0.0) return [0.0, 1.0]
+    const a = 0.5 * halfDof
+    // Γ(1/2) = √π 또는 Γ(1) = 1에서 시작하는 점화식으로 ln Γ(a)를 구한다.
+    const odd = halfDof % 2 !== 0
+    let logGamma = odd ? 0.5 * Math.log(Math.PI) : 0.0
+    for (let k = odd ? 0.5 : 1.0; k < a; k += 1.0) logGamma += Math.log(k)
+    const scale = Math.exp(a * Math.log(x) - x - logGamma)
+    if (x < a + 1.0) {
+        let term = 1.0 / a, total = term, n = a
+        while (term > 1e-17 * total) {
+            n += 1.0
+            term *= x / n
+            total += term
+        }
+        return [scale * total, 1.0 - scale * total]
+    }
+    let b = x + 1.0 - a, d = 1.0 / b, c = Infinity, value = d, i = 0.0, change = 0.0
+    while (Math.abs(change - 1.0) > 1e-15) {
+        i += 1.0
+        const numerator = i * (a - i)
+        b += 2.0
+        d = 1.0 / (numerator * d + b)
+        c = b + numerator / c
+        change = c * d
+        value *= change
+    }
+    return [1.0 - scale * value, scale * value]
+}
+
+export function normalCdf(z: number): number {
+    const tail = 0.5 * incompleteGamma(1, 0.5 * z * z)[1]
+    return z < 0.0 ? tail : 1.0 - tail
+}
+
+// 자유도가 dof인 chi-square 분포의 CDF.
+export function chi2Cdf(x: number, dof: number): number {
+    if (dof < 1) throw new RangeError(`chi2Cdf: dof must be at least 1, got ${dof}`)
+    return incompleteGamma(dof, 0.5 * x)[0]
+}
+
+// chi2Cdf(x, dof) = p인 x. 이웃한 두 double이 남을 때까지 이분한다.
+export function chi2Quantile(p: number, dof: number): number {
+    if (!(p >= 0.0 && p < 1.0)) throw new RangeError(`chi2Quantile: p must be in [0, 1), got ${p}`)
+    let lo = 0.0, hi = dof
+    while (chi2Cdf(hi, dof) < p) hi *= 2.0
+    for (; ;) {
+        const mid = 0.5 * (lo + hi)
+        if (mid <= lo || mid >= hi) return lo
+        if (chi2Cdf(mid, dof) < p) lo = mid
+        else hi = mid
+    }
+}

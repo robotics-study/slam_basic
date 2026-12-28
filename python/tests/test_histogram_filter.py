@@ -4,7 +4,7 @@ Two scenario runs pin the two halves of the story. corridor01 (lattice-matched,
 uneven pillars) pins exactness: the belief collapses to the TRUE state (a single
 cell × heading bin) and the estimated pose equals ground truth bit-for-bit.
 corridor02 (periodic baffles, range-limited signature) pins multi-hypothesis
-behaviour: the first scan leaves exactly three equally-massed position hypotheses,
+behavior: the first scan leaves exactly three equally-massed position hypotheses,
 the estimate starts at their mean — NOT at ground truth — and only asymmetric
 structure entering the sensor range collapses the belief back onto the true cell.
 The unit tests pin the mechanics both runs rest on: child-of-movement with slip

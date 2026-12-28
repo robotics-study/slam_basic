@@ -1,0 +1,142 @@
+# fast_lio — iterated error-state Kalman filter로 하는 tightly coupled LiDAR-inertial odometry (Xu & Zhang, FAST-LIO, RA-L 2021).
+# 상태는 rotation, position, velocity, gyroscope bias, accelerometer bias, gravity이고 error는 18차원이다. start pose와 start velocity는
+# 시나리오에서 주어지고 odometry는 읽지 않는다. world 좌표계는 start pose로 정하므로 rotation과 position의 시작 분산은 0이다.
+algorithm: fast_lio
+section: lidar_odometry
+params:
+  - name: motion
+    type: enum
+    choices: [imu, constant_velocity]
+    default: imu
+    description: >-
+      sweep 동안의 운동을 얻는 방법. imu = FAST-LIO의 forward propagation. constant_velocity = 비교를 위한 LiDAR 단독 정렬로, 직전
+      sweep의 운동이 이어진다고 본다.
+  - name: compensation
+    type: enum
+    choices: [backward, none]
+    default: backward
+    description: >-
+      sweep 안에서 다른 시각에 측정한 점의 보정. backward = backward propagation(motion이 constant_velocity이면 그 운동), none =
+      보정하지 않는다.
+  - name: sigma_gyro
+    type: float
+    default: 0.002
+    min: 0.0
+    description: gyroscope의 noise density(rad/s/√Hz). demo가 시나리오의 imu 블록에서 주입한다.
+  - name: sigma_accel
+    type: float
+    default: 0.02
+    min: 0.0
+    description: accelerometer의 noise density(m/s²/√Hz). demo가 주입한다.
+  - name: sigma_gyro_walk
+    type: float
+    default: 0.0001
+    min: 0.0
+    description: gyroscope bias의 random walk density(rad/s²/√Hz). demo가 주입한다.
+  - name: sigma_accel_walk
+    type: float
+    default: 0.001
+    min: 0.0
+    description: accelerometer bias의 random walk density(m/s³/√Hz). demo가 주입한다.
+  - name: gravity
+    type: float
+    default: 9.81
+    min: 0.0
+    description: 중력 가속도의 크기(m/s²). demo가 주입한다. gravity 벡터의 시작 추정은 아래를 향한다.
+  - name: sigma_velocity
+    type: float
+    default: 0.05
+    min: 0.0
+    description: 시작 velocity의 표준편차(m/s).
+  - name: sigma_gyro_bias
+    type: float
+    default: 0.02
+    min: 0.0
+    description: gyroscope bias의 시작 표준편차(rad/s). bias의 시작 추정은 0이다.
+  - name: sigma_accel_bias
+    type: float
+    default: 0.15
+    min: 0.0
+    description: accelerometer bias의 시작 표준편차(m/s²). bias의 시작 추정은 0이다.
+  - name: sigma_gravity
+    type: float
+    default: 0.1
+    min: 0.0
+    description: gravity 벡터의 시작 표준편차(m/s²). 0이면 gravity를 아는 값으로 고정한다.
+  - name: window
+    type: int
+    default: 2
+    min: 1
+    max: 20
+    description: >-
+      curvature를 구할 때 같은 ring에서 양쪽으로 보는 return의 수. 좁은 복도의 바닥은 ring마다 이어진 return이 몇 개뿐이어서 LOAM의 5로는
+      feature가 거의 나오지 않는다.
+  - name: curvature
+    type: float
+    default: 0.05
+    min: 0.001
+    max: 1.0
+    description: curvature가 이 값 이하인 return이 plane feature 후보다.
+  - name: voxel
+    type: float
+    default: 0.4
+    min: 0.01
+    max: 5.0
+    description: 지도에서 점을 하나만 남기는 voxel의 한 변(m). sweep의 plane feature도 ring마다 이 간격으로 솎는다.
+  - name: neighbors
+    type: int
+    default: 10
+    min: 3
+    max: 50
+    description: >-
+      평면을 맞추는 지도 점의 수. ring이 16개인 LiDAR의 지도는 성기고 점마다 range noise가 있어, LOAM의 5개로는 normal이 부정확하다.
+  - name: neighbor_radius
+    type: float
+    default: 2.0
+    min: 0.01
+    max: 20.0
+    description: feature에서 평면을 맞추는 지도 점까지 허용하는 거리(m).
+  - name: plane_thickness
+    type: float
+    default: 0.03
+    min: 0.0001
+    max: 1.0
+    description: 맞춘 평면에서 점들이 벗어난 표준편차(m)가 이 값 이상이면 쓰지 않는다. 모서리를 가로질러 맞춘 평면을 뺀다.
+  - name: sigma_plane
+    type: float
+    default: 0.03
+    min: 0.001
+    max: 10.0
+    description: point-to-plane 거리의 표준편차(m). range noise와 맞춘 평면의 오차를 합한 값이다.
+  - name: max_residual
+    type: float
+    default: 0.5
+    min: 0.01
+    max: 10.0
+    description: 평면까지의 거리가 이 값(m) 이상인 feature는 쓰지 않는다. FAST-LIO의 값이다.
+  - name: iterations
+    type: int
+    default: 10
+    min: 1
+    max: 100
+    description: measurement update 한 번의 최대 iteration 수. 1이면 error-state EKF다.
+  - name: tolerance
+    type: float
+    default: 0.0001
+    min: 0.0
+    description: increment의 모든 성분이 이 값 이하면 iteration을 멈춘다(rad, m, m/s 등 각 성분의 단위).
+  - name: sigma_turn
+    type: float
+    default: 0.2
+    min: 0.001
+    max: 10.0
+    description: motion이 constant_velocity일 때 예측한 rotation의 표준편차(rad).
+  - name: sigma_step
+    type: float
+    default: 0.2
+    min: 0.001
+    max: 10.0
+    description: motion이 constant_velocity일 때 예측한 position의 표준편차(m).
+scenarios:
+  - hall01_lidar_loop
+  - corridor04_lidar_degenerate

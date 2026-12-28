@@ -11,9 +11,12 @@ BIT-IDENTICALLY there — and since both languages call the same libSystem log/s
 identical doubles, every pinned value below is bit-identical across Python and C++.
 """
 
+import math
 from itertools import pairwise
 
-from slam.core.stats import inv_norm_cdf
+import pytest
+
+from slam.core.stats import chi2_cdf, chi2_quantile, inv_norm_cdf, normal_cdf
 
 
 def test_central_branch_is_exact_at_half_and_symmetric() -> None:
@@ -44,3 +47,39 @@ def test_tails_and_monotonicity() -> None:
     xs = [i / 100 for i in range(1, 100)]
     ys = [inv_norm_cdf(p) for p in xs]
     assert all(y1 <= y2 for y1, y2 in pairwise(ys))
+
+
+def test_normal_cdf_matches_erfc_in_both_tails() -> None:
+    for i in range(-800, 801, 7):
+        z = i / 100
+        assert normal_cdf(z) == pytest.approx(0.5 * math.erfc(-z / math.sqrt(2.0)), rel=1e-12)
+
+
+def test_chi2_cdf_matches_its_closed_forms() -> None:
+    """dof 2 is an exponential, dof 4 an Erlang, dof 1 a squared normal distribution."""
+    assert chi2_cdf(0.0, 3) == 0.0
+    for x in (0.01, 0.5, 1.0, 3.0, 8.0, 20.0, 60.0):
+        assert chi2_cdf(x, 2) == pytest.approx(1.0 - math.exp(-0.5 * x), abs=1e-14)
+        erlang = 1.0 - math.exp(-0.5 * x) * (1.0 + 0.5 * x)
+        assert chi2_cdf(x, 4) == pytest.approx(erlang, abs=1e-14)
+        assert chi2_cdf(x, 1) == pytest.approx(math.erf(math.sqrt(0.5 * x)), abs=1e-14)
+
+
+def test_chi2_quantile_inverts_the_cdf() -> None:
+    for dof in (1, 2, 3, 6, 150, 1000):
+        for p in (0.025, 0.5, 0.95, 0.999):
+            assert chi2_cdf(chi2_quantile(p, dof), dof) == pytest.approx(p, abs=1e-12)
+    assert chi2_quantile(0.0, 3) == 0.0
+    assert chi2_quantile(0.95, 2) == pytest.approx(-2.0 * math.log(0.05), rel=1e-14)
+    with pytest.raises(ValueError, match="dof"):
+        chi2_cdf(1.0, 0)
+    with pytest.raises(ValueError, match="p must be"):
+        chi2_quantile(1.0, 3)
+
+
+def test_pinned_cdf_values() -> None:
+    assert (normal_cdf(1.0), normal_cdf(-3.0)) == (0.841344746068543, 0.0013498980316300937)
+    assert chi2_cdf(4.0, 3) == 0.7385358700508895
+    assert (chi2_quantile(0.95, 3), chi2_quantile(0.975, 150)) == (
+        7.814727903251176, 185.8004470037935,
+    )  # fmt: skip

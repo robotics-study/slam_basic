@@ -76,3 +76,49 @@ def test_values_snapshot_is_sorted_by_trace_recorder(tmp_path) -> None:
     ps = ParamSet.from_yaml(_yaml(tmp_path))
     values = ps.values()
     assert set(values) == {"particles", "sigma", "adaptive", "mode"}
+
+
+def test_every_site_section_is_accepted(tmp_path) -> None:
+    for section in (
+        "foundations", "filtering", "registration", "features", "filter_based", "graph_based",
+        "inertial", "lidar_odometry", "visual_slam",
+    ):  # fmt: skip
+        assert ParamSet.from_yaml(_yaml(tmp_path, section=section)).section == section
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("default: 100", "default: true", "must be int"),
+        ("default: 100", "default: 4", "< min"),
+        ("default: 100", "default: 5000", "> max"),
+        ("default: 0.1", "default: high", "must be float"),
+        ("default: false", "default: 0", "must be bool"),
+        ("default: a", "default: 3", "must be string"),
+        ("default: a", "default: c", "not in choices"),
+        ("choices: [a, b]", "choices: []", "declares no choices"),
+        ("type: bool", "type: flag", "unknown type"),
+        ("    description: noise\n", "", "missing 'description'"),
+        ("algorithm: algo\n", "", "missing required key"),
+        ("  - corridor01_back_and_forth", "  - 7", "list of strings"),
+    ],
+)
+def test_ill_formed_declarations_are_rejected(tmp_path, old, new, message) -> None:
+    path = tmp_path / "algo.yaml"
+    text = (tmp_path / _yaml(tmp_path)).read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    with pytest.raises(ParamError, match=message):
+        ParamSet.from_yaml(path)
+
+
+def test_reading_with_the_wrong_name_or_type_is_rejected(tmp_path) -> None:
+    ps = ParamSet.from_yaml(_yaml(tmp_path))
+    for read in (
+        lambda: ps.get_int("missing"),
+        lambda: ps.get_int("sigma"),
+        lambda: ps.get_string("missing"),
+        lambda: ps.get_string("sigma"),
+    ):
+        with pytest.raises(ParamError):
+            read()

@@ -9,6 +9,12 @@ invisible landmarks consume no draws), THEN the odometry noise (ex, ey, etheta) 
 the NEXT move. Step 0 has no arriving command so it carries no odom field and the
 last step draws no odometry.
 
+Landmark detections (sensor type "detections") share the landmark geometry but carry no
+id, may miss a visible landmark and may include false detections; loop closures
+(core/loops), camera features (core/camera) and IMU samples (core/imu) draw from their own
+substreams. All of them consume nothing when switched off, and a sensor draws nothing in
+the steps its `every` skips.
+
 Beam raycast = Amanatides & Woo grid DDA on the fixed formulas below; a hit is the
 distance to the first occupied cell's closed boundary, strictly below range_max,
 else miss (no point). Landmark visibility: the segment GT-pose -> landmark must not
@@ -18,19 +24,43 @@ intersect any occupied cell square (geometry.segment_intersects_rect).
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
+from dataclasses import replace
 
+from .camera import CameraSimulator, camera_pose
 from .geometry import pose_minus, segment_intersects_rect, world_to_robot, wrap
+from .imu import ImuSimulator
+from .lidar import LidarSimulator
+from .loops import LoopClosureSimulator
+from .points import place_descriptors, place_points
 from .rng import Rng
+from .se3 import IDENTITY, from_degrees, lift
+from .trajectory import Spline
 from .types import (
+    CameraConfig,
+    Detection,
     Episode,
+    ImuConfig,
     LandmarkObs,
+    LidarConfig,
+    LoopClosureConfig,
     Point,
+    PointsConfig,
     Pose,
+    Pose3,
     ScanGrid,
     SensorConfig,
+    SplineConfig,
+    StartState,
     Step,
     Twist,
+    Vec3,
+    Vec6,
+    WorldConfig,
 )
+from .world import World
+
+_AT_ORIGIN = Pose3(IDENTITY, (0.0, 0.0, 0.0))
 
 
 def resample(path: list[Point], step_meters: float) -> list[Pose]:
@@ -181,11 +211,15 @@ def landmark_visible(grid: ScanGrid, from_pt: Point, lm: Point) -> bool:
 def _observe(
     rng: Rng,
     grid: ScanGrid,
+    t: int,
     gt: Pose,
+    odom: Twist | None,
     sensor: SensorConfig,
     landmarks: tuple[Point, ...] | None,
-) -> tuple[tuple[Point, ...] | None, tuple[LandmarkObs, ...] | None]:
-    """One step's observation, drawn in contract order (see module docstring)."""
+) -> Step:
+    """One step with its observation, drawn in contract order (see module docstring)."""
+    if t % sensor.every != 0:
+        return Step(t=t, gt=gt, odom=odom, scan=None, obs=None)
     if sensor.type == "beam":
         beams = sensor.beams
         assert beams is not None and sensor.fov_deg is not None
@@ -201,10 +235,29 @@ def _observe(
             r_noisy = r_hit + rng.gaussian(0.0, sensor.sigma_range)
             e = (gt.x + math.cos(phi) * r_noisy, gt.y + math.sin(phi) * r_noisy)
             scan.append(world_to_robot(e, gt))
-        return tuple(scan), None
-    # landmarks: id ascending; range noise then bearing noise per visible landmark.
-    assert sensor.type == "landmarks" and landmarks is not None
+        return Step(t=t, gt=gt, odom=odom, scan=tuple(scan), obs=None)
+    assert sensor.type in ("landmarks", "detections") and landmarks is not None
+    obs = _observe_landmarks(rng, grid, gt, sensor, landmarks)
+    if sensor.type == "landmarks":
+        return Step(t=t, gt=gt, odom=odom, scan=None, obs=tuple(obs))
+    labeled = _drop_ids(rng, sensor, obs)
+    return Step(
+        t=t,
+        gt=gt,
+        odom=odom,
+        scan=None,
+        obs=None,
+        detections=tuple(detection for detection, _ in labeled),
+        detection_ids=tuple(lm_id for _, lm_id in labeled),
+    )
+
+
+def _observe_landmarks(
+    rng: Rng, grid: ScanGrid, gt: Pose, sensor: SensorConfig, landmarks: tuple[Point, ...]
+) -> list[LandmarkObs]:
+    """Visible landmarks in id order: detection draw, then range noise, then bearing noise."""
     assert sensor.sigma_bearing is not None
+    p_detect = 1.0 if sensor.p_detect is None else sensor.p_detect
     obs: list[LandmarkObs] = []
     for lm_id, lm in enumerate(landmarks):
         dx = lm[0] - gt.x
@@ -212,11 +265,38 @@ def _observe(
         dist = math.sqrt(dx * dx + dy * dy)
         if dist > sensor.range_max or not landmark_visible(grid, (gt.x, gt.y), lm):
             continue
+        if not rng.bernoulli(p_detect):
+            continue
         r_noisy = dist + rng.gaussian(0.0, sensor.sigma_range)
         bearing_exact = wrap(math.atan2(dy, dx) - gt.theta)
         b_noisy = wrap(bearing_exact + rng.gaussian(0.0, sensor.sigma_bearing))
         obs.append(LandmarkObs(id=lm_id, bearing=b_noisy, range=r_noisy))
-    return None, tuple(obs)
+    return obs
+
+
+def _drop_ids(
+    rng: Rng, sensor: SensorConfig, obs: list[LandmarkObs]
+) -> list[tuple[Detection, int]]:
+    """Turn identified observations into detections: add false ones (id -1), then shuffle,
+    since the list order would otherwise reveal the ids."""
+    labeled = [(Detection(o.bearing, o.range), o.id) for o in obs]
+    for _ in range(rng.poisson(0.0 if sensor.false_rate is None else sensor.false_rate)):
+        bearing = -math.pi + 2.0 * math.pi * rng.uniform01()
+        labeled.append((Detection(bearing, sensor.range_max * rng.uniform01()), -1))
+    rng.shuffle(labeled)
+    return labeled
+
+
+def _hidden_by(grid: ScanGrid) -> Callable[[Vec3, Vec3], bool]:
+    """Occlusion by the grid's walls, taken as prisms of unbounded height."""
+
+    def blocked(eye: Vec3, point: Vec3) -> bool:
+        dx = point[0] - eye[0]
+        dy = point[1] - eye[1]
+        dist = math.sqrt(dx * dx + dy * dy)
+        return raycast(grid, eye[0], eye[1], math.atan2(dy, dx), dist) is not None
+
+    return blocked
 
 
 def build_episode(
@@ -228,22 +308,90 @@ def build_episode(
     sigma_xy: float,
     sigma_theta: float,
     seed: int,
+    loops: LoopClosureConfig | None = None,
+    camera: CameraConfig | None = None,
+    points: PointsConfig | None = None,
+    poses3: tuple[Vec6, ...] | None = None,
+    spline: SplineConfig | None = None,
+    imu: ImuConfig | None = None,
+    world: WorldConfig | None = None,
+    lidar: LidarConfig | None = None,
 ) -> Episode:
     """Assemble the full Step stream from a scenario (see maps/loader.Scenario):
     resample GT poses, then per step draw observation noise first and odometry
-    noise for the NEXT move second; Step(t).odom is the command that arrived at t."""
-    poses = resample(path, step_meters)
+    noise for the NEXT move second; Step(t).odom is the command that arrived at t.
+
+    `poses3` lists one SE(3) body pose per step and then replaces path/step_meters; so does
+    `spline`, which also gives every step a time."""
+    trajectory = None if spline is None else Spline(spline)
+    if trajectory is not None:
+        poses = [trajectory.planar_pose(trajectory.stamp(t)) for t in range(trajectory.steps)]
+        bodies = [trajectory.pose(trajectory.stamp(t)) for t in range(trajectory.steps)]
+    elif poses3 is not None:
+        poses = [Pose(p[0], p[1], wrap(math.radians(p[5]))) for p in poses3]
+        bodies = [from_degrees(p) for p in poses3]
+    else:
+        poses = resample(path, step_meters)
+        bodies = [lift(p) for p in poses]
+    imu_sim = None
+    if imu is not None:
+        if trajectory is None:
+            raise ValueError("an imu needs a spline trajectory")
+        imu_sim = ImuSimulator(imu, trajectory, seed)
+    surfaces = None if world is None else World(world)
+    lidar_sim = None
+    if lidar is not None:
+        if trajectory is None or surfaces is None:
+            raise ValueError("a lidar needs a spline trajectory and a world")
+        lidar_sim = LidarSimulator(lidar, surfaces, trajectory, seed)
     rng = Rng(seed)
+    loop_sim = None if loops is None else LoopClosureSimulator(loops, poses, seed)
+    points3 = None if points is None else place_points(points, grid, seed)
+    descriptors = None
+    camera_sim = None
+    if camera is not None:
+        if points3 is None:
+            raise ValueError("a camera needs points to look at")
+        if camera.descriptor_flip is not None:
+            descriptors = place_descriptors(len(points3), seed)
+        blocked = _hidden_by(grid) if surfaces is None else surfaces.blocked
+        camera_sim = CameraSimulator(camera, points3, descriptors, blocked, seed)
     steps: list[Step] = []
     u_arriving: Twist | None = None
     last = len(poses) - 1
     for t in range(len(poses)):
-        scan, obs = _observe(rng, grid, poses[t], sensor, landmarks)
-        steps.append(Step(t=t, gt=poses[t], odom=u_arriving, scan=scan, obs=obs))
+        step = _observe(rng, grid, t, poses[t], u_arriving, sensor, landmarks)
+        if poses3 is not None or trajectory is not None:
+            step = replace(step, gt3=bodies[t])
+        if trajectory is not None:
+            step = replace(step, stamp=trajectory.stamp(t))
+        if imu_sim is not None:
+            samples, imu_gt = imu_sim.at(t)
+            step = replace(step, imu=samples, imu_gt=imu_gt)
+        if lidar_sim is not None:
+            step = replace(step, cloud=lidar_sim.at(t))
+        if camera is not None and camera_sim is not None and t % camera.every == 0:
+            eye = camera_pose(bodies[t], camera)
+            features, feature_ids = camera_sim.observe(eye)
+            step = replace(step, features=features, feature_ids=feature_ids, camera_gt=eye)
+        if loop_sim is not None:
+            closures, inliers = loop_sim.at(t)
+            step = replace(step, loops=closures, loop_inliers=inliers)
+        steps.append(step)
         if t < last:
             u_exact = pose_minus(poses[t], poses[t + 1])
             ex = rng.gaussian(0.0, sigma_xy)
             ey = rng.gaussian(0.0, sigma_xy)
             etheta = rng.gaussian(0.0, sigma_theta)
             u_arriving = Twist(u_exact.dx + ex, u_exact.dy + ey, wrap(u_exact.dtheta + etheta))
-    return Episode(steps=tuple(steps), landmarks=landmarks, grid=grid)
+    return Episode(
+        steps=tuple(steps),
+        landmarks=landmarks,
+        grid=grid,
+        points=points3,
+        descriptors=descriptors,
+        start=None if trajectory is None else StartState(bodies[0], trajectory.state(0.0).velocity),
+        body_camera=None if camera is None else camera_pose(_AT_ORIGIN, camera),
+        tick=None if trajectory is None else trajectory.tick,
+        lidar=lidar,
+    )

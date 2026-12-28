@@ -17,6 +17,12 @@ namespace slam::core {
 // bearing — invisible landmarks consume no draws), THEN the odometry noise
 // (ex, ey, etheta) for the NEXT move. Step 0 has no arriving command so it carries
 // no odom field and the last step draws no odometry.
+//
+// Landmark detections (sensor type "detections") share the landmark geometry but carry no
+// id, may miss a visible landmark and may include false detections; loop closures
+// (core/loops), camera features (core/camera), IMU samples (core/imu) and LiDAR scans
+// (core/lidar) draw from their own substreams. All of them consume nothing when switched off,
+// and a sensor draws nothing in the steps its `every` skips.
 
 // Equal-arc resampling of the waypoint polyline (contract-exact): points sit at arc
 // lengths 0, s, 2s, ... while k*s < L (strictly less — a final point exactly on L is
@@ -42,9 +48,16 @@ bool landmark_visible(const ScanGrid& grid, const Point& from_pt, const Point& l
 // Assemble the full Step stream from a scenario: resample GT poses, then per step
 // draw observation noise first and odometry noise for the NEXT move second;
 // Step(t).odom is the command that arrived at t. `landmarks` = nullptr for beam
-// scenarios (the pointer mirrors Python's None).
+// scenarios; `loops`, `camera`, `points`, `imu`, `world` and `lidar` = nullptr when it declares none
+// (the pointers mirror Python's None). `poses3` lists one SE(3) body pose per step and then
+// replaces path/step_meters; so does `spline`, which also gives every step a time.
 Episode build_episode(const ScanGrid& grid, const std::vector<Point>& path, double step_meters,
                       const SensorConfig& sensor, const std::vector<Point>* landmarks,
-                      double sigma_xy, double sigma_theta, long long seed);
+                      double sigma_xy, double sigma_theta, long long seed,
+                      const LoopClosureConfig* loops = nullptr,
+                      const CameraConfig* camera = nullptr, const PointsConfig* points = nullptr,
+                      const std::vector<Vec6>* poses3 = nullptr,
+                      const SplineConfig* spline = nullptr, const ImuConfig* imu = nullptr,
+                      const WorldConfig* world = nullptr, const LidarConfig* lidar = nullptr);
 
 }  // namespace slam::core
