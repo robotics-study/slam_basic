@@ -8,7 +8,7 @@ import math
 
 import pytest
 
-from slam.core.rng import Rng
+from slam.core.rng import Rng, Stream, substream
 
 
 def test_libm_scalar_golden() -> None:
@@ -72,3 +72,32 @@ def test_gaussian_statistics_sanity() -> None:
     var = sum(x * x for x in xs) / len(xs) - mean * mean
     assert abs(mean) < 0.05
     assert abs(var - 1.0) < 0.1
+
+
+def test_certain_outcomes_consume_no_draw() -> None:
+    r = Rng(42)
+    assert r.bernoulli(1.0) is True and r.bernoulli(0.0) is False
+    assert r.poisson(0.0) == 0
+    assert r.uniform01() == Rng(42).uniform01()
+
+
+def test_bernoulli_below_poisson_statistics() -> None:
+    r = Rng(3)
+    n = 20000
+    assert sum(r.bernoulli(0.3) for _ in range(n)) / n == pytest.approx(0.3, abs=0.012)
+    counts = [0] * 5
+    for _ in range(n):
+        counts[r.below(5)] += 1
+    assert all(c / n == pytest.approx(0.2, abs=0.012) for c in counts)
+    # Mean and variance of a Poisson variable are both lambda.
+    draws = [r.poisson(2.5) for _ in range(n)]
+    mean = sum(draws) / n
+    assert mean == pytest.approx(2.5, abs=0.05)
+    assert sum((d - mean) ** 2 for d in draws) / n == pytest.approx(2.5, abs=0.12)
+
+
+def test_substream_golden_and_independence() -> None:
+    assert substream(42, Stream.LOOP_TRUE).next_u64() == 0x93BE8420BB55B94C
+    assert substream(42, Stream.LOOP_RANDOM).next_u64() == 0x2CE02C4EE4D2EA09
+    # Neighbouring seeds share no stream even when seed + k coincides.
+    assert substream(41, Stream.LOOP_ALIAS).next_u64() != 0x93BE8420BB55B94C

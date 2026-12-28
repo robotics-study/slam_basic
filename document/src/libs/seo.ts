@@ -144,12 +144,12 @@ export function applyPageMeta({title, description, lang, subpath, topics}: PageM
 
 const HOME_DESC: Record<Lang, string> = {
     en:
-        "Study notes on single-robot SLAM and state estimation: recursive " +
+        "Study notes on single-robot SLAM and state estimation: nonlinear least squares, recursive " +
         "Bayes filters (histogram filter, grid mapping, particle filter, MCL), scan registration " +
         "(ICP, NDT), landmark extraction (DBSCAN) and EKF-SLAM, with " +
         "interactive visualizations and C++/Python implementations.",
     ko:
-        "단일 로봇 SLAM과 state estimation 학습 노트. recursive Bayes filter(histogram " +
+        "단일 로봇 SLAM과 state estimation 학습 노트. nonlinear least squares, recursive Bayes filter(histogram " +
         "filter, log-odds grid mapping, particle filter, MCL), scan matching(ICP, NDT), landmark 추출(DBSCAN), " +
         "EKF-SLAM을 시각화와 C++/Python 구현으로 다룬다.",
 }

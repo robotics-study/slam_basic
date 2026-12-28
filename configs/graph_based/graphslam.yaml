@@ -1,0 +1,70 @@
+# graphslam — GraphSLAM(Thrun & Montemerlo, IJRR 2006). pose와 landmark를 모두 변수로 두고 full SLAM posterior의
+# 최댓값을 구한다. factor는 첫 pose의 prior, odometry, (id, range, bearing) 관측이다. landmark를 먼저 소거하면
+# pose만 남은 작은 연립방정식이 된다.
+#
+# loop closure 제약을 따로 받지 않는다. 같은 landmark를 다시 관측한 두 factor가 그 역할을 한다.
+algorithm: graphslam
+section: graph_based
+params:
+  - name: x0
+    type: float
+    default: 1.875
+    description: start pose의 x. demo 가 시나리오의 첫 GT pose로 채운다.
+  - name: y0
+    type: float
+    default: 1.375
+    description: start pose의 y. 위와 같다.
+  - name: theta_deg
+    type: float
+    default: 90.0
+    description: 출발 heading(도). 위와 같다.
+  - name: sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 1.0
+    description: odometry 제약의 위치 σ(m). information은 1/σ² 이므로 0 은 허용하지 않는다.
+  - name: sigma_theta
+    type: float
+    default: 0.035
+    min: 0.0001
+    max: 3.14159265358979
+    description: odometry 제약의 heading σ(rad).
+  - name: prior_sigma_xy
+    type: float
+    default: 0.01
+    min: 0.0001
+    max: 10.0
+    description: >-
+      첫 pose에 거는 prior의 위치 σ(m). 나머지 factor는 좌표계 전체를 옮겨도 값이 같으므로 prior 하나는 항상 정확히
+      만족된다. 그래서 이 값은 추정을 바꾸지 않고 covariance만 바꾼다.
+  - name: prior_sigma_theta
+    type: float
+    default: 0.01
+    min: 0.0001
+    max: 10.0
+    description: 첫 pose에 거는 prior의 heading σ(rad).
+  - name: sigma_range
+    type: float
+    default: 0.05
+    min: 0.0001
+    description: 관측 거리의 σ(m). demo 가 시나리오 센서의 값으로 채운다.
+  - name: sigma_bearing
+    type: float
+    default: 0.03
+    min: 0.0001
+    description: 관측 bearing의 σ(rad). demo 가 시나리오 센서의 값으로 채운다.
+  - name: max_iterations
+    type: int
+    default: 50
+    min: 0
+    max: 1000
+    description: 최적화 반복의 상한. 0 이면 초기값(dead reckoning)을 그대로 돌려준다.
+  - name: step_tolerance
+    type: float
+    default: 1.0e-08
+    min: 1.0e-12
+    max: 1.0
+    description: 증분 Δ 의 2-norm이 이 값보다 작으면 수렴으로 본다.
+scenarios:
+  - loop01_ring

@@ -1,0 +1,36 @@
+# room03_two_views 와 pose, 점, 카메라가 같고 대응이 주어지지 않는다. feature는 픽셀 좌표와 256 비트 descriptor뿐이고,
+# descriptor의 비트는 5 % 확률로 뒤집힌다. 두 관측 사이의 Hamming distance는 같은 점이면 평균 256·2·0.05·0.95 ≈ 24,
+# 다른 점이면 평균 128 이다. 어느 점과도 무관한 feature가 영상마다 평균 20 개 섞인다.
+map: ../grid/room03.yaml
+poses3:                      # [x, y, z (m), roll, pitch, yaw (도)]
+  - [2.6, 1.5, 0.0, 0, 0, 80]
+  - [2.8, 1.52, 0.03, 1, -2, 84]
+sensor:
+  type: landmarks            # 카메라 알고리즘은 쓰지 않는 평면 관측
+  range_max: 5.0
+  sigma_range: 0.05
+  sigma_bearing: 0.03
+landmarks:
+  - [3.375, 2.625]
+odom_noise:
+  sigma_xy: 0.02
+  sigma_theta: 0.02
+points:
+  walls: {count: 300, z_min: 0.1, z_max: 2.4}
+  box: {count: 60, min: [0.6, 3.6, 0.2], max: [3.4, 6.0, 2.2]}   # 벽보다 가까운 점 — 한 평면에 모이지 않게 한다
+camera:
+  width: 640
+  height: 480
+  fx: 420.0
+  fy: 420.0
+  cx: 320.0
+  cy: 240.0
+  mount: [0.0, 0.0, 0.8, 0, 0, 0]
+  depth_min: 0.3
+  depth_max: 7.0
+  sigma_pixel: 0.5
+  p_detect: 0.8              # 한쪽 영상에만 있는 점이 생긴다
+  false_rate: 20.0
+  ids: hidden
+  descriptor_flip: 0.05
+seed: 42

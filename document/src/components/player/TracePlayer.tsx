@@ -19,6 +19,8 @@ interface TracePlayerProps {
     map: GridMap;
     scene: SlamScene;
     autoPlay?: boolean;
+    // 자동 재생을 시작할 이벤트 번호.
+    from?: number;
     // 화면 폭(px). 생략하면 본문 폭에 맞춘다.
     panel?: number;
     // 플레이어 아래 추가 컨트롤 (sandbox의 프리셋/파라미터 칩 등).
@@ -37,20 +39,30 @@ const Btn = ({onClick, label, children}: {
 )
 
 // 이 실행에 실제로 나오는 표시만 설명한다.
-const SceneLegend = ({scene}: {scene: SlamScene}) => {
+const SceneLegend = ({scene, picked}: {scene: SlamScene; picked: boolean}) => {
     const t = useTr()
     const palette: Palette = PALETTES[useTheme()]
+    const known = scene.algorithm === "ekf_localization"
     const items: Array<[boolean, string, string, string]> = [
         [true, "- -", palette.gt, t("true path", "실제 경로")],
         [scene.posesEst.length > 0, "━", palette.est, t("estimate", "추정")],
         [["icp", "ndt"].includes(scene.algorithm), "●", palette.est,
             t("scans placed at the estimate", "추정 pose에 놓은 스캔")],
         [scene.clouds.length > 0, "●", palette.particle, t("particles", "particle")],
+        [scene.particleMaps.length > 0, "━", palette.particle, t("trajectories of the particles", "particle들의 trajectory")],
+        [scene.particleMaps.length > 0, "●", palette.landmark, t("landmarks of every particle", "particle마다 가진 landmark")],
+        [scene.particleMaps.length > 0 && picked, "▮", palette.pick, t("selected particle", "고른 particle")],
         [scene.beliefs.length > 0, "■", palette.particle, "belief"],
         [scene.mapDiffs.length > 0, "■", palette.map, t("mapped as occupied", "occupied로 추정한 셀")],
         [scene.steps.some((s) => s.points.length > 0), "●", palette.hit, t("current measurement", "현재 관측")],
-        [scene.gtLandmarks.length > 0, "▮", palette.mark, t("true landmark", "실제 landmark")],
+        [scene.posesEst.some((p) => p.rho !== undefined), "◯", palette.est, t("2σ of the position", "위치의 2σ")],
+        [scene.gtLandmarks.length > 0 && !known, "▮", palette.mark, t("true landmark", "실제 landmark")],
+        [known, "▮", palette.landmark, t("known landmark", "위치를 아는 landmark")],
         [scene.landmarkFrames.length > 0, "▮", palette.landmark, t("estimated landmark", "추정한 landmark")],
+        [scene.constraints.some((c) => c.loop && c.correct), "━", palette.loop,
+            t(scene.constraints.every((c) => c.correct) ? "loop closure" : "correct loop closure",
+              scene.constraints.every((c) => c.correct) ? "loop closure" : "올바른 loop closure")],
+        [scene.constraints.some((c) => !c.correct), "━", palette.wrong, t("wrong loop closure", "잘못된 loop closure")],
         [true, "■", palette.wall, t("wall", "벽")],
     ]
     return (
@@ -64,19 +76,23 @@ const SceneLegend = ({scene}: {scene: SlamScene}) => {
     )
 }
 
-const TracePlayer = ({map, scene, autoPlay = true, panel, footer, onPaintCell}: TracePlayerProps) => {
+const TracePlayer = ({map, scene, autoPlay = true, from = 0, panel, footer, onPaintCell}: TracePlayerProps) => {
     const t = useTr()
     const total = scene.total
     const [tick, setTick] = useState(autoPlay ? 0 : total)
     const [playing, setPlaying] = useState(autoPlay)
     const finished = tick >= total
+    // particle마다 지도를 가진 실행에서 골라 볼 particle (1부터, 0이면 고르지 않음). particle 수가 줄면 그 안으로 맞춘다.
+    const [pick, setPick] = useState(0)
+    const particles = scene.particleMaps.at(0)?.maps.length ?? 0
+    const picked = Math.min(pick, particles)
 
     // 벽이나 파라미터가 바뀌면 다른 실행이므로 처음부터 다시 보여 준다.
     useEffect(() => {
         if (!autoPlay) return
-        setTick(0)
+        setTick(from)
         setPlaying(true)
-    }, [scene, autoPlay])
+    }, [scene, autoPlay, from])
 
     const box = useRef<HTMLDivElement>(null)
     const [room, setRoom] = useState(0)
@@ -127,8 +143,9 @@ const TracePlayer = ({map, scene, autoPlay = true, panel, footer, onPaintCell}: 
 
     return (
         <div ref={box} className="flex flex-col gap-2 items-center w-full">
-            {width > 0 && <SlamField map={map} width={width} scene={scene} cutoff={tick} onPaintCell={onPaintCell}/>}
-            <SceneLegend scene={scene}/>
+            {width > 0 && <SlamField map={map} width={width} scene={scene} cutoff={tick} onPaintCell={onPaintCell}
+                                     particle={picked > 0 ? picked - 1 : undefined}/>}
+            <SceneLegend scene={scene} picked={picked > 0}/>
 
             <div className="flex items-center gap-1.5 text-xs text-muted w-full" style={{maxWidth: Math.max(300, width)}}>
                 <Btn onClick={() => stepBy(-1)} label={t("step back one event", "이벤트 하나 뒤로")}>
@@ -160,6 +177,18 @@ const TracePlayer = ({map, scene, autoPlay = true, panel, footer, onPaintCell}: 
                        className="flex-1 accent-[var(--accent)]"
                        aria-label={t("timeline — scrub the event stream", "타임라인 — 이벤트 스트림을 스크럽")}/>
             </div>
+
+            {particles > 0 && (
+                <label className="flex items-center gap-2 text-xs text-muted w-full" style={{maxWidth: Math.max(300, width)}}>
+                    <span className="tabular-nums whitespace-nowrap">
+                        {picked > 0 ? `particle ${picked}/${particles}` : t("select a particle", "particle 고르기")}
+                    </span>
+                    <input type="range" min={0} max={particles} value={picked}
+                           onChange={(e) => setPick(parseInt(e.target.value))}
+                           className="flex-1 accent-[var(--accent)]"
+                           aria-label={t("select the particle to highlight, 0 for none", "강조할 particle 선택, 0이면 없음")}/>
+                </label>
+            )}
 
             <div className="text-xs text-muted text-center tabular-nums">
                 {t("step", "스텝")}{" "}

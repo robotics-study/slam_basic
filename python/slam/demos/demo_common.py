@@ -7,23 +7,27 @@ ground truth). Everything between them is emitted by the estimator through the b
 Estimator.run template. A stochastic algorithm's `seed` param receives the scenario
 seed verbatim — sim noise and algorithm-internal streams then share the seed value
 but stay independent streams (spec/data_formats.md). Sensor params follow the same
-injection contract: a declared beams/fov_deg/range_max/sigma_range/sigma_bearing
-param is filled from the scenario's sensor block, and declaring a field the
-scenario lacks is an error.
+injection contract: a declared beams/fov_deg/range_max/sigma_range/sigma_bearing/
+p_detect/false_rate param is filled from the scenario's sensor block, and declaring a field the
+scenario lacks is an error. The start pose is known by assumption, so x0/y0/theta_deg
+are filled from the first ground-truth pose, which lets one config run on scenarios
+that start in different places.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Callable
+import math
+from collections.abc import Callable, Mapping
 
-from ..core.estimator import Capability, Estimator
+from ..core.estimator import Estimator, check_capabilities, provided_capabilities
 from ..core.metrics import evaluate
-from ..core.params import ParamSet
+from ..core.params import ParamSet, ParamValue
 from ..core.sim import build_episode
-from ..core.trace import open_trace
-from ..maps.loader import load_scenario
+from ..core.trace import TraceRecorder, open_trace
+from ..core.types import Episode
+from ..maps.loader import Scenario, load_scenario
 
 
 def _parse_args(name: str) -> argparse.Namespace:
@@ -32,6 +36,42 @@ def _parse_args(name: str) -> argparse.Namespace:
     parser.add_argument("--params", required=True, help="algorithm config yaml path")
     parser.add_argument("--trace", required=True, help="output trace jsonl path")
     return parser.parse_args()
+
+
+def episode_of(scenario: Scenario) -> Episode:
+    """The input stream a scenario file defines."""
+    return build_episode(
+        scenario.grid,
+        list(scenario.waypoints),
+        scenario.step_meters,
+        scenario.sensor,
+        scenario.landmarks,
+        scenario.sigma_xy,
+        scenario.sigma_theta,
+        scenario.seed,
+        loops=scenario.loops,
+        camera=scenario.camera,
+        points=scenario.points,
+        poses3=scenario.poses3,
+        spline=scenario.spline,
+        imu=scenario.imu,
+        world=scenario.world,
+        lidar=scenario.lidar,
+    )
+
+
+def start_trace(
+    recorder: TraceRecorder, algorithm: str, path: str, params: Mapping[str, ParamValue],
+    scenario: Scenario, episode: Episode,
+) -> None:
+    """Emit run_started with everything the scenario declares."""
+    recorder.run_started(
+        algorithm, path, params, scenario.seed,
+        scenario.sensor, scenario.landmarks, scenario.camera, episode.points,
+        tick=None if scenario.spline is None else scenario.spline.tick,
+        imu=scenario.imu,
+        lidar=scenario.lidar,
+    )
 
 
 def run(name: str, factory: Callable[[ParamSet], Estimator]) -> None:
@@ -46,41 +86,38 @@ def run(name: str, factory: Callable[[ParamSet], Estimator]) -> None:
     # sensor ONLY through declared params, never by reading the scenario itself.
     # Declaring a field the scenario's sensor lacks is an error — no silent defaults.
     sensor = scenario.sensor
-    if params.has("beams"):
-        if sensor.beams is None:
-            raise ValueError(f"demo: {name} declares 'beams' but {args.scenario} has none")
-        params.set("beams", int(sensor.beams))
-    if params.has("fov_deg"):
-        if sensor.fov_deg is None:
-            raise ValueError(f"demo: {name} declares 'fov_deg' but {args.scenario} has none")
-        params.set("fov_deg", float(sensor.fov_deg))
-    if params.has("range_max"):
-        params.set("range_max", float(sensor.range_max))
-    if params.has("sigma_range"):
-        params.set("sigma_range", float(sensor.sigma_range))
-    if params.has("sigma_bearing"):
-        if sensor.sigma_bearing is None:
-            raise ValueError(f"demo: {name} declares 'sigma_bearing' but {args.scenario} has none")
-        params.set("sigma_bearing", float(sensor.sigma_bearing))
-    episode = build_episode(
-        scenario.grid,
-        list(scenario.waypoints),
-        scenario.step_meters,
-        scenario.sensor,
-        scenario.landmarks,
-        scenario.sigma_xy,
-        scenario.sigma_theta,
-        scenario.seed,
-    )
+    sensor_fields = {
+        "beams": sensor.beams,
+        "fov_deg": sensor.fov_deg,
+        "range_max": sensor.range_max,
+        "sigma_range": sensor.sigma_range,
+        "sigma_bearing": sensor.sigma_bearing,
+        "p_detect": sensor.p_detect,
+        "false_rate": sensor.false_rate,
+    }
+    camera_keys = ("width", "height", "fx", "fy", "cx", "cy", "sigma_pixel", "baseline")
+    sensor_fields.update({key: getattr(scenario.camera, key, None) for key in camera_keys})
+    imu_keys = ("sigma_gyro", "sigma_accel", "sigma_gyro_walk", "sigma_accel_walk", "gravity")
+    sensor_fields.update({key: getattr(scenario.imu, key, None) for key in imu_keys})
+    sensor_fields["tick"] = getattr(scenario.spline, "tick", None)
+    sensor_fields["lidar_sigma_range"] = getattr(scenario.lidar, "sigma_range", None)
+    for key, field in sensor_fields.items():
+        if params.has(key):
+            if field is None:
+                raise ValueError(f"demo: {name} declares '{key}' but {args.scenario} has none")
+            params.set(key, field)
+    episode = episode_of(scenario)
+    start = episode.steps[0].gt
+    for key, value in (("x0", start.x), ("y0", start.y), ("theta_deg", math.degrees(start.theta))):
+        if params.has(key):
+            params.set(key, value)
     estimator = factory(params)
-    assert Capability(scenario.sensor.type) in estimator.required_capabilities(), (
-        f"{name} does not consume the {scenario.sensor.type!r} sensor of {args.scenario}"
+    provided = provided_capabilities(
+        scenario.sensor, scenario.loops, scenario.camera, scenario.imu, scenario.lidar
     )
+    check_capabilities(name, estimator.required_capabilities(), provided)
     with open_trace(args.trace) as recorder:
-        recorder.run_started(
-            estimator.name, args.scenario, params.values(), scenario.seed,
-            scenario.sensor, scenario.landmarks,
-        )
+        start_trace(recorder, estimator.name, args.scenario, params.values(), scenario, episode)
         result = estimator.run(episode, recorder)
         metrics = evaluate(result, episode)
         recorder.run_finished(metrics)

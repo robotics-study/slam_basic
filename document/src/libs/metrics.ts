@@ -3,8 +3,10 @@
 // 지표를 채우는 근거다. 라이브 실행은 JS 산술이라 ulp 수준 차이는 허용 오차 계약(패리티
 // 체커의 tol) 안에 있다; 정수 지표(IoU 카운트)는 여전히 사실상 exact하다.
 import {GridMap} from "./grid";
-import {poseMinus} from "./geometry";
+import {poseMinus, wrap} from "./geometry";
+import {cholesky, Matrix, solveLower, Vector} from "./leastSquares";
 import {Episode} from "./sim";
+import {chi2Quantile} from "./stats";
 import {Point, Pose} from "./trace/types";
 
 // 추정기가 뱉은 결과 — poses는 스텝별(인덱스 = t), landmarks는 선택, grid는 mapping 계열이
@@ -93,4 +95,87 @@ export function evaluate(result: EstimateResult, episode: Episode): Record<strin
         if (lm !== null) metrics["landmark_rmse"] = lm
     }
     return metrics
+}
+
+// 아래 함수들은 evaluate의 묶음에 들지 않는다. 기준 좌표계가 정해지지 않는 trajectory를 정렬해 평가하고, 이동과 회전의
+// 오차를 나누어 구하고, covariance를 검정한다.
+
+// x → scale R(theta) x + (x, y)
+export interface Similarity {
+    scale: number
+    theta: number
+    x: number
+    y: number
+}
+
+// 위치 사이 거리의 제곱합을 최소로 하는 변환. Umeyama (TPAMI 1991)의 평면 경우다. 위치가 모두 같으면 어떤 회전도 최적이므로
+// 항등 회전을 쓴다.
+export function align(poses: Pose[], gts: Pose[], withScale = false): Similarity {
+    if (poses.length !== gts.length || poses.length === 0) throw new Error("alignment needs one estimate per ground-truth step")
+    const mean = [0.0, 0.0, 0.0, 0.0]
+    poses.forEach((p, i) => [p[0], p[1], gts[i][0], gts[i][1]].forEach((value, k) => { mean[k] += value / poses.length }))
+    let along = 0.0, across = 0.0, spread = 0.0
+    poses.forEach((p, i) => {
+        const [px, py, qx, qy] = [p[0] - mean[0], p[1] - mean[1], gts[i][0] - mean[2], gts[i][1] - mean[3]]
+        along += px * qx + py * qy
+        across += px * qy - py * qx
+        spread += px * px + py * py
+    })
+    const length = Math.sqrt(along * along + across * across)
+    const theta = length > 0.0 ? Math.atan2(across, along) : 0.0
+    const scale = withScale && length > 0.0 ? length / spread : 1.0
+    const c = scale * Math.cos(theta), s = scale * Math.sin(theta)
+    return {scale, theta, x: mean[2] - (c * mean[0] - s * mean[1]), y: mean[3] - (s * mean[0] + c * mean[1])}
+}
+
+export function transformed(t: Similarity, p: Pose): Pose {
+    const c = t.scale * Math.cos(t.theta), s = t.scale * Math.sin(t.theta)
+    return [c * p[0] - s * p[1] + t.x, s * p[0] + c * p[1] + t.y, wrap(p[2] + t.theta)]
+}
+
+export function alignedAteRmse(poses: Pose[], gts: Pose[], withScale = false): number {
+    const t = align(poses, gts, withScale)
+    return ateRmse(poses.map((p) => transformed(t, p)), gts)
+}
+
+export interface RelativeError {
+    translation: number     // RMSE (m)
+    rotation: number        // RMSE (rad)
+    pairs: number
+}
+
+// 실제 trajectory가 distance(m)만큼 움직인 구간마다 relative pose의 오차를 구한다 (Zhang & Scaramuzza, IROS 2018).
+export function relativeError(poses: Pose[], gts: Pose[], distance: number): RelativeError {
+    if (poses.length !== gts.length) throw new Error("relative errors need one estimate per ground-truth step")
+    const travelled = [0.0]
+    for (let i = 1; i < gts.length; i++) {
+        const dx = gts[i][0] - gts[i - 1][0], dy = gts[i][1] - gts[i - 1][1]
+        travelled.push(travelled[i - 1] + Math.sqrt(dx * dx + dy * dy))
+    }
+    let square = 0.0, angle = 0.0, pairs = 0, end = 0
+    for (let start = 0; start < gts.length; start++) {
+        // 같은 길이의 스텝을 더한 값은 반올림 오차 안에서만 distance와 같다.
+        while (end < gts.length && travelled[end] - travelled[start] < distance - 1e-9) end++
+        if (end === gts.length) break
+        const moved = poseMinus(poses[start], poses[end]), truth = poseMinus(gts[start], gts[end])
+        const dx = moved[0] - truth[0], dy = moved[1] - truth[1], turn = wrap(moved[2] - truth[2])
+        square += dx * dx + dy * dy
+        angle += turn * turn
+        pairs++
+    }
+    if (pairs === 0) throw new Error(`the trajectory is shorter than ${distance} m`)
+    return {translation: Math.sqrt(square / pairs), rotation: Math.sqrt(angle / pairs), pairs}
+}
+
+// normalized estimation error squared, eᵀ P⁻¹ e
+export function nees(error: Vector, covariance: Matrix): number {
+    const low = cholesky(covariance)
+    if (!low) throw new Error("NEES needs a positive definite covariance")
+    return solveLower(low, error).reduce((sum, w) => sum + w * w, 0.0)
+}
+
+// consistent한 추정기를 독립적으로 runs번 실행한 평균 NEES가 confidence의 확률로 드는 양쪽 구간.
+export function neesBounds(dof: number, runs: number, confidence = 0.95): [number, number] {
+    const tail = 0.5 * (1.0 - confidence), total = dof * runs
+    return [chi2Quantile(tail, total) / runs, chi2Quantile(1.0 - tail, total) / runs]
 }

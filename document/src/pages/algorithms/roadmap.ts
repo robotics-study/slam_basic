@@ -9,11 +9,73 @@ export interface AlgoBlurb {
 
 export const ALGO_BLURBS: AlgoBlurb[] = [
     {
+        slug: "slam_problem",
+        blurb: {
+            en: "States online and full SLAM as posteriors of a dynamic Bayes network and derives why the " +
+                "error of dead reckoning grows until a loop is closed.",
+            ko: "online SLAM과 full SLAM을 dynamic Bayes network의 posterior로 정의하고, loop closure 전까지 dead reckoning의 오차가 커지는 " +
+                "이유를 유도한다.",
+        },
+    },
+    {
+        slug: "motion_models",
+        blurb: {
+            en: "Derives the velocity and the odometry motion model as samples, densities and covariances, " +
+                "and calibrates wheel diameters and wheelbase with a square path.",
+            ko: "velocity motion model과 odometry motion model을 sample, density, covariance의 형태로 유도하고, 정사각형 주행으로 바퀴 지름과 " +
+                "wheelbase를 calibration한다.",
+        },
+    },
+    {
+        slug: "range_models",
+        blurb: {
+            en: "Scores a range scan at a pose with the beam model, the likelihood field and the scan correlation, " +
+                "and fits the beam model with EM.",
+            ko: "beam model, likelihood field, scan correlation으로 어떤 pose에서 range 스캔이 얼마나 잘 맞는지 계산하고, EM으로 beam model의 " +
+                "parameter를 구한다.",
+        },
+    },
+    {
+        slug: "lie_groups",
+        blurb: {
+            en: "Derives the exponential, logarithm, adjoint and Jacobians of rotations and poses, and " +
+                "propagates the covariance of a pose through a chain of motions.",
+            ko: "회전과 pose의 exponential, logarithm, adjoint, Jacobian을 유도하고, 이어지는 움직임을 따라 pose의 covariance를 " +
+                "전파한다.",
+        },
+    },
+    {
+        slug: "nonlinear_least_squares",
+        blurb: {
+            en: "Turns the maximum a posteriori estimate into a least-squares problem and solves it by " +
+                "Gauss-Newton and Levenberg-Marquardt, also for variables that contain rotations.",
+            ko: "maximum a posteriori 추정을 least-squares 문제로 바꾸고 Gauss-Newton과 Levenberg-Marquardt로 푼다. 회전이 들어 있는 변수도 " +
+                "다룬다.",
+        },
+    },
+    {
+        slug: "trajectory_evaluation",
+        blurb: {
+            en: "Defines the absolute and the relative trajectory error, derives the alignment they need in closed form, " +
+                "and tests a covariance with the NEES.",
+            ko: "absolute trajectory error와 relative pose error를 정의하고, 필요한 정렬의 closed-form solution을 유도하며, NEES로 covariance를 " +
+                "검정한다.",
+        },
+    },
+    {
         slug: "histogram_filter",
         blurb: {
             en: "Stores the belief as a table over free cells × heading bins and updates every entry " +
                 "at each step. There is no approximation beyond the discretization.",
             ko: "free cell × heading bin의 표로 belief를 저장하고 매 스텝 전체를 갱신한다. 이산화 외의 근사는 없다.",
+        },
+    },
+    {
+        slug: "ekf_localization",
+        blurb: {
+            en: "Represents the belief by one Gaussian. Odometry moves it and widens it, and landmarks at known " +
+                "positions correct it. Two visible landmarks determine the pose.",
+            ko: "belief를 Gaussian 하나로 나타낸다. odometry는 이를 옮기며 넓히고, 위치를 아는 landmark는 보정한다. landmark 두 개가 보이면 pose가 정해진다.",
         },
     },
     {
@@ -76,19 +138,100 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
                 "association은 주어진다고 가정한다.",
         },
     },
+    {
+        slug: "spa",
+        blurb: {
+            en: "Optimizes all poses of the trajectory at once. Odometry and loop closures are edges " +
+                "of a pose graph, and Levenberg-Marquardt solves the sparse normal equations.",
+            ko: "trajectory의 모든 pose를 한꺼번에 최적화한다. odometry와 loop closure를 pose graph의 edge로 두고, sparse한 normal " +
+                "equation을 Levenberg-Marquardt로 푼다.",
+        },
+    },
+    {
+        slug: "graphslam",
+        blurb: {
+            en: "Writes the posterior over trajectory and map as a product of factors and maximizes " +
+                "it. The landmarks are eliminated first and recovered after the poses.",
+            ko: "trajectory와 지도의 posterior를 factor의 곱으로 나타내고 최대화한다. landmark를 먼저 소거해 pose를 구한 뒤 landmark를 되찾는다.",
+        },
+    },
+    {
+        slug: "variable_ordering",
+        blurb: {
+            en: "Eliminates the variables of a factor graph one at a time and obtains a Bayes net. The " +
+                "order decides how many blocks of the factor become nonzero. Compares minimum degree and nested dissection.",
+            ko: "factor graph의 변수를 하나씩 소거해 Bayes net을 얻는다. 소거 순서에 따라 factor에서 0이 아닌 블록의 수가 달라진다. minimum degree와 nested " +
+                "dissection을 비교한다.",
+        },
+    },
+    {
+        slug: "robust_backend",
+        blurb: {
+            en: "Optimizes a pose graph that contains wrong loop closures. Compares M-estimators, " +
+                "switchable constraints, DCS, max-mixture, graduated non-convexity and consistency checks.",
+            ko: "잘못된 loop closure가 섞인 pose graph를 최적화한다. M-estimator, switchable constraints, DCS, max-mixture, graduated " +
+                "non-convexity, consistency check를 비교한다.",
+        },
+    },
+    {
+        slug: "camera_model",
+        blurb: {
+            en: "Derives the pinhole projection, its Jacobians and lens distortion, and estimates the " +
+                "parameters from images of a checkerboard by Zhang's method.",
+            ko: "pinhole projection과 그 Jacobian, lens distortion을 유도하고, checkerboard의 영상에서 Zhang의 방법으로 " +
+                "파라미터를 추정한다.",
+        },
+    },
+    {
+        slug: "ransac",
+        blurb: {
+            en: "Fits a model to data that contain outliers by drawing minimal samples, and derives how many " +
+                "samples a given confidence requires.",
+            ko: "outlier가 섞인 데이터에서 최소 표본을 뽑아 모델을 맞추고, 원하는 confidence에 필요한 표본의 수를 유도한다.",
+        },
+    },
+    {
+        slug: "epipolar_geometry",
+        blurb: {
+            en: "Recovers the relative pose of two cameras from matched points with the eight-point " +
+                "algorithm, and shows when the pose and the scale cannot be determined.",
+            ko: "matching한 점에서 eight-point algorithm으로 두 카메라의 relative pose를 구하고, pose와 scale을 정할 수 없는 경우를 " +
+                "보인다.",
+        },
+    },
+    {
+        slug: "triangulation",
+        blurb: {
+            en: "Locates a point from two or more images, and derives how the uncertainty of its depth depends " +
+                "on the baseline and why the inverse depth is used.",
+            ko: "두 장 이상의 영상에서 점의 위치를 구한다. baseline에 따른 깊이의 불확실성과 inverse depth를 쓰는 이유를 유도한다.",
+        },
+    },
 ];
 
 // 대분류 — 홈의 큰 섹션이자 사이드바 disclosure 단위. 계보의 축은 하나다: 추정의 매개체가
-// 무엇이냐. filtering 은 pose belief와 지도 belief를 분리해 가르치고, registration 은
+// 무엇이냐. foundations 는 그 앞에 두는 이론 섹션이다. filtering 은 pose belief와 지도 belief를 분리해 가르치고, registration 은
 // 스캔만으로 하는 pose 추정를 가르치며, features 는 landmark 후보를 얻는 방법을
 // 가르친다. filter_based 는 추정기 안에 지도를 넣고(free-space unknown 을 particle/확률로 번지게),
-// graph_based 는 측정을 제약으로 모아 trajectory 전체를 함께 푼다. 각 섹션 안의 알고리즘 배치는 항상 계보순. 소스 코드 트리
+// graph_based 는 측정을 제약으로 모아 trajectory 전체를 함께 푼다. visual_geometry 는 카메라 영상에서 움직임과 3D 점을 구하는
+// 기하를 유도한다. 각 섹션 안의 알고리즘 배치는 항상 계보순. 소스 코드 트리
 // (python/slam/<section>/)와 configs(<section>/<slug>.yaml)도 이 구분을 따른다.
 export const SECTIONS: Array<{
     key: AlgoSection;
     title: Localized<string>;
     desc: Localized<string>;
 }> = [
+    {
+        key: "foundations",
+        title: {en: "Foundations", ko: "Foundations"},
+        desc: {
+            en: "Collects what the later sections share. The SLAM problem is stated as a posterior over " +
+                "trajectory and map, and nonlinear least squares computes its maximum. These are " +
+                "theory pages, and most of them have no estimator.",
+            ko: "뒤의 섹션이 공통으로 쓰는 내용을 모았다. SLAM 문제를 trajectory와 지도의 posterior로 정의하고, 그 최댓값을 nonlinear least " +
+                "squares로 구한다. 이론 페이지이며 대부분 추정기가 없다.",
+        },
+    },
     {
         key: "filtering",
         title: {en: "Recursive Bayes Filtering", ko: "Recursive Bayes Filtering"},
@@ -143,6 +286,17 @@ export const SECTIONS: Array<{
                 "branch-and-bound search.",
             ko: "지나온 pose를 변수로, 측정을 제약으로 두고 trajectory 전체를 최적화한다. SPA는 pose만으로 이루어진 그래프를 풀고, GraphSLAM은 landmark도 " +
                 "포함한다. Cartographer는 branch-and-bound 탐색으로 스캔을 submap에 맞춰 loop closure를 찾는다.",
+        },
+    },
+    {
+        key: "visual_geometry",
+        title: {en: "Visual Geometry", ko: "Visual Geometry"},
+        desc: {
+            en: "Derives how camera motion and points in space follow from images. A calibrated camera " +
+                "turns pixels into directions, RANSAC removes wrong matches, the epipolar constraint " +
+                "gives the relative pose, and triangulation gives the points.",
+            ko: "영상에서 카메라의 움직임과 공간 속의 점을 구하는 방법을 유도한다. calibration한 카메라로 픽셀을 방향으로 바꾸고, " +
+                "RANSAC으로 틀린 matching을 제거한다. relative pose는 epipolar constraint로, 점의 위치는 triangulation으로 구한다.",
         },
     },
 ];

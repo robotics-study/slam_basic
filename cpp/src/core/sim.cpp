@@ -1,10 +1,21 @@
 #include "slam/core/sim.hpp"
 
 #include <cmath>
+#include <optional>
+#include <stdexcept>
+#include <utility>
 
+#include "slam/core/camera.hpp"
 #include "slam/core/geometry.hpp"
+#include "slam/core/imu.hpp"
+#include "slam/core/lidar.hpp"
 #include "slam/core/libm.hpp"
+#include "slam/core/loops.hpp"
+#include "slam/core/points.hpp"
 #include "slam/core/rng.hpp"
+#include "slam/core/se3.hpp"
+#include "slam/core/trajectory.hpp"
+#include "slam/core/world.hpp"
 
 namespace slam::core {
 namespace {
@@ -24,6 +35,44 @@ Point point_at_arc(const std::vector<Point>& path, const std::vector<double>& se
   }
   // s >= total: the polyline end.
   return path.back();
+}
+
+// Visible landmarks in id order: detection draw, then range noise, then bearing noise.
+std::vector<LandmarkObs> observe_landmarks(Rng& rng, const ScanGrid& grid, const Pose& gt,
+                                           const SensorConfig& sensor,
+                                           const std::vector<Point>& landmarks) {
+  std::vector<LandmarkObs> obs;
+  for (size_t lm_id = 0; lm_id < landmarks.size(); ++lm_id) {
+    const Point& lm = landmarks[lm_id];
+    double dx = lm.x - gt.x;
+    double dy = lm.y - gt.y;
+    double dist = std::sqrt(dx * dx + dy * dy);
+    if (dist > sensor.range_max || !landmark_visible(grid, Point{gt.x, gt.y}, lm)) continue;
+    if (!rng.bernoulli(sensor.p_detect)) continue;
+    double r_noisy = dist + rng.gaussian(0.0, sensor.sigma_range);
+    double bearing_exact = wrap(std::atan2(dy, dx) - gt.theta);
+    double b_noisy = wrap(bearing_exact + rng.gaussian(0.0, sensor.sigma_bearing));
+    obs.push_back(LandmarkObs{static_cast<int>(lm_id), b_noisy, r_noisy});
+  }
+  return obs;
+}
+
+// Turn identified observations into detections: add false ones (id -1), then shuffle,
+// since the list order would otherwise reveal the ids.
+void drop_ids(Rng& rng, const SensorConfig& sensor, const std::vector<LandmarkObs>& obs,
+              Step& step) {
+  for (const LandmarkObs& o : obs) {
+    step.detections.push_back(Detection{o.bearing, o.range});
+    step.detection_ids.push_back(o.id);
+  }
+  int n_false = rng.poisson(sensor.false_rate);
+  for (int f = 0; f < n_false; ++f) {
+    double bearing = -kPi + 2.0 * kPi * rng.uniform01();
+    double range = sensor.range_max * rng.uniform01();
+    step.detections.push_back(Detection{bearing, range});
+    step.detection_ids.push_back(-1);
+  }
+  rng.shuffle(step.detections, step.detection_ids);
 }
 
 // One step's observation, drawn in contract order (see module header).
@@ -46,19 +95,22 @@ void observe(Rng& rng, const ScanGrid& grid, const Pose& gt, const SensorConfig&
     step.has_scan = true;
     return;
   }
-  // landmarks: id ascending; range noise then bearing noise per visible landmark.
-  for (size_t lm_id = 0; lm_id < landmarks->size(); ++lm_id) {
-    const Point& lm = (*landmarks)[lm_id];
-    double dx = lm.x - gt.x;
-    double dy = lm.y - gt.y;
-    double dist = std::sqrt(dx * dx + dy * dy);
-    if (dist > sensor.range_max || !landmark_visible(grid, Point{gt.x, gt.y}, lm)) continue;
-    double r_noisy = dist + rng.gaussian(0.0, sensor.sigma_range);
-    double bearing_exact = wrap(std::atan2(dy, dx) - gt.theta);
-    double b_noisy = wrap(bearing_exact + rng.gaussian(0.0, sensor.sigma_bearing));
-    step.obs.push_back(LandmarkObs{static_cast<int>(lm_id), b_noisy, r_noisy});
+  std::vector<LandmarkObs> obs = observe_landmarks(rng, grid, gt, sensor, *landmarks);
+  if (sensor.type == "landmarks") {
+    step.obs = std::move(obs);
+    step.has_obs = true;
+    return;
   }
-  step.has_obs = true;
+  drop_ids(rng, sensor, obs, step);
+  step.has_detections = true;
+}
+
+// Occlusion by the grid's walls, taken as prisms of unbounded height.
+bool hidden_by(const ScanGrid& grid, const Vec3& eye, const Vec3& point) {
+  double dx = point[0] - eye[0];
+  double dy = point[1] - eye[1];
+  double dist = std::sqrt(dx * dx + dy * dy);
+  return raycast(grid, eye[0], eye[1], std::atan2(dy, dx), dist).has_value();
 }
 
 }  // namespace
@@ -189,15 +241,73 @@ bool landmark_visible(const ScanGrid& grid, const Point& from_pt, const Point& l
 
 Episode build_episode(const ScanGrid& grid, const std::vector<Point>& path, double step_meters,
                       const SensorConfig& sensor, const std::vector<Point>* landmarks,
-                      double sigma_xy, double sigma_theta, long long seed) {
-  std::vector<Pose> poses = resample(path, step_meters);
+                      double sigma_xy, double sigma_theta, long long seed,
+                      const LoopClosureConfig* loops, const CameraConfig* camera,
+                      const PointsConfig* points, const std::vector<Vec6>* poses3,
+                      const SplineConfig* spline, const ImuConfig* imu,
+                      const WorldConfig* world, const LidarConfig* lidar) {
+  std::vector<Pose> poses;
+  std::vector<Pose3> bodies;
+  std::optional<Spline> trajectory;
+  if (spline != nullptr) {
+    trajectory.emplace(*spline);
+    for (int t = 0; t < trajectory->steps(); ++t) {
+      poses.push_back(trajectory->planar_pose(trajectory->stamp(t)));
+      bodies.push_back(trajectory->pose(trajectory->stamp(t)));
+    }
+  } else if (poses3 != nullptr) {
+    for (const Vec6& p : *poses3) {
+      poses.push_back(Pose{p[0], p[1], wrap(p[5] * (kPi / 180.0))});
+      bodies.push_back(from_degrees(p));
+    }
+  } else {
+    poses = resample(path, step_meters);
+    for (const Pose& p : poses) bodies.push_back(lift(p));
+  }
+  std::optional<ImuSimulator> imu_sim;
+  if (imu != nullptr) {
+    if (!trajectory) throw std::runtime_error("an imu needs a spline trajectory");
+    imu_sim.emplace(*imu, *trajectory, seed);
+  }
+  std::optional<World> surfaces;
+  if (world != nullptr) surfaces.emplace(*world);
+  std::optional<LidarSimulator> lidar_sim;
+  if (lidar != nullptr) {
+    if (!trajectory || !surfaces) {
+      throw std::runtime_error("a lidar needs a spline trajectory and a world");
+    }
+    lidar_sim.emplace(*lidar, *surfaces, *trajectory, seed);
+  }
   Rng rng(seed);
+  std::optional<LoopClosureSimulator> loop_sim;
+  if (loops != nullptr) loop_sim.emplace(*loops, poses, seed);
   Episode ep;
   if (landmarks != nullptr) {
     ep.has_landmarks = true;
     ep.landmarks = *landmarks;
   }
   ep.grid = &grid;
+  if (points != nullptr) {
+    ep.has_points = true;
+    ep.points = place_points(*points, grid, seed);
+  }
+  if (trajectory) {
+    ep.start = StartState{bodies.front(), trajectory->state(0.0).velocity};
+    ep.tick = trajectory->tick();
+  }
+  if (lidar != nullptr) ep.lidar = *lidar;
+  std::optional<CameraSimulator> camera_sim;
+  if (camera != nullptr) {
+    ep.body_camera = camera_pose(Pose3{}, *camera);
+    if (points == nullptr) throw std::runtime_error("a camera needs points to look at");
+    if (camera->descriptor_flip.has_value()) {
+      ep.descriptors = place_descriptors(ep.points.size(), seed);
+    }
+    auto blocked = [&grid, &surfaces](const Vec3& eye, const Vec3& p) {
+      return surfaces ? surfaces->blocked(eye, p) : hidden_by(grid, eye, p);
+    };
+    camera_sim.emplace(*camera, ep.points, ep.descriptors, blocked, seed);
+  }
   bool has_odom = false;
   Twist u_arriving{0.0, 0.0, 0.0};
   int last = static_cast<int>(poses.size()) - 1;
@@ -205,7 +315,14 @@ Episode build_episode(const ScanGrid& grid, const std::vector<Point>& path, doub
     Step step;
     step.t = t;
     step.gt = poses[static_cast<size_t>(t)];
-    observe(rng, grid, step.gt, sensor, landmarks, step);
+    if (t % sensor.every == 0) observe(rng, grid, step.gt, sensor, landmarks, step);
+    const Pose3& body = bodies[static_cast<size_t>(t)];
+    if (poses3 != nullptr || trajectory) step.gt3 = body;
+    if (trajectory) step.stamp = trajectory->stamp(t);
+    if (imu_sim) imu_sim->observe(step);
+    if (lidar_sim) step.cloud = lidar_sim->at(t);
+    if (camera_sim && t % camera->every == 0) camera_sim->observe(camera_pose(body, *camera), step);
+    if (loop_sim.has_value()) loop_sim->observe(step);
     if (has_odom) {
       step.odom = u_arriving;
       step.has_odom = true;

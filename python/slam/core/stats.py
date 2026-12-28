@@ -1,9 +1,10 @@
 """Core statistics — the fixed-formula helpers every estimator shares (mirrors C++
 ``core/stats.hpp`` and the web engine's ``libs/stats.ts``, operation for operation).
 
-One function lives here: the inverse standard-normal CDF (the probit) by Acklam's
-rational approximation — the piece of mathematics KLD-sampling needs to turn a
-probability into a chi-square quantile. The coefficients are Acklam's published
+The inverse standard-normal CDF (the probit) uses Acklam's rational approximation —
+the piece of mathematics KLD-sampling needs to turn a probability into a chi-square
+quantile. The normal and chi-square CDFs come from one regularized incomplete gamma
+function, because JavaScript has no erf and all three languages must agree. The coefficients are Acklam's published
 constants verbatim; the branch structure and operation order ARE the contract, so
 all three languages round identically (log/sqrt bind to the same libSystem scalar
 calls / hardware instructions as CPython's math module).
@@ -68,3 +69,74 @@ def inv_norm_cdf(p: float) -> float:
     r = q * q
     return (((((_A1 * r + _A2) * r + _A3) * r + _A4) * r + _A5) * r + _A6) * q / \
            (((((_B1 * r + _B2) * r + _B3) * r + _B4) * r + _B5) * r + 1.0)
+
+
+def _incomplete_gamma(half_dof: int, x: float) -> tuple[float, float]:
+    """Regularized incomplete gamma functions (P, Q) at a = half_dof / 2, with P + Q = 1.
+
+    The series converges fast for x < a + 1, the continued fraction (modified Lentz) for
+    larger x. Each returns the smaller tail directly, so no digits cancel there."""
+    if x <= 0.0:
+        return 0.0, 1.0
+    a = 0.5 * half_dof
+    # ln Gamma(a) by recurrence from Gamma(1/2) = sqrt(pi) and Gamma(1) = 1.
+    k = 0.5 if half_dof % 2 else 1.0
+    log_gamma = 0.5 * math.log(math.pi) if half_dof % 2 else 0.0
+    while k < a:
+        log_gamma += math.log(k)
+        k += 1.0
+    scale = math.exp(a * math.log(x) - x - log_gamma)
+    if x < a + 1.0:
+        term = 1.0 / a
+        total = term
+        n = a
+        while term > 1e-17 * total:
+            n += 1.0
+            term *= x / n
+            total += term
+        return scale * total, 1.0 - scale * total
+    b = x + 1.0 - a
+    d = 1.0 / b
+    c = math.inf
+    value = d
+    i = 0.0
+    change = 0.0
+    while abs(change - 1.0) > 1e-15:
+        i += 1.0
+        numerator = i * (a - i)
+        b += 2.0
+        d = 1.0 / (numerator * d + b)
+        c = b + numerator / c
+        change = c * d
+        value *= change
+    return 1.0 - scale * value, scale * value
+
+
+def normal_cdf(z: float) -> float:
+    """Standard normal CDF."""
+    tail = 0.5 * _incomplete_gamma(1, 0.5 * z * z)[1]
+    return tail if z < 0.0 else 1.0 - tail
+
+
+def chi2_cdf(x: float, dof: int) -> float:
+    """CDF of the chi-square distribution with ``dof`` degrees of freedom."""
+    if dof < 1:
+        raise ValueError(f"chi2_cdf: dof must be at least 1, got {dof}")
+    return _incomplete_gamma(dof, 0.5 * x)[0]
+
+
+def chi2_quantile(p: float, dof: int) -> float:
+    """The x with chi2_cdf(x, dof) = p, by bisection down to neighboring doubles."""
+    if not 0.0 <= p < 1.0:
+        raise ValueError(f"chi2_quantile: p must be in [0, 1), got {p}")
+    lo, hi = 0.0, float(dof)
+    while chi2_cdf(hi, dof) < p:
+        hi *= 2.0
+    while True:
+        mid = 0.5 * (lo + hi)
+        if mid <= lo or mid >= hi:
+            return lo
+        if chi2_cdf(mid, dof) < p:
+            lo = mid
+        else:
+            hi = mid

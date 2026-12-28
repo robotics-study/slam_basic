@@ -51,5 +51,11 @@
     "sigma_xy": 0.05,
     "sigma_theta": 0.035
   },
+  "loop_closures": {
+    "radius": 0.75,
+    "min_gap": 20,
+    "sigma_xy": 0.05,
+    "sigma_theta": 0.02
+  },
   "seed": 42
 }

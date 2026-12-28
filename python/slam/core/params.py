@@ -109,11 +109,13 @@ class ParamSet:
         # A config declares which family (site section) its algorithm belongs to —
         # a config declaring anything else is stale. Mirrored in C++.
         if raw["section"] not in (
+            "foundations",
             "filtering",
             "registration",
             "features",
             "filter_based",
             "graph_based",
+            "inertial",
         ):
             raise ParamError(f"param error: unknown section {raw['section']!r}")
         # Scenario slugs this algorithm runs on — required, list of strings

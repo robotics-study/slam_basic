@@ -6,9 +6,10 @@ namespace slam::core {
 // python/slam/core/stats.py and the web engine's libs/stats.ts, operation for
 // operation).
 //
-// One function lives here: the inverse standard-normal CDF (the probit) by Acklam's
-// rational approximation — the piece of mathematics KLD-sampling needs to turn a
-// probability into a chi-square quantile. The coefficients are Acklam's published
+// The inverse standard-normal CDF (the probit) uses Acklam's rational approximation —
+// the piece of mathematics KLD-sampling needs to turn a probability into a chi-square
+// quantile. The normal and chi-square CDFs come from one regularized incomplete gamma
+// function, because JavaScript has no erf and all three languages must agree. The coefficients are Acklam's published
 // constants verbatim; the branch structure and operation order ARE the contract, so
 // all three languages round identically (log/sqrt bind to the same libSystem scalar
 // calls / hardware instructions as CPython's math module — no dlsym routing needed:
@@ -55,5 +56,12 @@ inline constexpr double kPLow = 0.02425;
 // central region uses the q = p − 0.5 rational. At p = 0.5 exactly: q = 0, so the
 // result is exactly +0.0.
 double inv_norm_cdf(double p);
+
+double normal_cdf(double z);
+// CDF of the chi-square distribution with dof degrees of freedom. Throws for dof < 1.
+double chi2_cdf(double x, int dof);
+// The x with chi2_cdf(x, dof) = p, by bisection down to neighboring doubles. Throws for p
+// outside [0, 1).
+double chi2_quantile(double p, int dof);
 
 }  // namespace slam::core

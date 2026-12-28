@@ -2,6 +2,7 @@
 // stream. These constants ARE the contract — identical to the Python goldens; if a
 // golden changes, every language mirror breaks on purpose.
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 
@@ -76,4 +77,39 @@ TEST(Rng, GaussianStatisticsSanity) {
   double var = sum_sq / n - mean * mean;
   EXPECT_LT(std::abs(mean), 0.05);
   EXPECT_LT(std::abs(var - 1.0), 0.1);
+}
+
+TEST(Rng, CertainOutcomesConsumeNoDraw) {
+  Rng r(42);
+  EXPECT_TRUE(r.bernoulli(1.0));
+  EXPECT_FALSE(r.bernoulli(0.0));
+  EXPECT_EQ(r.poisson(0.0), 0);
+  EXPECT_EQ(r.uniform01(), Rng(42).uniform01());
+}
+
+TEST(Rng, BernoulliBelowPoissonStatistics) {
+  Rng r(3);
+  const int n = 20000;
+  int hits = 0;
+  for (int i = 0; i < n; ++i) hits += r.bernoulli(0.3);
+  EXPECT_NEAR(static_cast<double>(hits) / n, 0.3, 0.012);
+  std::array<int, 5> counts{};
+  for (int i = 0; i < n; ++i) ++counts.at(static_cast<size_t>(r.below(5)));
+  for (int c : counts) EXPECT_NEAR(static_cast<double>(c) / n, 0.2, 0.012);
+  double sum = 0.0, sum_sq = 0.0;
+  for (int i = 0; i < n; ++i) {
+    double k = r.poisson(2.5);
+    sum += k;
+    sum_sq += k * k;
+  }
+  EXPECT_NEAR(sum / n, 2.5, 0.05);
+  EXPECT_NEAR(sum_sq / n - (sum / n) * (sum / n), 2.5, 0.12);
+}
+
+TEST(Rng, SubstreamGolden) {
+  // The Python test_rng pins the same values.
+  EXPECT_EQ(slam::core::substream(42, slam::core::Stream::LOOP_TRUE).next_u64(),
+            0x93BE8420BB55B94CULL);
+  EXPECT_EQ(slam::core::substream(42, slam::core::Stream::LOOP_RANDOM).next_u64(),
+            0x2CE02C4EE4D2EA09ULL);
 }

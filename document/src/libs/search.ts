@@ -32,7 +32,7 @@ function buildIndex(lang: Lang): SearchEntry[] {
     for (const a of algorithms) {
         if (!a.contents) continue   // 집필된 페이지만 검색 대상
         const title = pick(lang, a.title)
-        entries.push({title, crumb: "Algorithm", slug: a.slug, text: `${title} ${a.slug}`})
+        entries.push({title, crumb: a.variant === "theory" ? "Theory" : "Algorithm", slug: a.slug, text: `${title} ${a.slug}`})
         for (const s of a.sections ?? []) {
             const sec = pick(lang, s)
             entries.push({title: sec, crumb: title, slug: a.slug, anchor: slugify(sec), text: sec})

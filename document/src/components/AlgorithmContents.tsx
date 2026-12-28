@@ -4,19 +4,10 @@ import algorithms from "../pages/algorithms";
 import {SECTIONS} from "../pages/algorithms/roadmap";
 import {useAlgoNav} from "../libs/nav";
 import {useLang, useTr, pick} from "../libs/i18n";
-
-const REPO = "https://github.com/robotics-study/slam_basic"
-
-// supportedExample(python/c++) → 실제 구현 파일로 가는 chip 링크. 알고리즘 파일은
-// python/slam/<section>/<slug>.py · cpp/include/slam/<section>/<slug>.hpp 에 있다.
-const codeLinkFor = (algo: IAlgoData, language: string): string | null => {
-    if (language === "c++") return `${REPO}/blob/main/cpp/include/slam/${algo.section}/${algo.slug}.hpp`
-    if (language === "python") return `${REPO}/blob/main/python/slam/${algo.section}/${algo.slug}.py`
-    return null
-}
+import {REPO, sourceLinks} from "../libs/source";
 
 const AlgorithmContents = (algo: IAlgoData) => {
-    const {title, slug, contents: Contents, supportedExample} = algo
+    const {title, slug, contents: Contents, variant} = algo
     const {go, goSection} = useAlgoNav()
     const {lang} = useLang()
     const t = useTr()
@@ -30,12 +21,7 @@ const AlgorithmContents = (algo: IAlgoData) => {
     // eyebrow: 이 알고리즘이 속한 섹션의 이름.
     const secTitle = SECTIONS.find((s) => s.key === algo.section)!.title
 
-    const codeLinks = supportedExample
-        ? Object.entries(supportedExample)
-            .filter(([, v]) => v)
-            .map(([language]) => ({language, href: codeLinkFor(algo, language)}))
-            .filter((l): l is {language: string; href: string} => !!l.href)
-        : []
+    const codeLinks = sourceLinks(algo)
 
     return (
         <main className="content">
@@ -51,8 +37,10 @@ const AlgorithmContents = (algo: IAlgoData) => {
                                 {language}
                             </a>
                         ))}
-                        <a href={`${REPO}/blob/main/python/slam/demos/demo_${slug}.py`}
-                           target="_blank" rel="noopener noreferrer">demo</a>
+                        {variant !== "theory" && (
+                            <a href={`${REPO}/blob/main/python/slam/demos/demo_${slug}.py`}
+                               target="_blank" rel="noopener noreferrer">demo</a>
+                        )}
                     </div>
                 )}
 

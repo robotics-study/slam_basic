@@ -1,0 +1,69 @@
+# spa — Sparse Pose Adjustment(Konolige et al., IROS 2010). graph_based 섹션의 첫 알고리즘이다.
+# 노드는 스텝마다 하나씩인 pose, edge는 연속한 두 pose 사이의 odometry와 front end가 준 loop closure다.
+# 모든 step이 끝난 뒤 finalize 에서 전체 trajectory를 한꺼번에 최적화한다.
+#
+# loop closure는 시나리오의 loop_closures 블록이 시뮬레이션한 입력이고, 이 알고리즘은 모두 옳다고 믿는다.
+algorithm: spa
+section: graph_based
+params:
+  - name: x0
+    type: float
+    default: 1.875
+    description: start pose의 x. demo 가 시나리오의 첫 GT pose로 채운다.
+  - name: y0
+    type: float
+    default: 1.375
+    description: start pose의 y. 위와 같다.
+  - name: theta_deg
+    type: float
+    default: 90.0
+    description: 출발 heading(도). 위와 같다.
+  - name: sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 1.0
+    description: odometry 제약의 위치 σ(m). information은 1/σ² 이므로 0 은 허용하지 않는다.
+  - name: sigma_theta
+    type: float
+    default: 0.035
+    min: 0.0001
+    max: 3.14159265358979
+    description: odometry 제약의 heading σ(rad).
+  - name: loop_sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 1.0
+    description: loop closure 제약의 위치 σ(m). 시나리오의 loop_closures.sigma_xy 와 같은 값을 선언한다.
+  - name: loop_sigma_theta
+    type: float
+    default: 0.02
+    min: 0.0001
+    max: 3.14159265358979
+    description: loop closure 제약의 heading σ(rad).
+  - name: method
+    type: enum
+    choices: [lm, gn]
+    default: lm
+    description: lm = Levenberg-Marquardt(cost가 줄어든 step만 받아들인다), gn = Gauss-Newton.
+  - name: lambda_init
+    type: float
+    default: 1.0e-04
+    min: 1.0e-12
+    max: 1.0e+06
+    description: LM 의 초기 damping λ. H 의 대각 원소에 (1 + λ) 를 곱한다. gn 에서는 쓰지 않는다.
+  - name: max_iterations
+    type: int
+    default: 50
+    min: 0
+    max: 1000
+    description: 최적화 반복의 상한. 0 이면 초기값(dead reckoning)을 그대로 돌려준다.
+  - name: step_tolerance
+    type: float
+    default: 1.0e-08
+    min: 1.0e-12
+    max: 1.0
+    description: 증분 Δ 의 2-norm이 이 값보다 작으면 수렴으로 본다.
+scenarios:
+  - loop01_ring

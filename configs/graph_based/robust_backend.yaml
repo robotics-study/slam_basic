@@ -1,0 +1,84 @@
+# robust_backend — 잘못된 loop closure가 섞인 pose graph를 최적화하는 방법들의 비교. 그래프와 solver는 spa 와 같고,
+# loop closure의 오차를 다루는 방식만 다르다. odometry에는 outlier가 없으므로 항상 제곱 오차를 쓴다.
+algorithm: robust_backend
+section: graph_based
+params:
+  - name: x0
+    type: float
+    default: 1.875
+    description: start pose의 x. demo 가 시나리오의 첫 GT pose로 채운다.
+  - name: y0
+    type: float
+    default: 1.375
+    description: start pose의 y. 위와 같다.
+  - name: theta_deg
+    type: float
+    default: 90.0
+    description: 출발 heading(도). 위와 같다.
+  - name: sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 1.0
+    description: odometry 제약의 위치 σ(m). information은 1/σ² 이므로 0 은 허용하지 않는다.
+  - name: sigma_theta
+    type: float
+    default: 0.035
+    min: 0.0001
+    max: 3.14159265358979
+    description: odometry 제약의 heading σ(rad).
+  - name: loop_sigma_xy
+    type: float
+    default: 0.05
+    min: 0.0001
+    max: 1.0
+    description: loop closure 제약의 위치 σ(m). 시나리오의 loop_closures.sigma_xy 와 같은 값을 선언한다.
+  - name: loop_sigma_theta
+    type: float
+    default: 0.02
+    min: 0.0001
+    max: 3.14159265358979
+    description: loop closure 제약의 heading σ(rad).
+  - name: method
+    type: enum
+    choices: [quadratic, huber, cauchy, switchable, dcs, max_mixture, gnc, pcm]
+    default: gnc
+    description: >-
+      quadratic = 보호 없음, huber/cauchy = M-estimator, switchable = switchable constraints, dcs = dynamic covariance
+      scaling, max_mixture = null hypothesis를 둔 max-mixture, gnc = truncated least squares의 graduated non-convexity,
+      pcm = pairwise consistent measurement set maximization.
+  - name: threshold
+    type: float
+    default: 11.345
+    min: 0.001
+    max: 1000.0
+    description: >-
+      χ² 단위의 문턱값. 11.345 는 자유도 3 인 chi-square 분포의 99 % 분위수다. huber 의 k², cauchy 의 c², switchable 과
+      dcs 의 Φ, gnc 의 c̄², pcm 의 γ 로 쓴다.
+  - name: null_weight
+    type: float
+    default: 0.1
+    min: 1.0e-12
+    max: 0.999
+    description: max_mixture 전용. null hypothesis의 mixture weight.
+  - name: null_scale
+    type: float
+    default: 1.0e-07
+    min: 1.0e-12
+    max: 0.999
+    description: max_mixture 전용. null hypothesis의 information에 곱하는 배율.
+  - name: max_iterations
+    type: int
+    default: 100
+    min: 0
+    max: 1000
+    description: 최적화 반복의 상한. 0 이면 초기값(dead reckoning)을 그대로 돌려준다.
+  - name: step_tolerance
+    type: float
+    default: 1.0e-08
+    min: 1.0e-12
+    max: 1.0
+    description: 증분 Δ 의 2-norm이 이 값보다 작으면 수렴으로 본다.
+scenarios:
+  - loop01_wrong_loops
+  - loop01_ambiguous_places

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "slam/core/least_squares.hpp"
 #include "slam/core/types.hpp"
 
 namespace slam::core {
@@ -39,5 +40,48 @@ std::optional<double> landmark_rmse(const std::vector<LandmarkEstimate>& estimat
 // only when the result carries a grid, landmark_rmse only when both sides carry
 // landmarks and at least one id matches.
 std::map<std::string, double> evaluate(const EstimateResult& result, const Episode& episode);
+
+// The functions below are not part of that bundle. They evaluate a trajectory whose reference
+// frame is not fixed by the sensors (alignment), keep translation and rotation apart
+// (relative errors over a distance), and test a covariance (NEES).
+
+// x -> scale R(theta) x + (x, y).
+struct Similarity {
+  double scale = 1.0;
+  double theta = 0.0;
+  double x = 0.0;
+  double y = 0.0;
+};
+// The transformation of the estimate that minimizes the summed squared distance of the
+// positions: the planar case of Umeyama (TPAMI 1991). Without distinct positions every
+// rotation is optimal, and the identity is returned.
+Similarity align(const std::vector<Pose>& poses, const std::vector<Pose>& gts,
+                 bool with_scale = false);
+Pose transformed(const Similarity& t, const Pose& p);
+// Absolute trajectory error after the best alignment of the whole trajectory.
+double aligned_ate_rmse(const std::vector<Pose>& poses, const std::vector<Pose>& gts,
+                        bool with_scale = false);
+
+// RMSE of the translation (m) and of the rotation (rad) over `pairs` sub-trajectories.
+struct RelativeError {
+  double translation = 0.0;
+  double rotation = 0.0;
+  int pairs = 0;
+};
+// Errors of the relative poses over sub-trajectories in which the ground truth travels
+// `distance` meters (Zhang & Scaramuzza, IROS 2018). Every pose starts one. Throws if the
+// trajectory is shorter.
+RelativeError relative_error(const std::vector<Pose>& poses, const std::vector<Pose>& gts,
+                             double distance);
+
+// Normalized estimation error squared, e^T P^-1 e. Throws if P is not positive definite.
+double nees(const Vector& error, const Matrix& covariance);
+struct Interval {
+  double low = 0.0;
+  double high = 0.0;
+};
+// Two-sided interval that holds the mean NEES of `runs` independent runs of a consistent
+// estimator with probability `confidence`.
+Interval nees_bounds(int dof, int runs, double confidence = 0.95);
 
 }  // namespace slam::core

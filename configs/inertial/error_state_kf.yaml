@@ -1,0 +1,133 @@
+# error_state_kf — IMU로 propagation하고 카메라로 보정하는 error-state Kalman filter(Solà, arXiv:1711.02508).
+# measurement update는 iterated update다(Bell & Cathey, IEEE TAC 1993). iterations 가 1 이면 error-state EKF와 같다.
+# 상태는 rotation, position, velocity, gyroscope bias, accelerometer bias, gravity 이고 error는 18차원이다.
+# 카메라가 보는 점의 위치와 id는 주어진다. 따라서 SLAM이 아니라 알려진 지도에서의 localization이다.
+#
+# start state는 시나리오의 값이고, heading만 yaw_error_deg 만큼 틀어 놓는다. 이 오차가 크면 첫 update의
+# measurement model이 강하게 비선형이 되어 EKF와 iterated update의 결과가 갈린다.
+algorithm: error_state_kf
+section: inertial
+params:
+  - name: sigma_gyro
+    type: float
+    default: 0.002
+    min: 0.0
+    description: gyroscope의 noise density(rad/s/√Hz). demo가 시나리오의 imu 블록에서 주입한다.
+  - name: sigma_accel
+    type: float
+    default: 0.02
+    min: 0.0
+    description: accelerometer의 noise density(m/s²/√Hz). demo가 주입한다.
+  - name: sigma_gyro_walk
+    type: float
+    default: 0.0001
+    min: 0.0
+    description: gyroscope bias의 random walk density(rad/s²/√Hz). demo가 주입한다.
+  - name: sigma_accel_walk
+    type: float
+    default: 0.001
+    min: 0.0
+    description: accelerometer bias의 random walk density(m/s³/√Hz). demo가 주입한다.
+  - name: gravity
+    type: float
+    default: 9.81
+    min: 0.0
+    description: 중력 가속도의 크기(m/s²). demo가 주입한다.
+  - name: width
+    type: int
+    default: 640
+    min: 1
+    description: 영상의 폭(pixel). demo가 시나리오의 camera 블록에서 주입한다.
+  - name: height
+    type: int
+    default: 480
+    min: 1
+    description: 영상의 높이(pixel). demo가 주입한다.
+  - name: fx
+    type: float
+    default: 420.0
+    min: 1.0
+    description: 가로 focal length(pixel). demo가 주입한다.
+  - name: fy
+    type: float
+    default: 420.0
+    min: 1.0
+    description: 세로 focal length(pixel). demo가 주입한다.
+  - name: cx
+    type: float
+    default: 320.0
+    description: principal point의 u(pixel). demo가 주입한다.
+  - name: cy
+    type: float
+    default: 240.0
+    description: principal point의 v(pixel). demo가 주입한다.
+  - name: sigma_pixel
+    type: float
+    default: 1.0
+    min: 0.01
+    description: 픽셀 좌표의 noise σ(pixel). demo가 주입한다.
+  - name: iterations
+    type: int
+    default: 20
+    min: 1
+    max: 100
+    description: measurement update 한 번의 최대 iteration 수. 1 이면 error-state EKF다.
+  - name: tolerance
+    type: float
+    default: 0.000001
+    min: 0.0
+    description: increment의 모든 성분이 이 값 이하면 iteration을 멈춘다(rad, m, m/s 등 각 성분의 단위).
+  - name: gate_probability
+    type: float
+    default: 0.999
+    min: 0.5
+    max: 0.999999
+    description: innovation gate의 확률. 옳은 match가 gate를 통과할 확률이며, 자유도 2의 chi-square quantile로 바꾸어 쓴다.
+  - name: min_depth
+    type: float
+    default: 0.1
+    min: 0.001
+    description: 예측한 점의 depth가 이 값(m)보다 작으면 그 feature를 쓰지 않는다. depth 0 근처에서는 projection의 Jacobian이 발산한다.
+  - name: yaw_error_deg
+    type: float
+    default: 20.0
+    min: -180.0
+    max: 180.0
+    description: 필터의 시작 heading을 시나리오의 start state에서 이만큼(도) 틀어 놓는다.
+  - name: sigma_yaw_deg
+    type: float
+    default: 20.0
+    min: 0.0
+    description: 시작 heading의 표준편차(도). yaw_error_deg 와 같은 크기로 두어야 필터의 가정이 실제 오차와 맞는다.
+  - name: sigma_tilt_deg
+    type: float
+    default: 1.0
+    min: 0.0
+    description: 시작 자세의 각 body 축에 대한 표준편차(도).
+  - name: sigma_position
+    type: float
+    default: 0.05
+    min: 0.0
+    description: 시작 position의 표준편차(m).
+  - name: sigma_velocity
+    type: float
+    default: 0.05
+    min: 0.0
+    description: 시작 velocity의 표준편차(m/s).
+  - name: sigma_gyro_bias
+    type: float
+    default: 0.02
+    min: 0.0
+    description: gyroscope bias의 시작 표준편차(rad/s). bias의 시작 추정은 0 이다.
+  - name: sigma_accel_bias
+    type: float
+    default: 0.15
+    min: 0.0
+    description: accelerometer bias의 시작 표준편차(m/s²). bias의 시작 추정은 0 이다.
+  - name: sigma_gravity
+    type: float
+    default: 0.0
+    min: 0.0
+    description: gravity 벡터의 시작 표준편차(m/s²). 0 이면 gravity를 아는 값으로 고정한다.
+scenarios:
+  - room03_camera_imu

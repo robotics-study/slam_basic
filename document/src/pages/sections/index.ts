@@ -12,6 +12,19 @@ export interface ISectionIntro {
 }
 
 const data: ISectionIntro[] = [
+    // 뒤의 섹션이 공통으로 쓰는 문제 정의와 확률·최적화 도구.
+    {
+        key: "foundations",
+        contents: lazy(() => import("./Foundations")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "Gaussian Errors and Their Covariance", ko: "Gaussian 오차와 covariance"},
+            {en: "Propagating an Error Through a Function", ko: "함수를 통과한 오차"},
+            {en: "Marginal and Conditional of a Gaussian", ko: "Gaussian의 marginal과 conditional"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
+            {en: "References", ko: "References"},
+        ],
+    },
     // 뿌리 — localization 과 mapping 을 따로 다루는 recursive Bayes filter.
     {
         key: "filtering",
@@ -71,10 +84,21 @@ const data: ISectionIntro[] = [
         contents: lazy(() => import("./GraphBased")),
         sections: [
             {en: "The Problem", ko: "문제 정의"},
-            {en: "Gauss-Newton on a Graph", ko: "그래프에서의 Gauss-Newton"},
-            {en: "Pose Graphs Solved by Hand", ko: "손으로 푸는 pose graph"},
             {en: "Keeping Past Poses as Variables", ko: "과거 pose를 변수로 남기기"},
+            {en: "Contents of This Section", ko: "이 섹션의 구성"},
             {en: "Loop Closure in Practice", ko: "실제 시스템의 loop closure"},
+            {en: "References", ko: "References"},
+        ],
+    },
+    // 카메라 영상 속의 점에서 카메라의 움직임과 3D 점을 구하는 기하.
+    {
+        key: "visual_geometry",
+        contents: lazy(() => import("./VisualGeometry")),
+        sections: [
+            {en: "The Problem", ko: "문제 정의"},
+            {en: "A Pixel as a Ray", ko: "광선으로 본 픽셀"},
+            {en: "Structure and Motion from Two Images", ko: "두 영상에서 구하는 구조와 움직임"},
+            {en: "Pages in This Section", ko: "이 섹션의 페이지"},
             {en: "References", ko: "References"},
         ],
     },

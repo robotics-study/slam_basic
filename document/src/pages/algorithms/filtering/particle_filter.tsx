@@ -4,6 +4,7 @@ import Terms from "../../../components/math/Terms";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
 import CodeTabs from "../../../components/CodeTabs";
+import PageLink from "../../../components/PageLink";
 import {SandboxScene} from "../../../components/panels/Sandbox";
 import {runParticleFilter} from "../../../libs/algorithms/particle-filter";
 import pyImpl from "../../../../../python/slam/filtering/particle_filter.py?raw";
@@ -851,13 +852,13 @@ const ParticleFilterPage = () => {
                     <p>
                         For an accurate sensor the number rises by a constant factor with every added dimension, here
                         about 7. A pose with three coordinates is feasible. A map in the state is not, which is why
-                        FastSLAM samples only the trajectory.
+                        <PageLink slug="fastslam_1">FastSLAM</PageLink> samples only the trajectory.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         센서가 정확하면 차원이 하나 늘 때마다 필요한 수가 일정한 배수로 커진다. <InlineMath math="s = 0.1"/>에서는 약 7배다. 좌표가 세 개인
-                        pose는 감당할 수 있지만 지도까지 상태에 넣을 수는 없다. FastSLAM이 trajectory만 sampling하는 이유다.
+                        pose는 감당할 수 있지만 지도까지 상태에 넣을 수는 없다. <PageLink slug="fastslam_1">FastSLAM</PageLink>이 trajectory만 sampling하는 이유다.
                     </p>
                 </>}
             />
@@ -871,7 +872,8 @@ const ParticleFilterPage = () => {
                         <InlineMath math="\sigma_r"/> is small, a particle survives a scan only if its predicted ranges agree
                         with the observed ones to within a few centimeters on every beam. Samples drawn uniformly over
                         (cell × full heading) rarely land that close to the truth. The filter then follows whichever particle happened to be closest, and the result changes with the seed. With coarse sampling, one needs
-                        a broad likelihood, more particles, or a better proposal distribution.
+                        a broad likelihood, more particles, or a better proposal distribution. Other measurement models
+                        and their smoothness are compared on the page <PageLink slug="range_models"/>.
                     </p>
                     <p>
                         A broad likelihood has a cost. It gives similar scores to all particles near the truth, so the
@@ -893,7 +895,8 @@ const ParticleFilterPage = () => {
                         노이즈보다 여섯 배 크다. 일부러 크게 잡은 값이다. <InlineMath math="\sigma_r"/>이 작으면 모든 빔에서
                         예측 거리가 관측과 몇 cm 안으로 맞는 particle만 살아남는다. (셀 × 전체 heading)에서 균일하게 뽑은 sample이
                         참값에 그만큼 가까이 놓이는 일은 드물다. 그러면 필터는 우연히 가장 가까웠던 particle만 따라가고, 결과가
-                        시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다.
+                        시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다. 다른 measurement
+                        model과 그 매끄러움은 <PageLink slug="range_models"/> 페이지에서 비교한다.
                     </p>
                     <p>
                         likelihood를 넓게 잡으면 손해도 있다. 참값 근처의 particle들이 모두 비슷한 점수를 받으므로, 유효한 빔이{" "}

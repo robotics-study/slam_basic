@@ -1,11 +1,12 @@
-import {ReactNode, useEffect, useMemo, useState} from "react";
+import {ReactNode, useEffect, useState} from "react";
 import CanvasFigure, {modalCanvasSize} from "../CanvasFigure";
 import TracePlayer from "../player/TracePlayer";
 import {fieldAspect, wholeOf} from "../3d/Field";
 import {groundOf} from "../player/SlamField";
 import {loadScenario, LoadedScenario, ScenarioJson} from "../../libs/trace/load";
-import {buildScene} from "../../libs/trace/timeline";
+import {buildScene, SlamScene} from "../../libs/trace/timeline";
 import {cellToWorld, GridMap} from "../../libs/grid";
+import {groundTruth} from "../../libs/sim";
 import {ParamValue, Point, TraceEvent} from "../../libs/trace/types";
 import {useTr} from "../../libs/i18n";
 
@@ -17,18 +18,23 @@ import {useTr} from "../../libs/i18n";
 export interface ScenarioPreset {
     // maps/scenarios/<slug>.yaml 슬러그 (버튼 라벨과 동일).
     name: string;
+    // 이 시나리오에서만 다른 파라미터 초기값.
+    params?: Record<string, ParamValue>;
 }
 
 export interface ParamChip {
     key: string;
     label?: string;
     values: Array<number | boolean | string>;
+    // 값마다 버튼을 하나씩 둔다. 방법처럼 이름을 보고 골라야 하는 파라미터에 쓴다.
+    spread?: boolean;
 }
 
 // 데모 드라이버와 같은 주입 계약 (demos/demo_common.py): 선언된 센서 파라미터는
 // 시나리오의 센서 블록에서, seed 는 시나리오의 seed 로 채워진다 — 기본값은 자리채우기일
 // 뿐이고, 없는 필드를 선언한 것은 조용한 기본값이 아니라 오류다. (seed 는 확률적 알고리즘만 선언한다.)
-const SENSOR_KEYS = ["beams", "fov_deg", "range_max", "sigma_range", "sigma_bearing"] as const
+const SENSOR_KEYS = ["beams", "fov_deg", "range_max", "sigma_range", "sigma_bearing", "p_detect", "false_rate"] as const
+const CAMERA_KEYS = ["width", "height", "fx", "fy", "cx", "cy", "sigma_pixel", "baseline"] as const
 
 function injectSensor(defaults: Record<string, ParamValue>, scenario: ScenarioJson): Record<string, ParamValue> {
     const out = {...defaults}
@@ -39,6 +45,18 @@ function injectSensor(defaults: Record<string, ParamValue>, scenario: ScenarioJs
             if (v === undefined) throw new Error(`scenario sensor lacks "${key}" declared by the algorithm`)
             out[key] = v
         }
+    }
+    for (const key of CAMERA_KEYS) {
+        if (key in defaults) {
+            const v = scenario.camera?.[key]
+            if (v === undefined) throw new Error(`scenario camera lacks "${key}" declared by the algorithm`)
+            out[key] = v
+        }
+    }
+    // start pose는 안다고 가정하므로 시나리오의 첫 GT pose를 넣는다. 출발점이 다른 시나리오도 같은 기본값으로 돈다.
+    const [x, y, theta] = groundTruth(scenario.path, scenario.step_meters, scenario.poses3, scenario.spline).poses[0]
+    for (const [key, value] of Object.entries({x0: x, y0: y, theta_deg: theta * (180 / Math.PI)})) {
+        if (key in defaults) out[key] = value
     }
     return out
 }
@@ -58,15 +76,35 @@ const onPath = (map: GridMap, path: Point[], row: number, col: number): boolean 
 export interface SandboxProps {
     presets: ScenarioPreset[];
     // 라이브 엔진 — (맵, 시나리오, 파라미터) → trace 이벤트. 알고리즘 페이지가 모듈 상수로 넘긴다.
-    run: (grid: GridMap, scenario: ScenarioJson, params: Record<string, ParamValue>) => TraceEvent[];
+    // 오래 걸리는 엔진은 worker에서 돌리고 Promise를 돌려준다.
+    run: (grid: GridMap, scenario: ScenarioJson, params: Record<string, ParamValue>) => TraceEvent[] | Promise<TraceEvent[]>;
     // 데모 기본 파라미터 (configs yaml 의 기본값과 동일).
     params: Record<string, ParamValue>;
     // 클릭마다 사다리를 순환하는 파라미터 칩 — 없는 알고리즘은 칩 없이 프리셋만.
     chips?: ParamChip[];
     label: string;
+    // 벽이 추정에 영향을 주지 않는 알고리즘은 벽 그리기를 끈다.
+    walls?: boolean;
+    // 끝난 실행을 요약하는 그림. 플레이어 아래에 둔다.
+    summary?: (scene: SlamScene, params: Record<string, ParamValue>) => ReactNode;
 }
 
-export const SandboxScene = ({presets, run, params: defaultParams, chips = [], label}: SandboxProps) => {
+interface Run {
+    grid: GridMap;
+    scene: SlamScene;
+    params: Record<string, ParamValue>;
+    from: number;                      // 재생을 시작할 이벤트
+}
+
+// 주행이 끝난 뒤에 한꺼번에 최적화하는 추정기의 첫 iterate. 주행하면서 추정하는 알고리즘이면 0이다.
+const firstIterate = (scene: SlamScene): number => {
+    const [first, last] = [scene.trajectories.at(0), scene.steps.at(-1)]
+    return first && last && first.seq > last.seq ? first.seq : 0
+}
+
+export const SandboxScene = ({
+    presets, run, params: defaultParams, chips = [], label, walls = true, summary,
+}: SandboxProps) => {
     const t = useTr()
     const [presetName, setPresetName] = useState(presets[0].name)
     const [scenario, setScenario] = useState<ScenarioJson | null>(null)
@@ -79,14 +117,14 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
 
     useEffect(() => {
         let cancelled = false
-        const name = presets.find((p) => p.name === presetName)?.name ?? presets[0].name
-        loadScenario(name).then((l: LoadedScenario) => {
+        const preset = presets.find((p) => p.name === presetName) ?? presets[0]
+        loadScenario(preset.name).then((l: LoadedScenario) => {
             if (cancelled) return
             // 편집 대상 사본 (occupied 복사). 파라미터는 주입 계약대로 재구성 —
             // 프리셋마다 센서 기본값이 다르다 (corridor02 의 range_max 2.5 등).
             setGrid({...l.grid, occupied: [...l.grid.occupied]})
             setScenario(l.scenario)
-            setParams(injectSensor(defaultParams, l.scenario))
+            setParams(injectSensor({...defaultParams, ...preset.params}, l.scenario))
             setError(null)
         }).catch((e: unknown) => {
             if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -99,13 +137,26 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
 
     // 라이브: 맵/시나리오/파라미터가 바뀔 때마다 엔진을 다시 돌리고 재생이 0부터 돈다.
     // 엔진이 던지는 거부(센서 타입 불일치 등)는 크래시가 아니라 error 카드다.
-    const scene = useMemo(() => {
-        if (!scenario || !grid) return null
-        try {
-            return buildScene(run(grid, scenario, params))
-        } catch (e) {
-            setError(e instanceof Error ? e.message : String(e))
-            return null
+    // 새 결과가 나올 때까지 앞의 실행을 그대로 보여 준다. 지도와 scene은 항상 같은 실행의 것이어야 하므로 함께 둔다.
+    const [result, setResult] = useState<Run | null>(null)
+    const [running, setRunning] = useState(false)
+    useEffect(() => {
+        if (!scenario || !grid) return
+        let stale = false
+        setRunning(true)
+        const compute = async () => run(grid, scenario, params)
+        compute().then((events) => {
+            if (stale) return
+            const scene = buildScene(events)
+            // 파라미터만 바뀌었으면 주행은 앞의 실행과 같으므로, 최적화가 시작되는 곳부터 보여 준다.
+            setResult((prev) => ({grid, scene, params, from: prev?.grid === grid ? firstIterate(scene) : 0}))
+        }).catch((e: unknown) => {
+            if (!stale) setError(e instanceof Error ? e.message : String(e))
+        }).finally(() => {
+            if (!stale) setRunning(false)
+        })
+        return () => {
+            stale = true
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [scenario, grid, params])
@@ -142,9 +193,23 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
                     </button>
                 ))}
             </div>
-            {chips.length > 0 && (
+            {chips.filter((chip) => chip.spread).map((chip) => (
+                <div key={chip.key} className="flex items-center justify-center gap-1.5 flex-wrap">
+                    {chip.values.map((value) => (
+                        <button key={String(value)} type="button" aria-pressed={params[chip.key] === value}
+                                onClick={() => setParams((prev) => ({...prev, [chip.key]: value}))}
+                                className="px-1.5 py-0.5 rounded border border-border font-mono hover:bg-surface"
+                                style={params[chip.key] === value
+                                    ? {borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600}
+                                    : undefined}>
+                            {String(value)}
+                        </button>
+                    ))}
+                </div>
+            ))}
+            {chips.some((chip) => !chip.spread) && (
                 <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                    {chips.map((chip) => (
+                    {chips.filter((chip) => !chip.spread).map((chip) => (
                         <button key={chip.key} type="button" onClick={() => cycleParam(chip)}
                                 aria-label={t(`cycle ${chip.key}`, `${chip.key} 순환 변경`)}
                                 className="px-1.5 py-0.5 rounded border border-border font-mono tabular-nums hover:bg-surface">
@@ -164,10 +229,10 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
                     </svg>
                 </button>
             </div>
-            <div className="text-xs text-muted text-center">
+            {walls && <div className="text-xs text-muted text-center">
                 {t("Drag cells to draw or erase walls. The scan changes and the estimator runs again from step 0. The path of the robot stays free.",
                    "셀을 드래그하면 벽을 그리거나 지울 수 있다. 그때마다 스텝 0부터 다시 추정한다. 로봇이 지나가는 길에는 벽을 놓을 수 없다.")}
-            </div>
+            </div>}
         </div>
     )
 
@@ -181,11 +246,15 @@ export const SandboxScene = ({presets, run, params: defaultParams, chips = [], l
     }
 
     return (
-        <CanvasFigure label={label} modal={scene && grid ? (
-            <TracePlayer map={grid} scene={scene} panel={modalCanvasSize(fieldAspect(wholeOf(groundOf(grid)))).width}/>
+        <CanvasFigure label={label} modal={result ? (
+            <TracePlayer map={result.grid} scene={result.scene}
+                         panel={modalCanvasSize(fieldAspect(wholeOf(groundOf(result.grid)))).width}/>
         ) : undefined}>
-            {scene && grid
-                ? <TracePlayer map={grid} scene={scene} footer={controls} onPaintCell={paintCell}/>
+            {result
+                ? <div aria-busy={running} className={running ? "opacity-60 transition-opacity delay-150" : undefined}>
+                    <TracePlayer map={result.grid} scene={result.scene} from={result.from} onPaintCell={walls ? paintCell : undefined}
+                                 footer={<>{summary?.(result.scene, result.params)}{controls}</>}/>
+                </div>
                 : <div style={{minHeight: 340}} className="grid place-items-center text-sm text-muted">…</div>}
         </CanvasFigure>
     )

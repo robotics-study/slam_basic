@@ -1,0 +1,38 @@
+# loop01_ring 의 경로를 두 바퀴 돌며 loop closure 제약을 받는 pose graph 시나리오다. 둘째 바퀴의 pose 는 첫 바퀴의
+# pose 와 정확히 겹치므로(한 바퀴 29 m = 58 스텝) 올바른 제약은 둘째 바퀴에서만 생기고, 무작위로 잘못된 제약은
+# 과거가 min_gap 보다 길어진 뒤로 계속 생긴다. robust back end가 두 종류를 가려내야 한다.
+# p_false 만 바꾸면 odometry와 올바른 제약은 비트 단위로 그대로다(스트림이 따로 있다). 잘못된 제약의 비율에 따른
+# 결과를 같은 노이즈 위에서 비교할 수 있다.
+map: ../grid/loop01.yaml
+path:                        # 같은 직사각형을 두 바퀴
+  - [1.875, 1.375]
+  - [1.875, 7.625]
+  - [10.125, 7.625]
+  - [10.125, 1.375]
+  - [1.875, 1.375]
+  - [1.875, 7.625]
+  - [10.125, 7.625]
+  - [10.125, 1.375]
+  - [1.875, 1.375]
+step_meters: 0.5             # 116 이동 + 출발 = 117 스텝
+sensor:
+  type: landmarks            # 재생과 landmark 기반 추정기를 위한 관측 — pose graph 는 쓰지 않아도 된다
+  range_max: 6.0
+  sigma_range: 0.05
+  sigma_bearing: 0.03
+landmarks:                   # 중앙 블록의 네 모서리 바깥 (loop01_ring 과 같다)
+  - [3.375, 6.625]
+  - [8.625, 6.625]
+  - [3.375, 2.375]
+  - [8.625, 2.375]
+odom_noise:
+  sigma_xy: 0.05
+  sigma_theta: 0.035
+loop_closures:
+  radius: 0.75               # m
+  min_gap: 20                # 스텝(10 m) — 이보다 가까운 과거는 loop closure가 아니다
+  sigma_xy: 0.05             # m
+  sigma_theta: 0.02          # rad
+  p_detect: 0.3              # 둘째 바퀴의 59 스텝 가운데 약 18 스텝에서 제약이 생긴다
+  p_false: 0.1               # 스텝마다 10 % 로 무관한 두 장소를 잇는다
+seed: 42

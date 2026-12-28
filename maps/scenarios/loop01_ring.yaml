@@ -24,4 +24,9 @@ landmarks:                   # 중앙 블록의 네 모서리 바깥
 odom_noise:
   sigma_xy: 0.05
   sigma_theta: 0.035
+loop_closures:               # 마지막 두 스텝이 출발점에서 0.75 m 안에 있어 제약 두 개가 생긴다
+  radius: 0.75
+  min_gap: 20
+  sigma_xy: 0.05
+  sigma_theta: 0.02
 seed: 42

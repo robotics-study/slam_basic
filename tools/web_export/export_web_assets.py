@@ -129,7 +129,8 @@ def params_file(algo: str, overrides: dict[str, str], tmp: Path) -> Path:
     return out
 
 
-def export_trace(algo: str, scenario: Path, params_path: Path) -> None:
+def export_trace(algo: str, scenario: Path, params_path: Path | None) -> None:
+    """`params_path` is None for demo_episode, which runs no algorithm."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as tmp:
         trace = Path(tmp.name)
     try:
@@ -137,9 +138,10 @@ def export_trace(algo: str, scenario: Path, params_path: Path) -> None:
         cmd = [
             sys.executable, "-m", f"slam.demos.demo_{algo}",
             "--scenario", str(scenario),
-            "--params", str(params_path),
             "--trace", str(trace),
         ]
+        if params_path is not None:
+            cmd += ["--params", str(params_path)]
         subprocess.run(cmd, check=True, cwd=REPO,
                        env={**os.environ, "PYTHONPATH": str(REPO / "python")},
                        stdout=subprocess.DEVNULL)
@@ -169,6 +171,9 @@ def main() -> None:
     )
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                         help="param default override for the demo run (repeatable)")
+    parser.add_argument("--episodes", default="",
+                        help="comma-separated scenario slugs whose input stream is exported "
+                             "(the reference for the TypeScript simulator)")
     args = parser.parse_args()
     algos = [a for a in args.algos.split(",") if a]
     overrides = dict(kv.split("=", 1) for kv in args.set)
@@ -199,6 +204,8 @@ def main() -> None:
             for name in names:
                 export_trace(algo, REPO / "maps" / "scenarios" / f"{name}.yaml",
                              params_file(algo, overrides, Path(tmp)))
+    for name in [e for e in args.episodes.split(",") if e]:
+        export_trace("episode", REPO / "maps" / "scenarios" / f"{name}.yaml", None)
 
 
 if __name__ == "__main__":

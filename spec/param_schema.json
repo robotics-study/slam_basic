@@ -12,8 +12,8 @@
       "description": "알고리즘 식별자. 파일명(확장자 제외) 및 trace 의 algorithm 필드와 일치해야 한다."
     },
     "section": {
-      "enum": ["filtering", "registration", "features", "filter_based", "graph_based"],
-      "description": "알고리즘이 속한 계보 섹션(사이트의 섹션). configs 디렉토리 구조와 1:1 로 대응한다."
+      "enum": ["foundations", "filtering", "registration", "features", "filter_based", "graph_based", "inertial"],
+      "description": "알고리즘이 속한 계보 섹션(사이트의 섹션). configs 디렉토리 구조와 1:1 로 대응한다. foundations 는 추정기가 없는 이론 페이지의 섹션이라 대개 config 가 없다."
     },
     "scenarios": {
       "type": "array",

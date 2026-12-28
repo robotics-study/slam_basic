@@ -3,6 +3,7 @@ import {BlockMath, InlineMath} from "../../../components/math/Tex";
 import Terms from "../../../components/math/Terms";
 import Proof from "../../../components/math/Proof";
 import Pseudocode from "../../../components/Pseudocode";
+import PageLink from "../../../components/PageLink";
 import CodeTabs from "../../../components/CodeTabs";
 import {SandboxScene} from "../../../components/panels/Sandbox";
 import {runMcl} from "../../../libs/algorithms/mcl";
@@ -91,185 +92,41 @@ const MclPage = () => {
                 ["\\oplus", t("pose composition: the displacement is rotated by the heading of the particle before it is added", "pose의 합성. 이동량을 particle의 heading만큼 돌려서 더한다")],
             ]}/>
             <T
-                en={<>
-                    <p>
-                        Each step is Gaussian, but after several steps the distribution is not. Every particle travels
-                        along its own heading, so the cloud bends into an arc around the start. After{" "}
-                        <InlineMath math="n"/> steps of length <InlineMath math="s"/> without scans, the lateral
-                        standard deviation for small angles is
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        한 스텝의 노이즈는 Gaussian이지만 여러 스텝이 지난 뒤의 분포는 그렇지 않다. particle마다 자기 heading을 따라 가므로 전체가 출발점 둘레로 휘어진
-                        호 모양이 된다. 스캔 없이 길이 <InlineMath math="s"/>인 스텝을 <InlineMath math="n"/>번 움직였을 때, 각도가 작으면 옆 방향
-                        표준편차는 다음과 같다.
-                    </p>
-                </>}
-            />
-            <BlockMath math="\sigma_\perp = \sqrt{s^2\sigma_\theta^2\,\frac{(n-1)\,n\,(2n-1)}{6} + n\,\sigma_{xy}^2}"/>
-            <Terms items={[
-                ["\\sigma_\\perp", t("new term: standard deviation of the position across the direction of travel", "새로 추가된 항. 진행 방향에 수직인 위치의 표준편차")],
-                ["s,\\ n", t("step length (m) and number of steps", "스텝 길이(m)와 스텝 수")],
-                ["\\sigma_{xy},\\ \\sigma_\\theta", t("standard deviations of the motion noise per step", "스텝마다 더하는 motion noise의 표준편차")],
-            ]}/>
-            <T
-                en={<>
-                    <p>
-                        The first term collects the heading noise: the noise of a step is carried along all later
-                        steps. For <InlineMath math="n = 10"/>, <InlineMath math="s = 0.5"/> m and{" "}
-                        <InlineMath math="\sigma_{xy} = \sigma_\theta = 0.05"/> the formula gives 0.451 m, and a
-                        simulation with the same model gives 0.447 m. The noise of the filter should be somewhat
-                        larger than that of the real odometry. If it is smaller, no particle follows the true motion.
-                        If it is much larger, many particles are wasted.
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        첫 항은 heading 노이즈의 누적이다. 한 스텝의 노이즈가 이후의 모든 스텝을 따라 이어지기 때문이다. <InlineMath math="n = 10"/>,{" "}
-                        <InlineMath math="s = 0.5"/> m, <InlineMath math="\sigma_{xy} = \sigma_\theta = 0.05"/>이면 식의
-                        값은 0.451 m이고, 같은 모델로 시뮬레이션한 값은 0.447 m다. 필터의 노이즈는 실제 odometry의 노이즈보다 조금 크게 잡는 편이 좋다. 더 작으면 실제
-                        움직임을 따라가는 particle이 없고, 훨씬 크면 많은 particle이 낭비된다.
-                    </p>
-                </>}
+                en={<p>
+                    Each step is Gaussian, but after several steps the distribution is not. Every particle travels
+                    along its own heading, so the cloud bends into an arc around the start. The growth of the lateral
+                    error is derived on the page <PageLink slug="slam_problem"/>, and other motion models, whose noise
+                    grows with the size of the motion, on the page <PageLink slug="motion_models"/>. The noise of the
+                    filter should be somewhat larger than that of the real odometry. If it is smaller, no particle
+                    follows the true motion. If it is much larger, many particles are wasted.
+                </p>}
+                ko={<p>
+                    한 스텝의 노이즈는 Gaussian이지만 여러 스텝이 지난 뒤의 분포는 그렇지 않다. particle마다 자기 heading을 따라 가므로 전체가 출발점 둘레로 휘어진 호 모양이
+                    된다. 옆 방향 오차가 커지는 정도는 <PageLink slug="slam_problem"/> 페이지에서, 움직임이 클수록 노이즈도 커지는 다른 motion model은{" "}
+                    <PageLink slug="motion_models"/> 페이지에서 유도한다. 필터의 노이즈는 실제 odometry의 노이즈보다 조금 크게 잡는 편이 좋다. 더 작으면 실제 움직임을
+                    따라가는 particle이 없고, 훨씬 크면 많은 particle이 낭비된다.
+                </p>}
             />
 
             <h2>{t("Measurement Models for a Range Scan", "Range 스캔의 measurement model")}</h2>
             <T
-                en={<>
-                    <p>
-                        The weight of a particle is the likelihood of the scan at its pose. The beams are treated as
-                        independent given the pose and the map, so the likelihood is a product over beams. Two models
-                        for one beam are in common use.
-                    </p>
-                    <p>
-                        <strong>Beam model.</strong> The expected range <InlineMath math="e"/> is found by raycasting
-                        in the map, and the measured range <InlineMath math="r"/> is compared with it. A Gaussian
-                        alone is too strict, because real readings have other causes than range noise. The model in{" "}
-                        <em>Probabilistic Robotics</em> (Ch. 6) mixes four densities:
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        particle의 weight는 그 pose에서 스캔이 나올 likelihood다. pose와 지도가 주어지면 빔들이 서로 독립이라고 보므로 likelihood는
-                        빔마다의 곱이 된다. 빔 하나에 대해 흔히 쓰는 모델은 두 가지다.
-                    </p>
-                    <p>
-                        <strong>Beam model.</strong> 지도에서 raycast로 예상 거리 <InlineMath math="e"/>를 구하고 측정한 거리{" "}
-                        <InlineMath math="r"/>과 비교한다. Gaussian만으로는 너무 엄격하다. 실제 측정값에는 거리 노이즈 말고도 다른 원인이 있기 때문이다.{" "}
-                        <em>Probabilistic Robotics</em> 6장의 모델은 네 가지 밀도를 섞는다.
-                    </p>
-                </>}
-            />
-            <BlockMath math="p(r \mid x, m) = z_{hit}\,\mathcal N(r;\, e, \sigma_r^2) + z_{short}\,\frac{\lambda e^{-\lambda r}}{1 - e^{-\lambda e}}\,\mathbf 1[r \le e] + z_{max}\,\mathbf 1[r = r_{max}] + z_{rand}\,\frac{1}{r_{max}}"/>
-            <Terms items={[
-                ["e", <T en={<>new term: range expected at pose <InlineMath math="x"/> in the map <InlineMath math="m"/>, from raycasting</>} ko={<>새로 추가된 항. 지도 <InlineMath math="m"/>의 pose <InlineMath math="x"/>에서 raycast로 구한 예상 거리</>}/>],
-                ["z_{hit},\\ z_{short},\\ z_{max},\\ z_{rand}", <T en={<>new term: mixture weights, which sum to 1. The third belongs to a point mass at <InlineMath math="r_{max}"/>, the reading returned when nothing is hit</>} ko={<>새로 추가된 항. mixing weight. 합이 1이다. 셋째는 아무것도 맞지 않았을 때 나오는 값 <InlineMath math="r_{max}"/>에 놓인 point mass의 weight다</>}/>],
-                ["\\lambda", t("new term: rate of unexpected obstacles in front of the wall, such as people", "새로 추가된 항. 사람처럼 벽 앞에 예상치 못한 장애물이 나타나는 비율")],
-                ["\\sigma_r,\\ r_{max}", t("standard deviation of the range noise and maximum range (m)", "거리 노이즈의 표준편차와 최대 측정 거리(m)")],
-            ]}/>
-            <T
-                en={<>
-                    <p>
-                        <strong>Example.</strong> Let <InlineMath math="e = 4"/> m,{" "}
-                        <InlineMath math="\sigma_r = 0.3"/> m, <InlineMath math="r_{max} = 6.5"/> m,{" "}
-                        <InlineMath math="\lambda = 0.5"/> and weights 0.8, 0.1, 0.05, 0.05.
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        <strong>예제.</strong> <InlineMath math="e = 4"/> m, <InlineMath math="\sigma_r = 0.3"/> m,{" "}
-                        <InlineMath math="r_{max} = 6.5"/> m, <InlineMath math="\lambda = 0.5"/>이고 weight는 0.8, 0.1,
-                        0.05, 0.05라고 하자.
-                    </p>
-                </>}
-            />
-            <table>
-                <thead>
-                <tr>
-                    <th><InlineMath math="r"/> (m)</th>
-                    <th><T en={<>mixture <InlineMath math="p"/></>} ko={<>혼합 <InlineMath math="p"/></>}/></th>
-                    <th><InlineMath math="\ln p"/></th>
-                    <th><T en={<>Gaussian only, <InlineMath math="\ln p"/></>} ko={<>Gaussian만, <InlineMath math="\ln p"/></>}/></th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr>
-                    <td>4.1</td>
-                    <td>1.014</td>
-                    <td>0.01</td>
-                    <td>0.23</td>
-                </tr>
-                <tr>
-                    <td>{t("2.0 (a person in the way)", "2.0 (사람에 가림)")}</td>
-                    <td>0.0290</td>
-                    <td>−3.54</td>
-                    <td>−21.9</td>
-                </tr>
-                <tr>
-                    <td>{t("6.0 (behind the wall)", "6.0 (벽 뒤쪽)")}</td>
-                    <td>0.0077</td>
-                    <td>−4.87</td>
-                    <td>−21.9</td>
-                </tr>
-                </tbody>
-            </table>
-            <T
-                en={<>
-                    <p>
-                        With the Gaussian alone, one blocked beam costs the true pose a factor of about{" "}
-                        <InlineMath math="e^{22}"/> against a wrong pose that happens to predict 2.0 m. The mixture
-                        limits the loss to about <InlineMath math="e^{3.6}"/>.
-                    </p>
-                    <p>
-                        <strong>Likelihood-field model.</strong> The end point of the beam is transformed into the
-                        map, and only its distance to the nearest obstacle matters:
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        Gaussian만 쓰면 빔 하나가 가려졌을 때 true pose의 weight가, 우연히 2.0 m를 예측한 틀린 pose에 비해 약{" "}
-                        <InlineMath math="e^{22}"/>배 작아진다. 혼합 모델에서는 이 손해가 약 <InlineMath math="e^{3.6}"/>배로 제한된다.
-                    </p>
-                    <p>
-                        <strong>Likelihood-field model.</strong> 빔의 끝점을 지도로 옮기고, 가장 가까운 장애물까지의 거리만 본다.
-                    </p>
-                </>}
-            />
-            <BlockMath math="p(r, \beta \mid x, m) = z_{hit}\,\mathcal N\bigl(d(x \oplus (r\cos\beta, r\sin\beta));\ 0, \sigma^2\bigr) + \frac{z_{rand}}{r_{max}}"/>
-            <Terms items={[
-                ["d(\\cdot)", t("new term: distance from a point to the nearest occupied cell, computed once for the whole map and stored", "새로 추가된 항. 한 점에서 가장 가까운 occupied cell까지의 거리. 지도 전체에 대해 한 번 계산해 저장해 둔다")],
-                ["r,\\ \\beta", t("range and bearing of the beam", "빔의 거리와 bearing")],
-                ["\\sigma", t("new term: width of the band around obstacles in which an end point is considered plausible (m)", "새로 추가된 항. 끝점이 그럴듯하다고 보는, 장애물 둘레 띠의 폭(m)")],
-            ]}/>
-            <T
-                en={<>
-                    <p>
-                        The lookup replaces a raycast, so a beam costs <InlineMath math="O(1)"/>. The result also
-                        varies smoothly with the pose, while the raycast range jumps when a ray slips past an edge. On
-                        the other hand the model ignores what lies between the robot and the end point, so it accepts
-                        readings that pass through walls, and it is not a probability density over ranges.
-                    </p>
-                    <p>
-                        This page uses the Gaussian part of the beam model with a large <InlineMath math="\sigma_r"/>.
-                        The simulator produces neither people nor random readings, so the other components are not
-                        needed. In both models neighboring beams are not really independent, because they share map
-                        errors. Common countermeasures are to use every tenth beam or so, or to raise the likelihood
-                        to a power below 1.
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        raycast 대신 표를 한 번 읽으므로 빔 하나의 비용이 <InlineMath math="O(1)"/>이다. raycast 거리는 광선이 모서리를 벗어나는 순간
-                        불연속으로 바뀌지만, 이 값은 pose에 따라 매끄럽게 변한다. 반면 로봇과 끝점 사이에 무엇이 있는지는 보지 않으므로 벽을 통과한 측정도 받아들이고, 거리에 대한
-                        확률밀도도 아니다.
-                    </p>
-                    <p>
-                        이 페이지에서는 beam model의 Gaussian 항만 쓰고 <InlineMath math="\sigma_r"/>을 크게 잡는다. 시뮬레이터에는 사람도 무작위
-                        측정값도 없으므로 나머지 항이 필요 없다. 두 모델에서 이웃한 빔들은 지도 오차를 공유하므로 실제로는 독립이 아니다. 열 개에 하나 정도로 빔을 솎아 쓰거나
-                        likelihood를 1보다 작은 수로 거듭제곱하는 방법을 흔히 쓴다.
-                    </p>
-                </>}
+                en={<p>
+                    The weight of a particle is the likelihood of the scan at its pose. The page{" "}
+                    <PageLink slug="range_models"/> derives the models in common use: the beam model, which mixes a
+                    Gaussian around the raycast range with components for unexpected objects, missing echoes and random
+                    readings, and the likelihood field, which looks up the distance of the end point to the nearest
+                    obstacle. This page uses the Gaussian part of the beam model with a large{" "}
+                    <InlineMath math="\sigma_r"/>. The simulator produces neither people nor random readings, so the
+                    other components are not needed. The large value compensates for a finite number of particles and
+                    for beams that are not independent.
+                </p>}
+                ko={<p>
+                    particle의 weight는 그 pose에서 스캔이 나올 likelihood다. 널리 쓰이는 모델은 <PageLink slug="range_models"/> 페이지에서 유도한다. beam
+                    model은 raycast로 구한 거리를 중심으로 한 Gaussian에 예상하지 못한 물체, 돌아오지 않은 echo, 무작위 측정값을 나타내는 성분을 섞는다. likelihood
+                    field는 빔의 끝점에서 가장 가까운 장애물까지의 거리를 표에서 읽는다. 이 페이지에서는 beam model의 Gaussian 항만 쓰고{" "}
+                    <InlineMath math="\sigma_r"/>을 크게 잡는다. 시뮬레이터에는 사람도 무작위 측정값도 없으므로 나머지 항이 필요 없다.{" "}
+                    <InlineMath math="\sigma_r"/>을 크게 잡으면 particle 수가 유한한 것과 빔들이 서로 독립이 아닌 것을 보완할 수 있다.
+                </p>}
             />
 
             <h2>{t("Choosing the Number of Samples", "Sample 수 정하기")}</h2>

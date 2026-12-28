@@ -3,6 +3,7 @@ import {T, useLang, useTr} from "../../libs/i18n";
 import {BlockMath, InlineMath} from "../../components/math/Tex";
 import Terms from "../../components/math/Terms";
 import Proof from "../../components/math/Proof";
+import PageLink from "../../components/PageLink";
 import CanvasFigure from "../../components/CanvasFigure";
 import {mixHex, PALETTES, withAlpha} from "../../libs/trace/timeline";
 import {useTheme} from "../../libs/useTheme";
@@ -290,109 +291,29 @@ const FilteringEstimation = () => {
                     <p>
                         There is one important case in which the integral has a closed form. If both models are linear
                         with Gaussian noise and the initial belief is Gaussian, every later belief is Gaussian as
-                        well, and only a mean and a variance have to be stored. This is the Kalman filter (Kalman,
-                        1960). The scalar version shows the whole mechanism:
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        적분이 closed form으로 풀리는 중요한 경우가 하나 있다. 두 모델이 선형이고 노이즈가 Gaussian이며 처음 belief도 Gaussian이면, 이후의
-                        belief도 모두 Gaussian이다. 평균과 분산만 저장하면 된다. 이것이 Kalman filter다(Kalman, 1960). 스칼라 경우만 보아도 원리가 다
-                        드러난다.
-                    </p>
-                </>}
-            />
-            <BlockMath math="\bar\mu = \mu + u, \quad \bar\sigma^2 = \sigma^2 + Q, \qquad K = \frac{\bar\sigma^2}{\bar\sigma^2 + R}, \quad \mu' = \bar\mu + K(z - \bar\mu), \quad \sigma'^2 = (1 - K)\,\bar\sigma^2"/>
-            <Terms items={[
-                ["\\mu,\\ \\sigma^2", t("new term: mean and variance of the previous belief", "새로 추가된 항. 직전 belief의 평균과 분산")],
-                ["\\bar\\mu,\\ \\bar\\sigma^2", <T en={<>new term: mean and variance after prediction with <InlineMath math="x_t = x_{t-1} + u + w"/>, <InlineMath math="w \sim \mathcal N(0, Q)"/></>} ko={<>새로 추가된 항. <InlineMath math="x_t = x_{t-1} + u + w"/>, <InlineMath math="w \sim \mathcal N(0, Q)"/>로 prediction한 뒤의 평균과 분산</>}/>],
-                ["K", <T en={<>new term: the Kalman gain, between 0 and 1: the share of the innovation <InlineMath math="z - \bar\mu"/> that is accepted</>} ko={<>새로 추가된 항. Kalman gain. 0과 1 사이의 값으로, innovation <InlineMath math="z - \bar\mu"/> 가운데 받아들이는 비율이다</>}/>],
-                ["\\mu',\\ \\sigma'^2", <T en={<>new term: mean and variance after the update with <InlineMath math="z = x_t + v"/>, <InlineMath math="v \sim \mathcal N(0, R)"/></>} ko={<>새로 추가된 항. <InlineMath math="z = x_t + v"/>, <InlineMath math="v \sim \mathcal N(0, R)"/>로 update한 뒤의 평균과 분산</>}/>],
-                ["Q,\\ R", t("new term: variances of the motion noise and of the measurement noise", "새로 추가된 항. motion noise와 measurement noise의 분산")],
-            ]}/>
-            <Proof title={t("Derivation in one dimension", "1차원에서의 유도")}>
-                <T
-                    en={<>
-                        <p>
-                            <strong>Prediction.</strong> <InlineMath math="x_t"/> is a sum of two independent
-                            Gaussians and a constant, so it is Gaussian, the means add and the variances add.
-                        </p>
-                        <p>
-                            <strong>Update.</strong> The posterior is proportional to the product of the two
-                            exponentials. Collect the exponent as a quadratic in <InlineMath math="x"/>:
-                        </p>
-                    </>}
-                    ko={<>
-                        <p>
-                            <strong>Prediction.</strong> <InlineMath math="x_t"/>는 독립인 Gaussian 두 개와 상수의 합이므로
-                            Gaussian이다. 평균은 평균끼리, 분산은 분산끼리 더한다.
-                        </p>
-                        <p>
-                            <strong>Update.</strong> posterior는 두 지수함수의 곱에 비례한다. 지수를 <InlineMath math="x"/>의 이차식으로
-                            정리한다.
-                        </p>
-                    </>}
-                />
-                <BlockMath math="\frac{(x - \bar\mu)^2}{\bar\sigma^2} + \frac{(z - x)^2}{R} = \left(\frac1{\bar\sigma^2} + \frac1R\right)\left(x - \mu'\right)^2 + \text{const}, \qquad \mu' = \frac{R\,\bar\mu + \bar\sigma^2 z}{\bar\sigma^2 + R}"/>
-                <Terms items={[
-                    ["x", <T en={<>the state at time <InlineMath math="t"/></>} ko={<>시각 <InlineMath math="t"/>의 상태</>}/>],
-                    ["z", t("the measurement", "측정값")],
-                    ["\\bar\\mu,\\ \\bar\\sigma^2,\\ R", t("predicted mean and variance, and the measurement noise variance", "예측한 평균과 분산, measurement noise의 분산")],
-                    ["\\mu'", t("the value at which the quadratic is smallest, hence the mean of the posterior", "이차식이 가장 작아지는 값. 따라서 posterior의 평균이다")],
-                ]}/>
-                <T
-                    en={<>
-                        <p>
-                            The exponent is quadratic, so the posterior is Gaussian. Its inverse variance is{" "}
-                            <InlineMath math="1/\bar\sigma^2 + 1/R"/>, which gives{" "}
-                            <InlineMath math="\sigma'^2 = \bar\sigma^2R/(\bar\sigma^2+R) = (1-K)\bar\sigma^2"/>, and{" "}
-                            <InlineMath math="\mu' = \bar\mu + \frac{\bar\sigma^2}{\bar\sigma^2+R}(z - \bar\mu)"/>.{" "}
-                            <InlineMath math="\blacksquare"/>
-                        </p>
-                    </>}
-                    ko={<>
-                        <p>
-                            지수가 이차식이므로 posterior는 Gaussian이다. 분산의 역수가 <InlineMath math="1/\bar\sigma^2 + 1/R"/>이므로{" "}
-                            <InlineMath math="\sigma'^2 = \bar\sigma^2R/(\bar\sigma^2+R) = (1-K)\bar\sigma^2"/>이고,{" "}
-                            <InlineMath math="\mu' = \bar\mu + \frac{\bar\sigma^2}{\bar\sigma^2+R}(z - \bar\mu)"/>이다.{" "}
-                            <InlineMath math="\blacksquare"/>
-                        </p>
-                    </>}
-                />
-            </Proof>
-            <T
-                en={<>
-                    <p>
-                        <strong>Example.</strong> Start with <InlineMath math="\mathcal N(0, 1)"/>, move by{" "}
-                        <InlineMath math="u = 2"/> with <InlineMath math="Q = 1"/>: the prediction is{" "}
-                        <InlineMath math="\mathcal N(2, 2)"/>. A measurement <InlineMath math="z = 3"/> with{" "}
-                        <InlineMath math="R = 2"/> gives <InlineMath math="K = 2/(2+2) = 0.5"/>, the mean{" "}
-                        <InlineMath math="2 + 0.5\cdot 1 = 2.5"/> and the variance{" "}
-                        <InlineMath math="0.5\cdot 2 = 1"/>. The measurement and the prediction are equally uncertain,
-                        so the result lies halfway between them, with half the variance of either.
+                        well, and only a mean and a covariance have to be stored. This is the Kalman filter (Kalman,
+                        1960), derived on the page <PageLink slug="ekf_localization"/>.
                     </p>
                     <p>
                         Robot pose estimation does not fit these conditions. The motion model contains{" "}
                         <InlineMath math="\cos\theta"/> and <InlineMath math="\sin\theta"/>, and a range scan compared
                         with a map gives a likelihood with several maxima. The extended Kalman filter handles the
-                        first difficulty by linearizing around the mean, as in EKF-SLAM. It does not handle the
-                        second: a robot that may be in either of two similar rooms cannot be described by one mean.
-                        The algorithms of this section keep beliefs of arbitrary shape for that reason.
+                        first difficulty by linearizing around the mean. It does not handle the second: a robot that
+                        may be in either of two similar rooms cannot be described by one mean. The histogram and the
+                        particle filter keep beliefs of arbitrary shape for that reason.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        <strong>예제.</strong> <InlineMath math="\mathcal N(0, 1)"/>에서 시작해 <InlineMath math="u = 2"/>만큼
-                        이동하고 <InlineMath math="Q = 1"/>이라고 하자. prediction은 <InlineMath math="\mathcal N(2, 2)"/>다.{" "}
-                        <InlineMath math="R = 2"/>인 측정값 <InlineMath math="z = 3"/>을 얻으면{" "}
-                        <InlineMath math="K = 2/(2+2) = 0.5"/>이고, 평균은 <InlineMath math="2 + 0.5\cdot 1 = 2.5"/>, 분산은{" "}
-                        <InlineMath math="0.5\cdot 2 = 1"/>이다. 측정과 예측의 불확실성이 같으므로 결과는 둘의 한가운데에 놓이고, 분산은 각각의 절반이다.
+                        적분이 closed form으로 풀리는 중요한 경우가 하나 있다. 두 모델이 선형이고 노이즈가 Gaussian이며 처음 belief도 Gaussian이면, 이후의
+                        belief도 모두 Gaussian이다. 평균과 covariance만 저장하면 된다. 이것이 Kalman filter다(Kalman, 1960). 유도는{" "}
+                        <PageLink slug="ekf_localization"/> 페이지에 있다.
                     </p>
                     <p>
                         로봇의 pose 추정은 이 조건에 맞지 않는다. motion model에는 <InlineMath math="\cos\theta"/>,{" "}
                         <InlineMath math="\sin\theta"/>가 들어 있고, range 스캔을 지도와 비교해 얻는 likelihood는 최댓값이 여러 곳에 있다.
-                        extended Kalman filter는 평균 주위에서 선형화해 첫째 문제를 다루며, EKF-SLAM이 그 예다. 둘째 문제는 해결하지 못한다. 비슷한 방 두 개 중
-                        어디에 있는지 모르는 로봇을 평균 하나로 나타낼 수 없기 때문이다. 이 섹션의 알고리즘들이 임의의 모양을 가진 belief를 유지하는 이유다.
+                        extended Kalman filter는 평균 주위에서 선형화해 첫째 문제를 다룬다. 둘째 문제는 해결하지 못한다. 비슷한 방 두 개 중 어디에 있는지 모르는 로봇을
+                        평균 하나로 나타낼 수 없기 때문이다. histogram filter와 particle filter가 임의의 모양을 가진 belief를 유지하는 이유다.
                     </p>
                 </>}
             />
@@ -498,12 +419,41 @@ const FilteringEstimation = () => {
                 </>}
             />
 
+            <T
+                en={<>
+                    <p>Localization problems are classified by what is known at the start (Probabilistic Robotics,
+                        Section 7.1):</p>
+                    <ul>
+                        <li><strong>Position tracking</strong>: the start pose is known approximately. The belief
+                            stays concentrated, and one Gaussian is enough.</li>
+                        <li><strong>Global localization</strong>: the robot may be anywhere on the map. The belief has
+                            several maxima until enough has been observed.</li>
+                        <li><strong>Kidnapped robot problem</strong>: a localized robot is moved without being told.
+                            The filter has to notice that its belief is wrong.</li>
+                    </ul>
+                    <p>A second distinction is whether the environment is static or contains moving objects. The
+                        scenarios of this section are static.</p>
+                </>}
+                ko={<>
+                    <p>localization 문제는 처음에 무엇을 아는지에 따라 나뉜다(Probabilistic Robotics, 7.1절).</p>
+                    <ul>
+                        <li><strong>Position tracking</strong>: start pose를 대략 안다. belief가 한곳에 모여 있으므로 Gaussian 하나로 충분하다.</li>
+                        <li><strong>Global localization</strong>: 로봇이 지도의 어디에나 있을 수 있다. 충분히 관측할 때까지 belief의 최댓값이 여러 곳에 있다.</li>
+                        <li><strong>Kidnapped robot problem</strong>: 위치를 알고 있던 로봇을 알리지 않고 다른 곳으로 옮긴다. 필터는 자신의 belief가 틀렸다는 것을
+                            알아채야 한다.</li>
+                    </ul>
+                    <p>환경이 정적인지, 움직이는 물체가 있는지로도 나눈다. 이 섹션의 시나리오는 모두 정적이다.</p>
+                </>}
+            />
+
             <h2>{t("Algorithms in This Section", "이 섹션의 알고리즘")}</h2>
             <T
                 en={<ul>
                     <li><strong>Histogram Filter</strong>: the recursion on a discrete pose space. It enumerates
                         every state, so it has no approximation beyond the discretization, but its cost grows
                         exponentially with the state dimension.</li>
+                    <li><strong>Kalman Filter and EKF Localization</strong>: the belief is one Gaussian. Known landmarks
+                        correct the pose predicted by the odometry.</li>
                     <li><strong>Log-Odds Grid Mapping</strong>: the pose is known and the map is unknown. Each cell
                         holds an independent log-odds value (Moravec and Elfes, in the form used by Thrun's
                         textbook).</li>
@@ -515,6 +465,8 @@ const FilteringEstimation = () => {
                 ko={<ul>
                     <li><strong>Histogram Filter</strong>: 이산 pose 공간에서 돌리는 재귀. 모든 상태를 열거하므로
                         이산화 외의 근사가 없지만, 비용이 상태 차원에 대해 지수적으로 커진다.</li>
+                    <li><strong>Kalman Filter와 EKF Localization</strong>: belief를 Gaussian 하나로 나타낸다. odometry로 예측한 pose를 위치를
+                        아는 landmark로 보정한다.</li>
                     <li><strong>Log-Odds Grid Mapping</strong>: pose를 알고 지도를 모르는 경우. 셀마다 독립된 log-odds
                         값을 둔다(Moravec·Elfes의 방법을 Thrun 교과서의 형식으로 쓴 것).</li>
                     <li><strong>Particle Filter</strong>: bootstrap filter. pose belief를 weighted sample로 나타내고

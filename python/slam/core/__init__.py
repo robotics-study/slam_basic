@@ -2,7 +2,7 @@
 metrics, estimator base. Depends only on stdlib + numpy. Knows nothing about maps
 concretely (only the ScanGrid protocol) and nothing about algorithms."""
 
-from .estimator import Capability, Estimator
+from .estimator import Capability, Estimator, check_capabilities
 from .geometry import (
     point_in_rect,
     pose_compose,
@@ -19,11 +19,15 @@ from .sim import build_episode, landmark_visible, raycast, resample
 from .trace import TraceRecorder, open_trace
 from .types import (
     Cell,
+    Detection,
     Episode,
     EstimateResult,
     LandmarkEstimate,
     LandmarkObs,
     LogOddsGrid,
+    LoopClosure,
+    LoopClosureConfig,
+    PlaceAlias,
     Point,
     Pose,
     ScanGrid,
@@ -35,6 +39,7 @@ from .types import (
 __all__ = [
     "Capability",
     "Estimator",
+    "check_capabilities",
     "point_in_rect",
     "pose_compose",
     "pose_minus",
@@ -59,11 +64,15 @@ __all__ = [
     "TraceRecorder",
     "open_trace",
     "Cell",
+    "Detection",
     "Episode",
     "EstimateResult",
     "LandmarkEstimate",
     "LandmarkObs",
     "LogOddsGrid",
+    "LoopClosure",
+    "LoopClosureConfig",
+    "PlaceAlias",
     "Point",
     "Pose",
     "ScanGrid",
