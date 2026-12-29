@@ -13,6 +13,7 @@ export const FIRST = 2      // 직전 sweep의 운동과 그 앞의 pose가 있�
 export interface SweepRun {
     step: number
     pose: Pose3                                     // sweep이 끝날 때의 body pose (world)
+    walked: number                                  // 그때까지 걸은 거리(m)
     right: Vec3[]                                   // 실제 운동으로 보정한 점 (world)
     age: number[]                                   // 점마다 sweep의 끝에서 잰 시각(초, ≤ 0)
     ring: number[]
@@ -47,7 +48,7 @@ export function correctSweep(grid: GridMap, scenario: ScenarioJson, params: Reco
         const run = corrected(points, offset, correction(method, trajectory, time, period, samples, biasOf(scenario)), truth)
         return [method, {...run, points: moved(pose, run.points)}]
     })) as SweepRun["found"]
-    return {step, pose, right: moved(pose, deskew(points, offset, truth)), age: Array.from(offset), ring: Array.from(ring), found}
+    return {step, pose, walked: session.walked[step], right: moved(pose, deskew(points, offset, truth)), age: Array.from(offset), ring: Array.from(ring), found}
 }
 
 // 스텝마다, 방법마다의 RMS 오차(m). 앞의 FIRST개 스텝은 없다.

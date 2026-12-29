@@ -6,6 +6,7 @@ import {Episode, episodeOf} from "../../../libs/sim";
 import {ImuNoise} from "../../../libs/strapdown";
 import {loadScenario, ScenarioJson} from "../../../libs/trace/load";
 import {Pose3, Vec3} from "../../../libs/trace/types";
+import {walkedAlong} from "../../../libs/trajectory";
 
 // inertial 데모들이 함께 쓰는 것: room03을 걷는 Go2의 episode, 그 로봇과 추정 pose의 그림.
 
@@ -33,10 +34,7 @@ async function build(name: string, silent: boolean): Promise<Walk> {
         if (!gt3) throw new Error(`${name} has no 3D trajectory`)
         return fromTrace(gt3)
     })
-    const walked = [0]
-    for (let k = 1; k < truth.length; k++)
-        walked.push(walked[k - 1] + Math.hypot(truth[k].t[0] - truth[k - 1].t[0], truth[k].t[1] - truth[k - 1].t[1]))
-    return {grid, scenario, episode, truth, walked}
+    return {grid, scenario, episode, truth, walked: walkedAlong(truth)}
 }
 
 export function useWalk(name: string, silent = false): {walk: Walk | null; error: string | null} {

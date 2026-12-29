@@ -61,7 +61,7 @@ const DistortionDemo = () => {
                     ? mixHex(palette.est, palette.wrong, Math.min(1, off[i] / SCALES[method]))
                     : mixHex(palette.particle, palette.landmark, 1 - sweep.age[i] / oldest))),
             },
-            robot: robotItem(standing(sweep.pose), 0, palette.gt),
+            robot: robotItem(standing(sweep.pose), sweep.walked, palette.gt),
         }
     }, [sweep, method, byError, palette])
 

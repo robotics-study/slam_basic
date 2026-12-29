@@ -30,6 +30,7 @@ export interface SpaceProps {
     ground?: Ground
     from: Vec3              // 바라보는 점에서 잰 카메라의 위치
     target: Vec3
+    follow?: boolean        // 실제 로봇이 움직인 만큼 시점도 옮긴다
     width: number           // 화면 폭(px). 본문이 더 좁으면 그에 맞춰 줄어든다
     label: string
 }

@@ -43,13 +43,18 @@ export function useRoom(): {room: Room | null; error: string | null} {
     return {room, error}
 }
 
-// 방의 벽과 기둥, 그리고 카메라에 가까운 벽이 사라져도 자리를 알 수 있게 바닥에 깐 평면도.
+// 방의 벽과 기둥.
 export function wallsOf(grid: GridMap, color: string): SpaceItems {
     return {plan: planOf(grid, color), walls: {kind: "solid", faces: gridFaces(grid, WALL), color}}
 }
 
-export function planOf({width, occupied}: GridMap, color: string): SpaceItem {
-    const cells = occupied.flatMap((taken, k): RowCol[] => taken ? [[Math.floor(k / width), k % width]] : [])
+// 카메라에 가까운 바깥벽은 그리지 않으므로 그 자리를 바닥에 표시한다. 장애물은 겉면이 보이므로 표시하지 않는다. 표시하면 비쳐 보여
+// 구덩이처럼 보인다.
+export function planOf({width, height, occupied}: GridMap, color: string): SpaceItem {
+    const cells = occupied.flatMap((taken, k): RowCol[] => {
+        const row = Math.floor(k / width), col = k % width
+        return taken && (row === 0 || col === 0 || row === height - 1 || col === width - 1) ? [[row, col]] : []
+    })
     return {kind: "walls", cells, height: PLAN, color}
 }
 

@@ -12,6 +12,7 @@ import {sessionOf} from "./session";
 
 export interface FastLioRow {
     truth: Pose3
+    walked: number          // 지금까지 걸은 거리(m)
     pose: Pose3
     cloud: Float32Array     // 필터가 보정한 sweep 전체, body 좌표
     features: Float32Array  // 평면과 짝지은 feature, body 좌표
@@ -32,7 +33,7 @@ export interface FastLioRun {
 const MAP_EVERY = 5
 
 export function trackFastLio(grid: GridMap, scenario: ScenarioJson, params: Record<string, ParamValue>): FastLioRun {
-    const {episode, lidar, period, truth} = sessionOf(grid, scenario)
+    const {episode, lidar, period, truth, walked} = sessionOf(grid, scenario)
     const filter = new FastLio(params, episode)
     const rows: FastLioRow[] = [], maps: Float32Array[] = []
     let last = truth[0]
@@ -45,7 +46,7 @@ export function trackFastLio(grid: GridMap, scenario: ScenarioJson, params: Reco
         const used = new Set(record.used)
         const turn = (from: Pose3, to: Pose3) => length(so3Log(compose(inverse(from), to).r))
         rows.push({
-            truth: truth[k], pose: filter.pose, map: maps.length - 1,
+            truth: truth[k], walked: walked[k], pose: filter.pose, map: maps.length - 1,
             cloud: flat(params["compensation"] === "backward" ? deskew(seen, offset, record.poseAt) : seen),
             features: flat(record.features.filter((_, i) => used.has(i))),
             unused: flat(record.features.filter((_, i) => !used.has(i))),

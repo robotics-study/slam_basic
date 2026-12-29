@@ -1,8 +1,10 @@
 import {useRef} from "react"
 import * as THREE from "three"
+import {interpolate} from "../../libs/se3"
 import {StrideRobot} from "../../libs/strideRobot"
 import {useTr} from "../../libs/i18n"
 import {useCanvasColors} from "../../libs/useTheme"
+import {Vec3} from "../../libs/trace/types"
 import {discard} from "./discard"
 import {Ground} from "./Field"
 import {fieldObject, floorGrid, instances, material} from "./fieldObjects"
@@ -51,12 +53,23 @@ function solid({faces: polygons, color, opacity = 0.42}: Extract<SpaceItem, {kin
 
 type RobotItem = Extract<SpaceItem, {kind: "robot"}>
 
-// mesh를 받는 동안 빈 Group을 세워 두고, 받으면 그때의 item으로 채운다.
+// 한 번에 이보다 멀리 가거나 뒤로 가면 독자가 시각을 옮긴 것이므로 사이를 걷지 않고 바로 옮긴다 (m).
+const LEAP = 1.2
+// 재생이 pose를 넘기는 간격으로 보는 가장 긴 시간(초). 이보다 오래 멈춰 있었으면 이 시간에 걸쳐 걷는다.
+const LONGEST = 0.3
+
+// mesh를 받는 동안 빈 Group을 세워 두고, 받으면 그때의 item으로 채운다. 재생은 pose를 띄엄띄엄 넘기므로 직전 pose와 새 pose 사이를
+// 걸어서 잇는다.
 class Walker {
     readonly group = new THREE.Group()
     private robot: StrideRobot | null = null
+    private from: RobotItem
+    private since = 0           // 마지막 pose를 받은 뒤 지난 시간(초)
+    private span = 0            // 그 pose까지 걷는 시간(초)
 
-    constructor(private item: RobotItem) {}
+    constructor(private item: RobotItem) {
+        this.from = item
+    }
 
     enter(robot: StrideRobot) {
         this.robot = robot
@@ -70,9 +83,37 @@ class Walker {
         })
     }
 
+    // 지금 그린 자리.
+    get place(): Vec3 {
+        return this.now().pose.t
+    }
+
     show(item: RobotItem) {
+        const now = this.now()
+        const ahead = item.walked - now.walked
+        this.span = ahead > 0 && ahead < LEAP ? Math.min(this.since, LONGEST) : 0
+        this.from = now
         this.item = item
-        this.robot?.stand(item.pose, item.walked)
+        this.since = 0
+        this.draw()
+    }
+
+    advance(elapsed: number) {
+        const walking = this.since < this.span
+        this.since += elapsed
+        if (walking) this.draw()
+    }
+
+    private now(): RobotItem {
+        const part = this.since < this.span ? this.since / this.span : 1
+        if (part === 1) return this.item
+        const {from, item} = this
+        return {...item, pose: interpolate(from.pose, item.pose, part), walked: from.walked + part * (item.walked - from.walked)}
+    }
+
+    private draw() {
+        const {pose, walked} = this.now()
+        this.robot?.stand(pose, walked)
     }
 }
 
@@ -123,7 +164,7 @@ const SpaceStage = (props: SpaceProps) => {
     latest.current = {...props, colors}
     const {ground = NO_GROUND, from, target} = props
 
-    const {box, error, move} = useStage({from, target, shadow: 6, fov: 30, wide: 1.6}, ({scene, load}) => {
+    const {box, error, move} = useStage({from, target, shadow: 6, fov: 30, wide: 1.6}, ({scene, load, follow}) => {
         const floor = floorGrid(ground)
         if (ground.width > 0) scene.add(floor.group)
         const shown = new Map<string, {item: SpaceItem; object: THREE.Object3D; walker?: Walker}>()
@@ -132,8 +173,9 @@ const SpaceStage = (props: SpaceProps) => {
             shown.delete(key)
         }
         let inks: typeof colors | null = null
-        return () => {
+        return (elapsed) => {
             const {items, colors: now} = latest.current
+            for (const {walker} of shown.values()) walker?.advance(elapsed)
             if (inks !== now) {
                 inks = now
                 floor.paint(now.bg, now.border)
@@ -159,6 +201,8 @@ const SpaceStage = (props: SpaceProps) => {
                 scene.add(object)
                 shown.set(key, {item, object, walker})
             })
+            const led = latest.current.follow && [...shown.values()].find(({item}) => item.kind === "robot" && !item.ghost)?.walker
+            if (led) follow(led.place[0], led.place[1])
         }
     }, [ground.width, ground.height, ground.resolution, ground.origin[0], ground.origin[1], ...from, ...target])
 
