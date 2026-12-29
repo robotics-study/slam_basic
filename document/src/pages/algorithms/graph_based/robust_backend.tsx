@@ -669,7 +669,7 @@ const RobustBackendPage = () => {
                         With <code>quadratic</code>, 12 wrong loop closures raise the ATE from 0.603 m (dead reckoning)
                         to 6.30 m. <code>huber</code> gives 2.68 m, and <code>gnc</code> gives 0.287 m, the same as with
                         the 28 correct loop closures alone. The drift of this run is well below the median of the
-                        table, so <code>max_mixture</code> succeeds here as well. With <code>dcs</code> and a threshold of 1, the correct loop
+                        table, so <code>max_mixture</code> succeeds here as well. With <code>dcs</code> and a threshold of 1, 20 of the 28 correct loop
                         closures also lose their weight. In <code>loop01_ambiguous_places</code>, <code>pcm</code> keeps
                         exactly the 8 wrong loop closures, rejects the 5 correct ones and ends at 5.59 m.
                     </p>
@@ -684,7 +684,7 @@ const RobustBackendPage = () => {
                         <code>quadratic</code>에서는 잘못된 loop closure 12개 때문에 ATE가 0.603 m(dead reckoning)에서 6.30 m로 커진다.{" "}
                         <code>huber</code>는 2.68 m다. <code>gnc</code>는 0.287 m이며, 올바른 loop closure 28개만 썼을 때와 같다. 이 실행은 drift가 표의
                         중앙값보다 훨씬 작아서 <code>max_mixture</code>도 성공한다.{" "}
-                        <code>dcs</code>에서 threshold를 1로 낮추면 올바른 loop closure의 weight도 작아진다. <code>loop01_ambiguous_places</code>에서{" "}
+                        <code>dcs</code>에서 threshold를 1로 낮추면 올바른 loop closure 28개 중 20개도 weight가 0.5보다 작아진다. <code>loop01_ambiguous_places</code>에서{" "}
                         <code>pcm</code>은 잘못된 loop closure 8개만 남기고 올바른 것 5개를 버려 5.59 m가 된다.
                     </p>
                 </>}

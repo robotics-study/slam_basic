@@ -486,13 +486,13 @@ const RangeModelsPage = () => {
                     column moves the pose along a line of 1 m in steps of 1 cm and gives the largest change of the
                     score in one step, relative to the difference between the highest and the lowest score on the line.
                     The other columns give the distance between the robot and the free cell with the highest score. In
-                    the last one, a flat object 0.8 m in front of the robot, which is not in the map, blocks 9 beams.
+                    the last one, a flat object 0.8 m in front of the robot, which is not in the map, blocks 5 beams.
                 </p>}
                 ko={<p>
                     데모의 office 지도에서 <InlineMath math="(4.6, 4.4)"/>에 있는 로봇의 스캔 하나를 시뮬레이션했다. 빔 36개가 한 바퀴를 덮고, 거리 noise는
                     0.05 m, <InlineMath math="r_{max} = 6"/> m다. 모든 모델에서 <InlineMath math="\sigma = 0.1"/> m로 두었다. 첫 열은 pose를 1 m
                     길이의 직선을 따라 1 cm씩 옮길 때 한 스텝에서 점수가 가장 크게 변한 정도를, 직선 위 최고점과 최저점의 차이에 대한 비율로 나타낸다. 나머지 두 열은 점수가 가장 높은
-                    free cell과 로봇의 거리다. 마지막 열에서는 지도에 없는 평평한 물체가 로봇 앞 0.8 m에서 빔 9개를 가린다.
+                    free cell과 로봇의 거리다. 마지막 열에서는 지도에 없는 평평한 물체가 로봇 앞 0.8 m에서 빔 5개를 가린다.
                 </p>}
             />
             <table>
@@ -505,7 +505,7 @@ const RangeModelsPage = () => {
                 <tbody>
                     <tr><td>{t("Gaussian only", "Gaussian만")}</td><td>43%</td><td>0.04 m</td><td>5.66 m</td></tr>
                     <tr><td>beam model</td><td>8.2%</td><td>0.04 m</td><td>0.04 m</td></tr>
-                    <tr><td>likelihood field</td><td>2.5%</td><td>0.04 m</td><td>6.98 m</td></tr>
+                    <tr><td>likelihood field</td><td>2.5%</td><td>0.04 m</td><td>6.89 m</td></tr>
                     <tr><td>scan correlation</td><td>11%</td><td>0.04 m</td><td>0.04 m</td></tr>
                 </tbody>
             </table>
@@ -562,13 +562,15 @@ const RangeModelsPage = () => {
                     The estimated standard deviation is too small by the factor <InlineMath math="\sqrt k"/>. A
                     particle filter then keeps only the few particles that happen to match best. Common remedies are to
                     use only every tenth beam or so, to raise the likelihood to a power below 1, or to choose{" "}
-                    <InlineMath math="\sigma_r"/> larger than the sensor noise. The pages{" "}
-                    <PageLink slug="particle_filter"/> and <PageLink slug="mcl"/> use the last one.
+                    <InlineMath math="\sigma_r"/> larger than the sensor noise. The scenario of the
+                    pages <PageLink slug="particle_filter"/> and <PageLink slug="mcl"/> has a large sensor noise instead, so
+                    that the correct <InlineMath math="\sigma_r"/> already gives a broad likelihood.
                 </p>}
                 ko={<p>
                     추정한 표준편차가 <InlineMath math="\sqrt k"/>배 작아진다. 그러면 particle filter에는 우연히 가장 잘 맞은 particle 몇 개만 남는다. 흔히 빔을
                     열 개에 하나 정도로 솎아 쓰거나, likelihood를 1보다 작은 수로 거듭제곱하거나, <InlineMath math="\sigma_r"/>을 센서 noise보다 크게 잡는다.{" "}
-                    <PageLink slug="particle_filter"/>와 <PageLink slug="mcl"/> 페이지에서는 마지막 방법을 쓴다.
+                    <PageLink slug="particle_filter"/>와 <PageLink slug="mcl"/> 페이지의 시나리오는 센서 noise 자체를 크게 두어, 올바른{" "}
+                    <InlineMath math="\sigma_r"/>로도 likelihood가 넓다.
                 </p>}
             />
 

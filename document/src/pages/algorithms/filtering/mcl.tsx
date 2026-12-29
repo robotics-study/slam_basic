@@ -115,17 +115,17 @@ const MclPage = () => {
                     <PageLink slug="range_models"/> derives the models in common use: the beam model, which mixes a
                     Gaussian around the raycast range with components for unexpected objects, missing echoes and random
                     readings, and the likelihood field, which looks up the distance of the end point to the nearest
-                    obstacle. This page uses the Gaussian part of the beam model with a large{" "}
-                    <InlineMath math="\sigma_r"/>. The simulator produces neither people nor random readings, so the
-                    other components are not needed. The large value compensates for a finite number of particles and
-                    for beams that are not independent.
+                    obstacle. This page uses the Gaussian part of the beam model with the noise
+                    of the simulated sensor, <InlineMath math="\sigma_r = 0.3"/> m. The simulator produces neither people nor random readings, so the
+                    other components are not needed. The noise is chosen large so that the likelihood is
+                    broad enough for a finite number of particles.
                 </p>}
                 ko={<p>
                     particle의 weight는 그 pose에서 스캔이 나올 likelihood다. 널리 쓰이는 모델은 <PageLink slug="range_models"/> 페이지에서 유도한다. beam
                     model은 raycast로 구한 거리를 중심으로 한 Gaussian에 예상하지 못한 물체, 돌아오지 않은 echo, 무작위 측정값을 나타내는 성분을 섞는다. likelihood
-                    field는 빔의 끝점에서 가장 가까운 장애물까지의 거리를 표에서 읽는다. 이 페이지에서는 beam model의 Gaussian 항만 쓰고{" "}
-                    <InlineMath math="\sigma_r"/>을 크게 잡는다. 시뮬레이터에는 사람도 무작위 측정값도 없으므로 나머지 항이 필요 없다.{" "}
-                    <InlineMath math="\sigma_r"/>을 크게 잡으면 particle 수가 유한한 것과 빔들이 서로 독립이 아닌 것을 보완할 수 있다.
+                    field는 빔의 끝점에서 가장 가까운 장애물까지의 거리를 표에서 읽는다. 이 페이지에서는 beam model의 Gaussian 항만 쓰고, 표준편차는 시뮬레이션한 센서의
+                    noise와 같은 <InlineMath math="\sigma_r = 0.3"/> m로 둔다. 시뮬레이터에는 사람도 무작위 측정값도 없으므로 나머지 항이 필요 없다.{" "}
+                    noise를 크게 정한 것은 유한한 수의 particle로도 덮을 수 있을 만큼 likelihood를 넓게 하기 위해서다.
                 </p>}
             />
 
@@ -735,7 +735,7 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                         times fewer samples in most steps, because in this scenario the broad{" "}
                         <InlineMath math="\sigma_r"/> limits the accuracy (on the order of{" "}
                         <InlineMath math="\sigma_r/\sqrt{m}"/> for <InlineMath math="m"/> informative beams), not the number of
-                        samples. The <code>rpe_rmse</code> is ≈ 0.177. Its largest rotation error, 2.61 rad, occurs in the first
+                        samples. The <code>rpe_rmse</code> is ≈ 0.472. Its largest rotation error, 2.61 rad, occurs in the first
                         step, because the mean over the heading groups at <InlineMath math="t=0"/> differs from the true
                         heading by 2.66 rad.
                     </p>
@@ -765,7 +765,7 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                         filter는 0.053이다. 대부분의 스텝에서 sample을 20분의 1에서 30분의 1만 쓰고도 정확도가 비슷하다. 이 시나리오에서 정확도를 제한하는 것은
                         sample 수가 아니라 넓게 잡은 <InlineMath math="\sigma_r"/>이기 때문이다(유효한 빔이{" "}
                         <InlineMath math="m"/>개일 때 대략 <InlineMath math="\sigma_r/\sqrt{m}"/> 수준).{" "}
-                        <code>rpe_rmse</code>는 약 0.177이다. 회전 오차는 첫 스텝에서 2.61 rad로 가장 크다.{" "}
+                        <code>rpe_rmse</code>는 약 0.472다. 회전 오차는 첫 스텝에서 2.61 rad로 가장 크다.{" "}
                         <InlineMath math="t=0"/>에는 여러 heading 무리를 함께 평균한 값이 실제와 2.66 rad만큼 다르기 때문이다.
                     </p>
                     <p>

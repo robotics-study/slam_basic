@@ -1054,7 +1054,7 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         the estimated trajectory. The first scan does not determine the heading, so at{" "}
                         <InlineMath math="t=0"/> particles of several heading groups survive (129 distinct particles, heading
                         std ≈ 1.59 rad). The first eastward move eliminates all groups but the one near 0°, and the rest of
-                        the run is tracking with <code>ate_rmse</code> ≈ 0.048. The <code>rpe_rmse</code> is ≈ 0.063.
+                        the run is tracking with <code>ate_rmse</code> ≈ 0.048. The <code>rpe_rmse</code> is ≈ 0.090.
                         Its largest rotation error, 0.35 rad, occurs in the first step, because the mean over the groups at{" "}
                         <InlineMath math="t=0"/> differs from the true heading by 0.35 rad.
                     </p>
@@ -1071,7 +1071,7 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 첫 스캔만으로는 heading이 정해지지 않아{" "}
                         <InlineMath math="t=0"/>에는 heading이 다른 여러 무리의 particle이 살아남는다(서로 다른 particle 129개, heading
                         표준편차 ≈ 1.59 rad). 첫 동쪽 이동에서 0° 근처를 뺀 무리가 모두 제거되고, 이후로는 tracking이 이어진다(
-                        <code>ate_rmse</code> ≈ 0.048). <code>rpe_rmse</code>는 약 0.063이다. 회전 오차는 첫 스텝에서
+                        <code>ate_rmse</code> ≈ 0.048). <code>rpe_rmse</code>는 약 0.090이다. 회전 오차는 첫 스텝에서
                         0.35 rad로 가장 크다. <InlineMath math="t=0"/>에는 여러 무리를 함께 평균한 heading이 실제와 0.35 rad만큼 다르기 때문이다.
                     </p>
                     <p>
