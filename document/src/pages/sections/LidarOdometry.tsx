@@ -78,7 +78,7 @@ const LidarOdometry = () => {
                     <p>
                         Both kinds determine only what the visible surfaces constrain, and both drift in unknown terrain. An IMU
                         bridges fast motion and weak geometry for a short time. FAST-LIO combines the two sensors in an
-                        iterated Kalman filter (<PageLink slug="error_state_kf"/>). FAST-LIO2 does the same without features.
+                        iterated Kalman filter (<PageLink slug="error_state_kf"/>). <PageLink slug="fast_lio2"/> does the same without features.
                     </p>
                 </>}
                 ko={<>
@@ -93,7 +93,7 @@ const LidarOdometry = () => {
                     </table>
                     <p>
                         어느 방법이든 보이는 표면이 구속하는 방향만 정할 수 있고, 처음 가는 곳에서는 drift가 생긴다. 빠르게 움직이거나 장면의 구조가 약할 때는 IMU가 짧은 시간 동안 도움이 된다. FAST-LIO는 두 센서를
-                        iterated Kalman filter(<PageLink slug="error_state_kf"/>)로 융합한다. FAST-LIO2는 같은 일을 feature 없이 한다.
+                        iterated Kalman filter(<PageLink slug="error_state_kf"/>)로 융합한다. <PageLink slug="fast_lio2"/>는 같은 일을 feature 없이 한다.
                     </p>
                 </>}
             />
@@ -107,6 +107,8 @@ const LidarOdometry = () => {
                         features, and the ground segmentation of LeGO-LOAM.</li>
                     <li><strong><PageLink slug="fast_lio"/></strong>: tightly coupled fusion with an IMU in an iterated Kalman
                         filter, and the Kalman gain for a large number of points.</li>
+                    <li><strong><PageLink slug="fast_lio2"/></strong>: the same filter with raw points, and a map in an incremental
+                        k-d tree.</li>
                 </ul>}
                 ko={<ul>
                     <li><strong><PageLink slug="motion_distortion"/></strong>: sweep의 기하, 등속도나 gyroscope로 하는 보정, 보정 뒤에 남는 오차.</li>
@@ -114,6 +116,7 @@ const LidarOdometry = () => {
                         segmentation.</li>
                     <li><strong><PageLink slug="fast_lio"/></strong>: iterated Kalman filter로 IMU를 tightly coupled 방식으로 융합하는 방법과, 점이 많을 때의 Kalman
                         gain.</li>
+                    <li><strong><PageLink slug="fast_lio2"/></strong>: 같은 filter에 raw point를 쓰는 방법과, 지도를 저장하는 incremental k-d tree.</li>
                 </ul>}
             />
 

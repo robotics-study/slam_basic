@@ -880,7 +880,31 @@ const data: IAlgoData[] = [
             {en: "References", ko: "References"},
         ],
     },
-    {slug: "fast_lio2", title: {en: "FAST-LIO2", ko: "FAST-LIO2"}, section: "lidar_odometry"},
+    {
+        slug: "fast_lio2",
+        title: {en: "FAST-LIO2", ko: "FAST-LIO2"},
+        section: "lidar_odometry",
+        supportedExample: {python: true, "c++": true},
+        contents: lazy(() => import("./lidar_odometry/fast_lio2")),
+        sections: [
+            {en: "Raw Points Instead of Features", ko: "Feature 대신 raw point"},
+            {en: "The Map Region", ko: "지도의 영역"},
+            {en: "The Nodes of the ikd-Tree", ko: "ikd-Tree의 node"},
+            {en: "Insertion with Downsampling", ko: "Downsampling을 함께 하는 insertion"},
+            {en: "Box-Wise Deletion", ko: "Box-wise deletion"},
+            {en: "Rebalancing by Partial Rebuilding", ko: "부분 rebuild로 균형 맞추기"},
+            {en: "Nearest Neighbor Search", ko: "Nearest neighbor 탐색"},
+            {en: "An ikd-Tree in Motion", ko: "움직이는 로봇의 ikd-Tree"},
+            {en: "Results", ko: "결과"},
+            {en: "Limits", ko: "한계"},
+            {en: "Differences from the Published System", ko: "발표된 시스템과의 차이"},
+            {en: "Properties and Complexity", ko: "성질과 복잡도"},
+            {en: "The Algorithm", ko: "알고리즘"},
+            {en: "Demo", ko: "Demo"},
+            {en: "Implementation", ko: "Implementation"},
+            {en: "References", ko: "References"},
+        ],
+    },
 ];
 
 export default data;

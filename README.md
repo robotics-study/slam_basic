@@ -84,7 +84,7 @@ deterministic traces across both languages, and a benchmark matrix (ATE · RPE �
 | lidar_odometry | [3D LiDAR and Motion Distortion](https://robotics-study.github.io/slam_basic/algo/motion_distortion) (이론) | ✅ | ✅ | Zhang & Singh (RSS 2014) · Dellenbach et al. (ICRA 2022) · Vizzo et al. (RA-L 2023) |
 | lidar_odometry | [LOAM and LeGO-LOAM](https://robotics-study.github.io/slam_basic/algo/loam) | ✅ | ✅ | Zhang & Singh (RSS 2014) · Shan & Englot (IROS 2018) |
 | lidar_odometry | [FAST-LIO](https://robotics-study.github.io/slam_basic/algo/fast_lio) | ✅ | ✅ | Xu & Zhang (RA-L 2021): iterated Kalman filter로 LiDAR와 IMU를 tightly-coupled 방식으로 융합 |
-| lidar_odometry | FAST-LIO2 | — | — | Xu, Cai, He, Lin & Zhang (T-RO 2022): feature extraction 없이 raw point를 지도에 registration, incremental k-d tree(ikd-Tree) 지도 |
+| lidar_odometry | [FAST-LIO2](https://robotics-study.github.io/slam_basic/algo/fast_lio2) | ✅ | ✅ | Xu et al. (T-RO 2022): raw point를 ikd-Tree의 지도에 registration하는 LiDAR-inertial odometry |
 
 > 사이트 소스는 `document/` (React + Vite SPA). `main` 에 push 되면 GitHub Actions 가
 > 빌드해 GitHub Pages 로 배포한다 (`.github/workflows/deploy.yml`).

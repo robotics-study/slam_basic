@@ -32,6 +32,7 @@ export interface EngineResults {
     sweep_errors: Record<Correction, number[]>;
     loam: LoamRun;
     fast_lio: FastLioRun;
+    fast_lio2: FastLioRun;
     visual_slam: VisualRun;
 }
 

@@ -49,10 +49,6 @@ export class MapRegion {
     }
 }
 
-export interface MapRecord extends SweepRecord {
-    deleted: Box[]; // 이번 sweep에 지도에서 지운 상자
-}
-
 export class FastLio2 {
     private readonly lidar: Lidar
     private readonly stride: number
@@ -60,6 +56,7 @@ export class FastLio2 {
     private readonly filter: LidarInertialFilter
     readonly region: MapRegion
     readonly tree: IkdTree
+    deleted: Box[] = [] // 마지막 sweep에 지도에서 지운 상자
 
     constructor(params: Record<string, ParamValue>, episode: Episode) {
         const {lidar, start, tick} = episode
@@ -90,12 +87,12 @@ export class FastLio2 {
         return act(this.pose, this.lidar.mount.t)
     }
 
-    update(step: Step): MapRecord | null {
+    update(step: Step): SweepRecord | null {
         this.filter.propagate(step.imu ?? [])
         if (!step.cloud) return null
-        const deleted = this.region.follow(this.center)
-        for (const [low, high] of deleted) this.tree.deleteBox(low, high)
-        return {...this.add(this.lidar.decode(step.cloud)), deleted}
+        this.deleted = this.region.follow(this.center)
+        for (const [low, high] of this.deleted) this.tree.deleteBox(low, high)
+        return this.add(this.lidar.decode(step.cloud))
     }
 
     private add({xyz, offset}: PointCloud): SweepRecord {
