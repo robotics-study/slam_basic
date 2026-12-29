@@ -66,6 +66,7 @@ const RUNNERS = {
     error_state_kf: engines.runErrorStateKf,
     loam: engines.runLoam,
     fast_lio: engines.runFastLio,
+    fast_lio2: engines.runFastLio2,
     visual_odometry: engines.runVisualOdometry,
     orb_slam: engines.runOrbSlam,
 };
@@ -95,6 +96,7 @@ const CHECKS = [
     {algo: "error_state_kf", scenarios: ["room03_camera_imu"]},
     {algo: "loam", scenarios: ["hall01_lidar_loop", "corridor04_lidar_degenerate"]},
     {algo: "fast_lio", scenarios: ["hall01_lidar_loop", "corridor04_lidar_degenerate"]},
+    {algo: "fast_lio2", scenarios: ["hall01_lidar_loop", "corridor04_lidar_degenerate"]},
     {algo: "visual_odometry", scenarios: ["room03_camera_loop"]},
     {algo: "orb_slam", scenarios: ["room03_camera_loop"]},
 ];
