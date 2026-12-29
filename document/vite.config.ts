@@ -1,9 +1,13 @@
 import {defineConfig} from 'vite';
 
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({mode, isSsrBuild}) => {
     return {
+        // konva의 Node용 입구는 canvas 패키지를 요구한다. 정적 HTML에는 그림을 그리지 않으므로 브라우저용을 쓴다.
+        resolve: {alias: isSsrBuild ? [{find: /^konva$/, replacement: 'konva/lib/index.js'}] : []},
         base: mode == 'production' ? '/slam_basic' : '/',
+        // CommonJS 묶음이라 Node가 이름으로 import하지 못한다. 정적 HTML을 만들 때 함께 번들한다.
+        ssr: {noExternal: ['react-katex', 'katex', 'react-konva', 'konva']},
         server: {
             host: true,
             port: 3000,
