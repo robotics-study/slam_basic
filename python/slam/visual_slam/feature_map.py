@@ -110,12 +110,39 @@ def described(feature: Feature) -> Descriptor:
     return feature.descriptor
 
 
+def _distance(a: Vec3, b: Vec3) -> float:
+    # math.dist rounds differently from the plain formula of the C++ version.
+    x, y, z = a[0] - b[0], a[1] - b[1], a[2] - b[2]
+    return math.sqrt(x * x + y * y + z * z)
+
+
+def _with_length_of(before: Bundle, after: Bundle, fixed: int, reference: int) -> Bundle:
+    """`after`, scaled about the center of camera `fixed` so that camera `reference` is as far
+    from it as in `before`. The reprojection errors do not change."""
+    c = after.poses[fixed].t
+    scale = _distance(before.poses[reference].t, c) / _distance(after.poses[reference].t, c)
+
+    def scaled(v: Vec3) -> Vec3:
+        return (
+            c[0] + scale * (v[0] - c[0]),
+            c[1] + scale * (v[1] - c[1]),
+            c[2] + scale * (v[2] - c[2]),
+        )
+
+    return Bundle(
+        [Pose3(pose.r, scaled(pose.t)) for pose in after.poses], [scaled(p) for p in after.points]
+    )
+
+
 class FeatureMap:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.keyframes: list[Keyframe] = []
         self.points: dict[int, MapPoint] = {}  # by id, in order of creation
         self._next = 0
+        # Last keyframe of a map started from one camera, -1 while there is none. Its distance
+        # to keyframe 0 is the length that was chosen for the map.
+        self._reference = -1
         # Features (keyframe, index) that contradict the point they resemble.
         self._rejected: set[tuple[int, int]] = set()
 
@@ -344,7 +371,7 @@ class FeatureMap:
         for n, (step, features) in enumerate(frames):
             between = interpolate(origin, end, float(n) / float(len(frames) - 1))
             self.add_keyframe(step, between, features, [])
-        newest = len(frames) - 1
+        newest = self._reference = len(frames) - 1
         self.triangulate_pair(0, newest)
         angles = sorted(
             parallax(origin, end, point.position) for point in self.points.values()
@@ -352,6 +379,7 @@ class FeatureMap:
         if len(angles) < s.min_inliers or angles[len(angles) // 2] < s.start_parallax:
             self.keyframes.clear()
             self.points.clear()
+            self._reference = -1
             return False
         ids = list(self.points)
         for k in range(1, newest):
@@ -371,8 +399,10 @@ class FeatureMap:
 
     def adjust(self, free: Sequence[int]) -> None:
         """Bundle adjustment of the keyframes `free` and of the points they see. Other
-        keyframes that see these points keep their poses, and keyframe 0 always does. Then
-        observations with a large error are removed."""
+        keyframes that see these points keep their poses, and keyframe 0 always does. With
+        one camera and a single fixed pose the images do not determine the scale, so the result
+        is scaled back to the previous length. Then observations with a large error are
+        removed."""
         ids = self.points_of(free)
         moving = {k for k in free if k > 0}
         cameras = sorted(moving | {k for p in ids for k in self.points[p].seen})
@@ -390,6 +420,9 @@ class FeatureMap:
             huber=self.settings.huber, max_iterations=self.settings.max_iterations,
             step_tolerance=1e-4,
         ).bundle  # fmt: skip
+        if len(cameras) - len(moving) == 1 and self._reference in moving:
+            fixed = next(row[k] for k in cameras if k not in moving)
+            found = _with_length_of(start, found, fixed, row[self._reference])
         for k in cameras:
             self.keyframes[k].pose = found.poses[row[k]]
         for j, p in enumerate(ids):

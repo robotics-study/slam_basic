@@ -180,19 +180,19 @@ const VisualOdometryPage = () => {
                     </p>
                     <p>
                         The right ratio depends on the overlap of the views. In the simulation a frame shows 47 features on average,
-                        and the robot turns by several degrees between frames. The table lists medians over ten seeds with the
+                        and the robot turns by several degrees between frames. The table lists medians over 40 seeds with the
                         stereo camera. The error is the ATE after alignment, defined below:
                     </p>
                     <table>
                         <thead><tr><th>Ratio</th><th>Keyframes</th><th>Aligned ATE</th><th>Error per 1 m</th></tr></thead>
                         <tbody>
-                            <tr><td>0.9</td><td>41</td><td>2.3 cm</td><td>2.2 cm, 0.30°</td></tr>
-                            <tr><td>0.7</td><td>25.5</td><td>4.8 cm</td><td>3.9 cm, 0.56°</td></tr>
-                            <tr><td>0.5</td><td>17.5</td><td>7.4 cm</td><td>6.1 cm, 1.01°</td></tr>
+                            <tr><td>0.9</td><td>42</td><td>2.3 cm</td><td>2.1 cm, 0.28°</td></tr>
+                            <tr><td>0.7</td><td>25</td><td>4.5 cm</td><td>3.6 cm, 0.52°</td></tr>
+                            <tr><td>0.5</td><td>17.5</td><td>7.0 cm</td><td>6.3 cm, 0.90°</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        With 0.5, tracking was lost in two of the ten runs. In a camera stream with 30 frames per second and a
+                        With 0.5, tracking was lost for one or two frames in nine of the 40 runs, with 0.7 in one run. In a camera stream with 30 frames per second and a
                         thousand features, the share of frames that become keyframes is much smaller.
                     </p>
                 </>}
@@ -207,19 +207,19 @@ const VisualOdometryPage = () => {
                         작으면 triangulation으로 점을 만든다.
                     </p>
                     <p>
-                        알맞은 비율은 영상이 겹치는 정도에 따라 다르다. 시뮬레이션에서는 frame에 feature가 평균 47개 보이고 frame 사이에 로봇이 몇 도씩 회전한다. 표는 stereo 카메라로 seed 열 개를 실행한 중앙값이다. 오차는 뒤에서 정의하는,
+                        알맞은 비율은 영상이 겹치는 정도에 따라 다르다. 시뮬레이션에서는 frame에 feature가 평균 47개 보이고 frame 사이에 로봇이 몇 도씩 회전한다. 표는 stereo 카메라로 seed 40개를 실행한 중앙값이다. 오차는 뒤에서 정의하는,
                         정렬한 뒤의 ATE다.
                     </p>
                     <table>
                         <thead><tr><th>비율</th><th>keyframe</th><th>정렬한 ATE</th><th>1 m당 오차</th></tr></thead>
                         <tbody>
-                            <tr><td>0.9</td><td>41</td><td>2.3 cm</td><td>2.2 cm, 0.30°</td></tr>
-                            <tr><td>0.7</td><td>25.5</td><td>4.8 cm</td><td>3.9 cm, 0.56°</td></tr>
-                            <tr><td>0.5</td><td>17.5</td><td>7.4 cm</td><td>6.1 cm, 1.01°</td></tr>
+                            <tr><td>0.9</td><td>42</td><td>2.3 cm</td><td>2.1 cm, 0.28°</td></tr>
+                            <tr><td>0.7</td><td>25</td><td>4.5 cm</td><td>3.6 cm, 0.52°</td></tr>
+                            <tr><td>0.5</td><td>17.5</td><td>7.0 cm</td><td>6.3 cm, 0.90°</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        0.5에서는 열 번 가운데 두 번 tracking을 잃었다. 초당 30장을 찍고 feature가 천 개쯤 되는 실제 카메라에서는 keyframe이 되는 frame의 비율이 훨씬 작다.
+                        0.5에서는 40번 가운데 아홉 번, 0.7에서는 한 번, frame 한두 개 동안 tracking을 잃었다. 초당 30장을 찍고 feature가 천 개쯤 되는 실제 카메라에서는 keyframe이 되는 frame의 비율이 훨씬 작다.
                     </p>
                 </>}
             />
@@ -294,39 +294,41 @@ const VisualOdometryPage = () => {
                     <p>
                         The fixed keyframes join the window to the older map and hold its position and scale. The points are
                         eliminated with the Schur complement, so the system to be solved has{" "}
-                        <InlineMath math="6W"/> unknowns. Afterward observations with an error above 5 px are removed.
+                        <InlineMath math="6W"/> unknowns. At the beginning the window covers the whole map and only the first keyframe is
+                        fixed. For a single camera the scale is then open, so the result is scaled back to the distance with which
+                        the map was started. Afterward observations with an error above 5 px are removed.
                     </p>
                     <table>
                         <thead><tr><th>Window W</th><th>Aligned ATE, stereo</th><th>Aligned ATE, monocular</th><th>Time, stereo</th></tr></thead>
                         <tbody>
-                            <tr><td>2</td><td>2.9 cm</td><td>20.6 cm</td><td>0.31 s</td></tr>
-                            <tr><td>3</td><td>2.2 cm</td><td>8.4 cm</td><td>0.37 s</td></tr>
-                            <tr><td>5</td><td>2.3 cm</td><td>8.2 cm</td><td>0.52 s</td></tr>
-                            <tr><td>10</td><td>2.4 cm</td><td>6.7 cm</td><td>0.82 s</td></tr>
+                            <tr><td>2</td><td>2.8 cm</td><td>18.2 cm</td><td>0.31 s</td></tr>
+                            <tr><td>3</td><td>2.7 cm</td><td>10.6 cm</td><td>0.37 s</td></tr>
+                            <tr><td>5</td><td>2.3 cm</td><td>8.8 cm</td><td>0.52 s</td></tr>
+                            <tr><td>10</td><td>2.4 cm</td><td>7.0 cm</td><td>0.82 s</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        The table shows medians over ten seeds. The time is that of the TypeScript version for all 54 frames. In a
-                        turn a point is visible in few keyframes, so a window above three brings little for the stereo camera. The
+                        The table shows medians over 40 seeds. The time is that of the TypeScript version for all 54 frames. In a
+                        turn a point is visible in few keyframes, so a window above five brings nothing for the stereo camera. The
                         single camera profits longer, because it determines depth only from several views.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        고정한 keyframe은 window를 앞의 지도에 이어 주고 위치와 scale을 붙잡아 둔다. 점은 Schur complement로 소거하므로 풀어야 할 system의 미지수는 <InlineMath math="6W"/>개다. 다 풀고 나면 오차가 5 px보다 큰 관측을
+                        고정한 keyframe은 window를 앞의 지도에 이어 주고 위치와 scale을 붙잡아 둔다. 점은 Schur complement로 소거하므로 풀어야 할 system의 미지수는 <InlineMath math="6W"/>개다. 처음에는 window가 지도 전체를 덮어 첫 keyframe만 고정된다. 이때 카메라가 한 대면 scale이 정해지지 않으므로, 결과를 지도를 시작할 때의 거리에 맞추어 되돌린다. 다 풀고 나면 오차가 5 px보다 큰 관측을
                         제거한다.
                     </p>
                     <table>
                         <thead><tr><th>window W</th><th>정렬한 ATE, stereo</th><th>정렬한 ATE, monocular</th><th>시간, stereo</th></tr></thead>
                         <tbody>
-                            <tr><td>2</td><td>2.9 cm</td><td>20.6 cm</td><td>0.31 s</td></tr>
-                            <tr><td>3</td><td>2.2 cm</td><td>8.4 cm</td><td>0.37 s</td></tr>
-                            <tr><td>5</td><td>2.3 cm</td><td>8.2 cm</td><td>0.52 s</td></tr>
-                            <tr><td>10</td><td>2.4 cm</td><td>6.7 cm</td><td>0.82 s</td></tr>
+                            <tr><td>2</td><td>2.8 cm</td><td>18.2 cm</td><td>0.31 s</td></tr>
+                            <tr><td>3</td><td>2.7 cm</td><td>10.6 cm</td><td>0.37 s</td></tr>
+                            <tr><td>5</td><td>2.3 cm</td><td>8.8 cm</td><td>0.52 s</td></tr>
+                            <tr><td>10</td><td>2.4 cm</td><td>7.0 cm</td><td>0.82 s</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        표는 seed 열 개의 중앙값이고, 시간은 TypeScript 구현으로 frame 54개를 모두 처리한 시간이다. 회전할 때는 한 점이 keyframe 몇 개에만 보이므로 stereo에서는 window를 3보다 키워도 나아지는 것이 거의 없다. 카메라 한 대는 여러
+                        표는 seed 40개의 중앙값이고, 시간은 TypeScript 구현으로 frame 54개를 모두 처리한 시간이다. 회전할 때는 한 점이 keyframe 몇 개에만 보이므로 stereo에서는 window를 5보다 키워도 나아지지 않는다. 카메라 한 대는 여러
                         시점에서 보아야 깊이를 알 수 있어 window를 키운 효과가 더 이어진다.
                     </p>
                 </>}
@@ -434,41 +436,42 @@ const VisualOdometryPage = () => {
                         result. The <strong>ATE</strong> is the RMS distance between the estimated and the true positions. The{" "}
                         <strong>RPE</strong> compares the motion over sections of 1 m. The aligned ATE is computed after the best
                         similarity transform, which removes a wrong heading at the start and a wrong scale. The table contains the
-                        median over ten seeds, with the smallest and the largest value in parentheses:
+                        median over 40 seeds, with the smallest and the largest value in parentheses:
                     </p>
                     <table>
                         <thead><tr><th></th><th>ATE (cm)</th><th>Aligned ATE (cm)</th><th>RPE over 1 m</th><th>Runs with lost frames</th></tr></thead>
                         <tbody>
-                            <tr><td>wheel odometry</td><td>28.7</td><td></td><td>7.3 cm, 2.70°</td><td></td></tr>
-                            <tr><td>stereo</td><td>4.0 (1.7–5.4)</td><td>2.3 (1.4–2.8)</td><td>2.2 cm, 0.30°</td><td>0 of 10</td></tr>
-                            <tr><td>monocular</td><td>68.4 (9.1–107)</td><td>8.2 (2.8–13.2)</td><td>27.9 cm, 1.00°</td><td>1 of 10</td></tr>
+                            <tr><td>wheel odometry</td><td>25.9 (13.3–58.0)</td><td></td><td>5.8 cm, 2.38°</td><td></td></tr>
+                            <tr><td>stereo</td><td>4.3 (1.7–12.6)</td><td>2.3 (1.4–5.1)</td><td>2.1 cm, 0.28°</td><td>0 of 40</td></tr>
+                            <tr><td>monocular</td><td>32.6 (8.2–120.0)</td><td>8.8 (2.8–23.2)</td><td>11.3 cm, 0.61°</td><td>3 of 40</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        The stereo camera drifts about nine times less in heading than the wheels. The path of the single camera has a
-                        good shape and a wrong size: the true path is between 0.97 and 1.67 times as long as the estimated one.
+                        The stereo camera drifts about eight times less in heading than the wheels. The path of the single camera has a
+                        good shape and a wrong size: the true path is between 0.83 and 1.61 times as long as the estimated one.
                         This factor contains the error of the wheel odometry over the first few frames and the drift of the
-                        scale after them. In one run the tracking was lost after 15 frames and
-                        returned 33 frames later, when the robot was back at its start.
+                        scale after them. In two of the 40 runs the tracking was lost after 15 and 18 frames
+                        and returned 33 and 36 frames later, when the robot was back at its start. In a third run it was lost for
+                        one frame.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         시뮬레이션에서 로봇은 방 가운데의 기둥 둘레를 한 바퀴 조금 넘게, 13.2 m를 달리며 frame 54개를 찍는다. 픽셀의 noise는 1 px이고, feature의 5%는 엉뚱한 픽셀에 있으며, frame마다 네 개쯤은 어떤 점에도 속하지 않는다. 결과는{" "}
                         <PageLink slug="trajectory_evaluation"/>의 두 지표로 나타낸다. <strong>ATE</strong>는 추정한 위치와 실제 위치 사이 거리의 RMS다. <strong>RPE</strong>는 1 m 구간마다 움직임을 비교한다. 정렬한 ATE는 가장 잘 맞는
-                        similarity transform을 적용한 뒤의 값이어서, 처음의 heading 오차와 scale 오차가 빠진다. 표는 seed 열 개의 중앙값이고 괄호 안은 최솟값과 최댓값이다.
+                        similarity transform을 적용한 뒤의 값이어서, 처음의 heading 오차와 scale 오차가 빠진다. 표는 seed 40개의 중앙값이고 괄호 안은 최솟값과 최댓값이다.
                     </p>
                     <table>
                         <thead><tr><th></th><th>ATE (cm)</th><th>정렬한 ATE (cm)</th><th>1 m 구간의 RPE</th><th>tracking을 잃은 실행</th></tr></thead>
                         <tbody>
-                            <tr><td>wheel odometry</td><td>28.7</td><td></td><td>7.3 cm, 2.70°</td><td></td></tr>
-                            <tr><td>stereo</td><td>4.0 (1.7–5.4)</td><td>2.3 (1.4–2.8)</td><td>2.2 cm, 0.30°</td><td>10번 중 0번</td></tr>
-                            <tr><td>monocular</td><td>68.4 (9.1–107)</td><td>8.2 (2.8–13.2)</td><td>27.9 cm, 1.00°</td><td>10번 중 1번</td></tr>
+                            <tr><td>wheel odometry</td><td>25.9 (13.3–58.0)</td><td></td><td>5.8 cm, 2.38°</td><td></td></tr>
+                            <tr><td>stereo</td><td>4.3 (1.7–12.6)</td><td>2.3 (1.4–5.1)</td><td>2.1 cm, 0.28°</td><td>40번 중 0번</td></tr>
+                            <tr><td>monocular</td><td>32.6 (8.2–120.0)</td><td>8.8 (2.8–23.2)</td><td>11.3 cm, 0.61°</td><td>40번 중 3번</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        stereo 카메라의 heading drift는 바퀴의 약 9분의 1이다. 카메라 한 대로 구한 경로는 모양이 맞지만 크기가 틀리다. 실제 경로의 길이는 추정한 경로의 0.97배에서 1.67배 사이다. 이 배율에는 처음 몇 frame 동안의 wheel odometry 오차와 그
-                        뒤에 생긴 scale의 drift가 함께 들어 있다. 한 번은 15 frame 뒤에 tracking을 잃었다가, 33 frame이 지나 로봇이 출발한 곳에 돌아왔을 때 되찾았다.
+                        stereo 카메라의 heading drift는 바퀴의 약 8분의 1이다. 카메라 한 대로 구한 경로는 모양이 맞지만 크기가 틀리다. 실제 경로의 길이는 추정한 경로의 0.83배에서 1.61배 사이다. 이 배율에는 처음 몇 frame 동안의 wheel odometry 오차와 그
+                        뒤에 생긴 scale의 drift가 함께 들어 있다. 40번 가운데 두 번은 15 frame과 18 frame 뒤에 tracking을 잃었다가, 33 frame과 36 frame이 지나 로봇이 출발한 곳에 돌아왔을 때 되찾았다. 다른 한 번은 frame 하나 동안만 잃었다.
                     </p>
                 </>}
             />

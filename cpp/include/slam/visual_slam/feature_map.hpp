@@ -134,8 +134,9 @@ class FeatureMap {
   // --- bundle adjustment ---
 
   // Bundle adjustment of the keyframes `free` and of the points they see. Other keyframes
-  // that see these points keep their poses, and keyframe 0 always does. Then observations
-  // with a large error are removed.
+  // that see these points keep their poses, and keyframe 0 always does. With one
+  // camera and a single fixed pose the images do not determine the scale, so the result is
+  // scaled back to the previous length. Then observations with a large error are removed.
   void adjust(const std::vector<int>& free);
   void remove_outliers(const std::vector<int>& ids);
   // Gives the observations of point p to q and removes p.
@@ -157,6 +158,9 @@ class FeatureMap {
 
   Settings settings_;
   int next_ = 0;
+  // Last keyframe of a map started from one camera, -1 while there is none. Its distance to
+  // keyframe 0 is the length that was chosen for the map.
+  int reference_ = -1;
   // Features (keyframe, index) that contradict the point they resemble.
   std::set<std::pair<int, int>> rejected_;
 };
