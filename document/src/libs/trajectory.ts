@@ -90,3 +90,9 @@ export class Spline {
         return [coordinate(0), coordinate(1), coordinate(2), coordinate(3), coordinate(4), coordinate(5)]
     }
 }
+
+// 스텝마다, 지금까지 바닥 위에서 걸은 거리(m).
+export function walkedAlong(poses: Pose3[]): number[] {
+    let total = 0
+    return poses.map(({t}, k) => k === 0 ? 0 : total += Math.hypot(t[0] - poses[k - 1].t[0], t[1] - poses[k - 1].t[1]))
+}

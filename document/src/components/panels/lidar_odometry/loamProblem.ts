@@ -11,6 +11,7 @@ import {sessionOf} from "./session";
 
 export interface SweepRow {
     truth: Pose3
+    walked: number          // 지금까지 걸은 거리(m)
     pose: Pose3             // mapping까지 거친 pose
     odometry: Pose3         // odometry만 이은 pose
     cloud: Float32Array     // 보정한 sweep. body 좌표의 x, y, z가 이어진다
@@ -30,7 +31,7 @@ export interface LoamRun {
 }
 
 export function trackLoam(grid: GridMap, scenario: ScenarioJson, params: Record<string, ParamValue>): LoamRun {
-    const {episode, truth} = sessionOf(grid, scenario)
+    const {episode, truth, walked} = sessionOf(grid, scenario)
     const loam = new Loam(params, episode)
     const rows: SweepRow[] = [], maps: LoamRun["maps"] = []
     let rank = 0
@@ -44,7 +45,7 @@ export function trackLoam(grid: GridMap, scenario: ScenarioJson, params: Record<
         }
         const {features, corrected} = record
         rows.push({
-            truth: truth[k], pose: loam.pose, odometry: loam.odometryPose, cloud: flat(corrected), edges: features.edges,
+            truth: truth[k], walked: walked[k], pose: loam.pose, odometry: loam.odometryPose, cloud: flat(corrected), edges: features.edges,
             planes: features.planes, ground: features.ground.flatMap((is, i) => is ? [i] : []), map: maps.length - 1, rank,
             error: length(minus(loam.pose.t, truth[k].t)), odometryError: length(minus(loam.odometryPose.t, truth[k].t)),
             turned: length(so3Log(compose(inverse(truth[k]), loam.pose).r)),

@@ -785,12 +785,13 @@ const LoamPage = () => {
                     The whole run is computed in the background, which takes a few seconds, and is then replayed. The large pink and
                     blue points are the edge and plane features of the sweep, and the small gray points the other returns. The
                     red line is the odometry alone and the green one the result with mapping. The transparent robot stands at
-                    the estimated pose. Switch to the map to see it grow, choose the corridor to see the error along its axis, and
-                    turn the mapping off to compare. Points near the ceiling are not drawn.
+                    the estimated pose. The purple points are the map built so far, darker with height, and the gray surfaces the
+                    true walls and obstacles. Choose the corridor to see the error along its axis, and turn the mapping off to
+                    compare. Points near the ceiling are not drawn.
                 </p>}
                 ko={<p>
                     전체 실행을 background에서 몇 초 동안 계산한 뒤 재생한다. 분홍색과 파란색의 큰 점은 sweep의 edge feature와 plane feature이고, 작은 회색 점은 나머지 점이다. 빨간 선은 odometry만의 결과, 초록 선은 mapping까지 한
-                    결과다. 비쳐 보이는 로봇은 추정한 pose에 서 있다. 지도를 선택하면 지도가 자라는 과정을, 복도를 선택하면 복도 방향으로 생기는 오차를 볼 수 있다. mapping을 끄고 비교할 수도 있다. 천장 근처의 점은 그리지 않는다.
+                    결과다. 비쳐 보이는 로봇은 추정한 pose에 서 있다. 보라색 점은 지금까지 만든 지도로 높을수록 진하고, 회색 면은 실제 벽과 장애물이다. 복도를 선택하면 복도 방향으로 생기는 오차를 볼 수 있다. mapping을 끄고 비교할 수도 있다. 천장 근처의 점은 그리지 않는다.
                 </p>}
             />
             <LoamDemo/>

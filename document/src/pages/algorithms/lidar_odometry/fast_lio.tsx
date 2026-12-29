@@ -684,13 +684,15 @@ const FastLioPage = () => {
                 en={<p>
                     Both runs, with and without the IMU, are computed in the background in a few seconds and then replayed. The
                     gray points are the sweep after the motion compensation, placed at the estimated pose, and the large blue points the
-                    features on planes. The transparent robot is the estimate and the solid one the truth. At the speed ×4 the LiDAR
-                    alone is lost in the turn at 2.9 s. Return to the speed ×1, turn the motion compensation off and select the turn at 11.8 s to see the walls bend. In the corridor the
-                    error without the IMU grows along the axis. Points near the ceiling are not drawn.
+                    features on planes. The purple points are the map built so far, darker with height, and the gray surfaces the true
+                    walls and obstacles. The transparent robot is the estimate and the solid one the truth. Turn the motion
+                    compensation off and select the turn at 11.8 s to see the walls bend. At the speed ×4 the LiDAR alone is lost
+                    in the turn at 2.9 s. In the corridor the error without the IMU grows along the axis. Points near the ceiling
+                    are not drawn.
                 </p>}
                 ko={<p>
-                    IMU를 쓴 실행과 쓰지 않은 실행을 background에서 몇 초 동안 계산한 뒤 재생한다. 회색 점은 motion compensation을 거쳐 추정한 pose에 놓은 sweep이고, 큰 파란 점은 평면 위의 feature다. 비쳐 보이는 로봇이 추정, 불투명한 로봇이 실제다. 속도 ×4에서
-                    LiDAR만 쓰면 2.9 s의 회전에서 정렬에 실패한다. 속도를 ×1로 바꾸고 motion compensation을 끈 뒤 11.8 s의 회전을 보면 벽이 휘어 보인다. 복도에서는 IMU가 없을 때 축 방향으로 오차가 커진다. 천장 근처의 점은 그리지 않는다.
+                    IMU를 쓴 실행과 쓰지 않은 실행을 background에서 몇 초 동안 계산한 뒤 재생한다. 회색 점은 motion compensation을 거쳐 추정한 pose에 놓은 sweep이고, 큰 파란 점은 평면 위의 feature다. 보라색 점은 지금까지 만든 지도로 높을수록 진하고, 회색 면은 실제 벽과
+                    장애물이다. 비쳐 보이는 로봇이 추정, 불투명한 로봇이 실제다. motion compensation을 끄고 11.8 s의 회전을 보면 벽이 휘어 보인다. 속도 ×4에서 LiDAR만 쓰면 2.9 s의 회전에서 정렬에 실패한다. 복도에서는 IMU가 없을 때 축 방향으로 오차가 커진다. 천장 근처의 점은 그리지 않는다.
                 </p>}
             />
             <FastLioDemo/>

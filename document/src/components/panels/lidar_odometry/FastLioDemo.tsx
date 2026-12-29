@@ -13,7 +13,7 @@ import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {estimated, robotItem, standing} from "../inertial/scene";
 import {FastLioRow, FastLioRun} from "./fastLioProblem";
 import {pointsIn} from "./packed";
-import {CEILING, PERIOD, Place, placeItems, useLidar, VIEWS} from "./useLidar";
+import {CEILING, dotSize, mapItem, PERIOD, Place, placeItems, useLidar, viewOf} from "./useLidar";
 
 // 같은 sweep을 IMU와 함께 쓰는 필터와 LiDAR만 쓰는 정렬에 넣고 두 결과를 나란히 재생한다.
 
@@ -39,9 +39,11 @@ interface Knobs {
 const FastLioDemo = () => {
     const t = useTr()
     const palette = PALETTES[useTheme()]
-    const [knobs, setKnobs] = useState<Knobs>({place: "hall", speed: 4, compensation: "backward"})
+    const [knobs, setKnobs] = useState<Knobs>({place: "hall", speed: 1, compensation: "backward"})
     const [motion, setMotion] = useState<Motion>("imu")
-    const [showMap, setShowMap] = useState(false)
+    const [showMap, setShowMap] = useState(true)
+    const [follow, setFollow] = useState(false)
+    const size = dotSize(follow)
     const change = (part: Partial<Knobs>) => setKnobs((old) => ({...old, ...part}))
     const {loaded, missing} = useLidar(knobs.place)
     const request = useMemo(() => loaded && {loaded, knobs}, [loaded, knobs])
@@ -68,34 +70,32 @@ const FastLioDemo = () => {
     const mainColor = motion === "imu" ? palette.est : palette.wrong
 
     const truth = useMemo<SpaceItems>(() => runs ? {
-        truth: {kind: "lines", width: 0.06, color: palette.gt, opacity: 0.6, pairs: chain(runs.imu.rows.map((r) => standing(r.truth).t))},
-    } : {}, [runs, palette])
+        truth: {kind: "lines", width: 0.06 * size, color: palette.gt, opacity: 0.6, pairs: chain(runs.imu.rows.map((r) => standing(r.truth).t))},
+    } : {}, [runs, size, palette])
     const place = useMemo(() => loaded ? placeItems(loaded, palette.wall) : {}, [loaded, palette])
     const mapNumber = row?.map
     const map = useMemo<SpaceItems>(() => showMap && run && mapNumber !== undefined ? {
-        map: {kind: "points", points: pointsIn(run.maps[mapNumber]).filter((p) => p[2] < CEILING), radius: 0.05, color: palette.particle, opacity: 0.8},
-    } : {}, [showMap, run, mapNumber, palette])
+        map: mapItem(run.maps[mapNumber], palette, 0.05 * size),
+    } : {}, [showMap, run, mapNumber, size, palette])
     const moving = useMemo<SpaceItems>(() => {
         if (!runs || !row) return {}
         const placed = (xyz: Float32Array) => moved(row.pose, pointsIn(xyz)).filter((p) => p[2] < CEILING)
         const path = (rows: FastLioRow[]) => chain(rows.slice(0, shown + 1).map((r) => estimated(r.truth, r.pose).t))
         return {
-            ...(showMap ? {} : {
-                rest: {kind: "points", points: placed(row.cloud), radius: 0.028, color: palette.mark, opacity: 0.8},
-                unused: {kind: "points", points: placed(row.unused), radius: 0.07, color: palette.landmark},
-                planes: {kind: "points", points: placed(row.features), radius: 0.09, color: palette.particle},
-            } satisfies SpaceItems),
-            alone: {kind: "lines", width: 0.07, color: palette.wrong, pairs: path(runs.constant_velocity.rows)},
-            withImu: {kind: "lines", width: 0.09, color: palette.est, pairs: path(runs.imu.rows)},
-            robot: robotItem(standing(row.truth), 0, palette.gt),
-            ghost: robotItem(estimated(row.truth, row.pose), 0, mainColor, true),
+            rest: {kind: "points", points: placed(row.cloud), radius: 0.028 * size, color: palette.mark, opacity: 0.8},
+            unused: {kind: "points", points: placed(row.unused), radius: 0.07 * size, color: palette.landmark},
+            planes: {kind: "points", points: placed(row.features), radius: 0.07 * size, color: palette.particle},
+            alone: {kind: "lines", width: 0.07 * size, color: palette.wrong, pairs: path(runs.constant_velocity.rows)},
+            withImu: {kind: "lines", width: 0.09 * size, color: palette.est, pairs: path(runs.imu.rows)},
+            robot: robotItem(standing(row.truth), row.walked, palette.gt),
+            ghost: robotItem(estimated(row.truth, row.pose), row.walked, mainColor, true),
         }
-    }, [runs, row, shown, showMap, mainColor, palette])
+    }, [runs, row, shown, mainColor, size, palette])
 
     const problem = missing ?? error
     if (problem) return <p className="text-sm text-muted text-center">{problem}</p>
 
-    const view = VIEWS[knobs.place]
+    const view = viewOf(knobs.place, runs?.imu.rows[0]?.truth.t, follow)
     const end = Math.max(1, PERIOD * last)
     const every = end > 12 ? 5 : end > 6 ? 2 : 1
     const time = {
@@ -107,13 +107,12 @@ const FastLioDemo = () => {
     const planes = row ? row.features.length / 3 : 0
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            {loaded && <Space items={{...place, ...truth, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
+            {loaded && <Space items={{...place, ...truth, ...map, ...moving}} ground={groundOf(loaded.grid)} {...view} width={620}
                               label={t("a LiDAR sweep at the estimated pose, the map, and the trajectories with and without the IMU", "추정한 pose에 놓은 LiDAR sweep과 지도, IMU를 쓴 trajectory와 쓰지 않은 trajectory")}/>}
             <Legend items={[
-                ...(showMap ? [["●", palette.particle, t("points of the map", "지도의 점")] as [string, string, string]] : [
-                    ["●", palette.particle, t("features paired with a plane", "평면과 짝지은 feature")],
-                    ["●", palette.landmark, t("features without a plane", "짝이 없는 feature")],
-                ] as [string, string, string][]),
+                ["●", palette.particle, t("features paired with a plane", "평면과 짝지은 feature")],
+                ["●", palette.landmark, t("features without a plane", "짝이 없는 feature")],
+                ...(showMap ? [["●", palette.map, t("map built so far", "지금까지 만든 지도")] as [string, string, string]] : []),
                 ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["━", palette.gt, t("true path", "실제 경로")], ["━", palette.est, t("LiDAR and IMU", "LiDAR와 IMU")],
                 ["━", palette.wrong, t("LiDAR alone", "LiDAR만")],
@@ -133,8 +132,8 @@ const FastLioDemo = () => {
                 <Choice chosen={playing} onClick={toggle}>{playing ? t("pause", "일시정지") : t("play", "재생")}</Choice>
                 <Choice chosen={motion === "imu"} onClick={() => setMotion("imu")}>{t("LiDAR and IMU", "LiDAR와 IMU")}</Choice>
                 <Choice chosen={motion === "constant_velocity"} onClick={() => setMotion("constant_velocity")}>{t("LiDAR alone", "LiDAR만")}</Choice>
-                <Choice chosen={!showMap} onClick={() => setShowMap(false)}>sweep</Choice>
-                <Choice chosen={showMap} onClick={() => setShowMap(true)}>{t("map", "지도")}</Choice>
+                <Choice chosen={showMap} onClick={() => setShowMap(!showMap)}>{t("map", "지도")}</Choice>
+                <Choice chosen={follow} onClick={() => setFollow(!follow)}>{t("follow the robot", "로봇 따라가기")}</Choice>
             </div>
             <div className="flex flex-wrap justify-center items-center gap-1.5">
                 {(["hall", "corridor"] as const).map((place) => (

@@ -13,7 +13,7 @@ import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {estimated, robotItem, standing} from "../inertial/scene";
 import {LoamRun} from "./loamProblem";
 import {pointsIn} from "./packed";
-import {CEILING, PERIOD, Place, placeItems, useLidar, VIEWS} from "./useLidar";
+import {CEILING, dotSize, mapItem, PERIOD, Place, placeItems, useLidar, viewOf} from "./useLidar";
 
 // sweep마다 고른 feature, 자라는 지도, odometry와 mapping의 trajectory를 함께 재생한다.
 
@@ -36,7 +36,9 @@ const LoamDemo = () => {
     const t = useTr()
     const palette = PALETTES[useTheme()]
     const [knobs, setKnobs] = useState<Knobs>({place: "hall", variant: "loam", every: 10})
-    const [showMap, setShowMap] = useState(false)
+    const [showMap, setShowMap] = useState(true)
+    const [follow, setFollow] = useState(false)
+    const size = dotSize(follow)
     const change = (part: Partial<Knobs>) => setKnobs((old) => ({...old, ...part}))
     const {loaded, missing} = useLidar(knobs.place)
     const request = useMemo(() => loaded && {loaded, knobs}, [loaded, knobs])
@@ -48,18 +50,14 @@ const LoamDemo = () => {
     const row = run?.rows[Math.min(shown, run.rows.length - 1)]
 
     const paths = useMemo<SpaceItems>(() => run ? {
-        truth: {kind: "lines", width: 0.06, color: palette.gt, opacity: 0.6, pairs: chain(run.rows.map((r) => standing(r.truth).t))},
-    } : {}, [run, palette])
+        truth: {kind: "lines", width: 0.06 * size, color: palette.gt, opacity: 0.6, pairs: chain(run.rows.map((r) => standing(r.truth).t))},
+    } : {}, [run, size, palette])
     const place = useMemo(() => loaded ? placeItems(loaded, palette.wall) : {}, [loaded, palette])
     const mapNumber = row?.map
     const map = useMemo<SpaceItems>(() => {
         const part = showMap && run && mapNumber !== undefined ? run.maps[mapNumber] : undefined
-        const low = (xyz: Float32Array) => pointsIn(xyz).filter((p) => p[2] < CEILING)
-        return part ? {
-            mapPlanes: {kind: "points", points: low(part.planes), radius: 0.05, color: palette.particle, opacity: 0.8},
-            mapEdges: {kind: "points", points: low(part.edges), radius: 0.06, color: palette.pick, opacity: 0.8},
-        } : {}
-    }, [showMap, run, mapNumber, palette])
+        return part ? {mapPlanes: mapItem(part.planes, palette, 0.05 * size), mapEdges: mapItem(part.edges, palette, 0.05 * size)} : {}
+    }, [showMap, run, mapNumber, size, palette])
     const moving = useMemo<SpaceItems>(() => {
         if (!run || !row) return {}
         const cloud = pointsIn(row.cloud)
@@ -70,33 +68,31 @@ const LoamDemo = () => {
         const past = run.rows.slice(0, shown + 1)
         const ghost = estimated(row.truth, row.pose)
         return {
-            ...(showMap ? {} : {
-                rest: {kind: "points", points: placed(rest), radius: 0.028, color: palette.mark, opacity: 0.8},
-                ground: row.ground.length > 0 && {kind: "points", points: placed(row.ground), radius: 0.035, color: palette.landmark},
-                planes: {kind: "points", points: placed(row.planes), radius: 0.09, color: palette.particle},
-                edges: {kind: "points", points: placed(row.edges), radius: 0.12, color: palette.pick},
-            } satisfies SpaceItems),
-            odometry: {kind: "lines", width: 0.07, color: palette.wrong, pairs: chain(past.map((r) => estimated(r.truth, r.odometry).t))},
-            estimate: {kind: "lines", width: 0.09, color: palette.est, pairs: chain(past.map((r) => estimated(r.truth, r.pose).t))},
-            robot: robotItem(standing(row.truth), 0, palette.gt),
-            ghost: robotItem(ghost, 0, palette.est, true),
+            rest: {kind: "points", points: placed(rest), radius: 0.028 * size, color: palette.mark, opacity: 0.8},
+            ground: row.ground.length > 0 && {kind: "points", points: placed(row.ground), radius: 0.035 * size, color: palette.landmark},
+            planes: {kind: "points", points: placed(row.planes), radius: 0.07 * size, color: palette.particle},
+            edges: {kind: "points", points: placed(row.edges), radius: 0.1 * size, color: palette.pick},
+            odometry: {kind: "lines", width: 0.07 * size, color: palette.wrong, pairs: chain(past.map((r) => estimated(r.truth, r.odometry).t))},
+            estimate: {kind: "lines", width: 0.09 * size, color: palette.est, pairs: chain(past.map((r) => estimated(r.truth, r.pose).t))},
+            robot: robotItem(standing(row.truth), row.walked, palette.gt),
+            ghost: robotItem(ghost, row.walked, palette.est, true),
         }
-    }, [run, row, shown, showMap, palette])
+    }, [run, row, shown, size, palette])
 
     const problem = missing ?? error
     if (problem) return <p className="text-sm text-muted text-center">{problem}</p>
 
-    const view = VIEWS[knobs.place]
+    const view = viewOf(knobs.place, run?.rows[0]?.truth.t, follow)
     const last = run ? run.rows.length - 1 : 0
     const stamps = (value: (k: number) => number) => (run?.rows ?? []).map((_, k): [number, number] => [PERIOD * k, value(k)])
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            {loaded && <Space items={{...place, ...paths, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
+            {loaded && <Space items={{...place, ...paths, ...map, ...moving}} ground={groundOf(loaded.grid)} {...view} width={620}
                               label={t("the features of a LiDAR sweep, the map, and the estimated trajectories", "LiDAR sweep의 feature와 지도, 추정한 trajectory")}/>}
             <Legend items={[
-                ["●", palette.pick, showMap ? t("edge points of the map", "지도의 edge 점") : t("edge features", "edge feature")],
-                ["●", palette.particle, showMap ? t("plane points of the map", "지도의 plane 점") : t("plane features", "plane feature")],
-                ...(knobs.variant === "lego_loam" && !showMap ? [["●", palette.landmark, "ground"] as [string, string, string]] : []),
+                ["●", palette.pick, t("edge features", "edge feature")], ["●", palette.particle, t("plane features", "plane feature")],
+                ...(showMap ? [["●", palette.map, t("map built so far", "지금까지 만든 지도")] as [string, string, string]] : []),
+                ...(knobs.variant === "lego_loam" ? [["●", palette.landmark, "ground"] as [string, string, string]] : []),
                 ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["━", palette.gt, t("true path", "실제 경로")], ["━", palette.wrong, t("odometry alone", "odometry만")],
                 ["━", palette.est, t("odometry and mapping", "odometry와 mapping")],
@@ -113,8 +109,8 @@ const LoamDemo = () => {
             </div>
             <div className="flex flex-wrap justify-center items-center gap-1.5">
                 <Choice chosen={playing} onClick={toggle}>{playing ? t("pause", "일시정지") : t("play", "재생")}</Choice>
-                <Choice chosen={!showMap} onClick={() => setShowMap(false)}>{t("features of the sweep", "sweep의 feature")}</Choice>
-                <Choice chosen={showMap} onClick={() => setShowMap(true)}>{t("map", "지도")}</Choice>
+                <Choice chosen={showMap} onClick={() => setShowMap(!showMap)}>{t("map", "지도")}</Choice>
+                <Choice chosen={follow} onClick={() => setFollow(!follow)}>{t("follow the robot", "로봇 따라가기")}</Choice>
             </div>
             <div className="flex flex-wrap justify-center items-center gap-1.5">
                 {(["hall", "corridor"] as const).map((place) => (
