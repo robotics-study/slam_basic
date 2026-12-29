@@ -142,6 +142,7 @@ class GMapping : public slam::core::Estimator {
   double search_xy_, search_theta_;
   int halvings_;
   Triple spacing_;
+  double log_volume_;
   double logit_;
   slam::core::Rng rng_;
   std::vector<slam::core::Pose> particles_;

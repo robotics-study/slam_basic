@@ -144,6 +144,10 @@ export function runGMapping(grid: GridMap, scenario: ScenarioJson, params: Recor
     const m = value("n_particles"), threshold = value("resample_threshold"), improvedProposal = params["improved_proposal"] === true
     const sigmaXy = value("sigma_xy"), sigmaTheta = value("sigma_theta"), sigmaHit = value("sigma_hit"), minMatch = value("min_match")
     const spacing = [value("lattice_xy"), value("lattice_xy"), value("lattice_theta")]
+    // lattice의 합에는 motion model의 normalizer가 빠져 있다. 한 칸의 부피를 곱하고 normalizer로 나누면 적분이 되어,
+    // motion model에서 뽑은 particle의 weight인 likelihood와 척도가 같아진다.
+    const tau = 2.0 * Math.PI
+    const logVolume = Math.log(spacing[0] * spacing[1] * spacing[2] / (tau * Math.sqrt(tau) * (sigmaXy * sigmaXy * sigmaTheta)))
     const logit = Math.log(value("p_hit") / (1.0 - value("p_hit")))
     const rng = new Rng(value("seed"))
 
@@ -231,7 +235,7 @@ export function runGMapping(grid: GridMap, scenario: ScenarioJson, params: Recor
             mean[1] + (l[1][0] * eps[0] + l[1][1] * eps[1]),
             mean[2] + ((l[2][0] * eps[0] + l[2][1] * eps[1]) + l[2][2] * eps[2]),
         ]
-        return [poseCompose(mode, drawn), top + Math.log(eta)]
+        return [poseCompose(mode, drawn), top + Math.log(eta) + logVolume]
     }
 
     function advance(u: Twist, scan: Point[]): void {
