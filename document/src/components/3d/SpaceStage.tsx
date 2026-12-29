@@ -38,6 +38,17 @@ function faces({polygons, tints, color, opacity}: Extract<SpaceItem, {kind: "fac
     return new THREE.Mesh(shape, look)
 }
 
+// 면마다 빛을 다르게 받아 벽의 방향이 드러난다. 깊이를 적으므로 겹친 벽 가운데 가장 앞의 것만 칠한다.
+function solid({faces: polygons, color, opacity = 0.42}: Extract<SpaceItem, {kind: "solid"}>): THREE.Mesh {
+    const shape = new THREE.BufferGeometry()
+    shape.setAttribute("position", new THREE.Float32BufferAttribute(polygons.flatMap((points) =>
+        points.slice(1, -1).flatMap((p, i) => [...points[0], ...p, ...points[i + 2]])), 3))
+    shape.computeVertexNormals()
+    return new THREE.Mesh(shape, new THREE.MeshStandardMaterial({
+        color, roughness: 0.8, transparent: true, opacity, side: THREE.FrontSide,
+    }))
+}
+
 type RobotItem = Extract<SpaceItem, {kind: "robot"}>
 
 // mesh를 받는 동안 빈 Group을 세워 두고, 받으면 그때의 item으로 채운다.
@@ -86,6 +97,8 @@ function spaceObject(item: Exclude<SpaceItem, RobotItem>, ground: Ground): THREE
                 m.compose(a.add(b).multiplyScalar(0.5), turn, size.set(1, 1, length))
             })
         }
+        case "solid":
+            return solid(item)
         case "faces":
             return faces(item)
         case "ellipsoid": {

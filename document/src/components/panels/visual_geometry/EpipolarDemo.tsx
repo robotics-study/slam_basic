@@ -118,7 +118,7 @@ const EpipolarDemo = () => {
         const {camera, first, second, matches} = run
         const point = match && room.points[match.id]
         return {
-            walls: wallsOf(room.grid, palette.wall),
+            ...wallsOf(room.grid, palette.wall),
             points: {kind: "points", points: matches.map((m) => room.points[m.id]), radius: 0.045, color: palette.mark},
             plane: point && {kind: "faces", polygons: [[first.t, second.t, point]], color: palette.landmark, opacity: 0.3},
             rays: point && {kind: "lines", pairs: [[first.t, point], [second.t, point], [first.t, second.t]], width: 0.02, color: palette.landmark},

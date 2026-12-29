@@ -13,7 +13,7 @@ import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {estimated, robotItem, standing} from "../inertial/scene";
 import {LoamRun} from "./loamProblem";
 import {pointsIn} from "./packed";
-import {CEILING, PERIOD, Place, useLidar, VIEWS} from "./useLidar";
+import {CEILING, PERIOD, Place, placeItems, useLidar, VIEWS} from "./useLidar";
 
 // sweep마다 고른 feature, 자라는 지도, odometry와 mapping의 trajectory를 함께 재생한다.
 
@@ -50,6 +50,7 @@ const LoamDemo = () => {
     const paths = useMemo<SpaceItems>(() => run ? {
         truth: {kind: "lines", width: 0.06, color: palette.gt, opacity: 0.6, pairs: chain(run.rows.map((r) => standing(r.truth).t))},
     } : {}, [run, palette])
+    const place = useMemo(() => loaded ? placeItems(loaded, palette.wall) : {}, [loaded, palette])
     const mapNumber = row?.map
     const map = useMemo<SpaceItems>(() => {
         const part = showMap && run && mapNumber !== undefined ? run.maps[mapNumber] : undefined
@@ -90,12 +91,13 @@ const LoamDemo = () => {
     const stamps = (value: (k: number) => number) => (run?.rows ?? []).map((_, k): [number, number] => [PERIOD * k, value(k)])
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            {loaded && <Space items={{...paths, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
+            {loaded && <Space items={{...place, ...paths, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
                               label={t("the features of a LiDAR sweep, the map, and the estimated trajectories", "LiDAR sweep의 feature와 지도, 추정한 trajectory")}/>}
             <Legend items={[
                 ["●", palette.pick, showMap ? t("edge points of the map", "지도의 edge 점") : t("edge features", "edge feature")],
                 ["●", palette.particle, showMap ? t("plane points of the map", "지도의 plane 점") : t("plane features", "plane feature")],
                 ...(knobs.variant === "lego_loam" && !showMap ? [["●", palette.landmark, "ground"] as [string, string, string]] : []),
+                ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["━", palette.gt, t("true path", "실제 경로")], ["━", palette.wrong, t("odometry alone", "odometry만")],
                 ["━", palette.est, t("odometry and mapping", "odometry와 mapping")],
             ]}/>

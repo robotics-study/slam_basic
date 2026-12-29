@@ -70,7 +70,7 @@ const ErrorStateDemo = () => {
     const row: TrackRow | undefined = rows[shown]
 
     const still = useMemo<SpaceItems>(() => walk ? {
-        walls: wallsOf(walk.grid, palette.wall),
+        ...wallsOf(walk.grid, palette.wall),
         path: {kind: "lines", pairs: chain(walk.truth.map((p) => standing(p).t)), width: 0.02, color: palette.gt, opacity: 0.35},
     } : {}, [walk, palette])
 

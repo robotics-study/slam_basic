@@ -12,6 +12,8 @@ export type SpaceItem = {color: string; opacity?: number} & (
     | {kind: "walls"; cells: RowCol[]; height: number}
     | {kind: "points"; points: Vec3[]; radius: number; tints?: string[]}
     | {kind: "lines"; pairs: Segment[]; width: number; tints?: string[]}
+    // 벽과 장애물의 겉면(3d/solids). 앞에 있는 면 뒤의 로봇과 점도 비쳐 보인다.
+    | {kind: "solid"; faces: Vec3[][]}
     // 볼록한 다각형들.
     | {kind: "faces"; polygons: Vec3[][]; tints?: string[]}
     // factor는 covariance = L Lᵀ인 3×3 행렬 L이고, sigmas배까지 그린다.

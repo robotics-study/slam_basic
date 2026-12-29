@@ -17,7 +17,7 @@ import {Algorithm, errorsOf, fitTo, Knobs, paramsOf, rmsOf, START, VisualRun} fr
 // 로봇이 방을 한 바퀴 넘게 도는 동안 지도가 자라는 모습. 두 페이지가 같은 데모를 쓰고, 알고리즘마다 조절할 것만 다르다.
 
 const SCENARIO = "room03_camera_loop"
-const EYE: Vec3 = [-2.5, -7.5, 9]
+const EYE: Vec3 = [-3, -9, 10.8]
 const TARGET: Vec3 = [4, 3.2, 0.3]
 
 const runInWorker = inWorker("visual_slam")
@@ -70,7 +70,7 @@ const VisualDemo = ({algorithm}: {algorithm: Algorithm}) => {
         const at = (k: number): Vec3 => path[step.keyframes[k]].t
         const pairs = (edges: Array<[number, number]>) => edges.map(([i, j]): [Vec3, Vec3] => [at(i), at(j)])
         return {
-            walls: wallsOf(loaded.grid, palette.wall),
+            ...wallsOf(loaded.grid, palette.wall),
             robot: {kind: "robot", pose: lift(run.bodies[shown]), walked: run.distance[shown], color: palette.gt},
             truth: {kind: "lines", pairs: chain(run.truth.slice(0, shown + 1).map((p) => p.t)), width: 0.03, color: palette.gt},
             path: {kind: "lines", pairs: chain(path.map((p) => p.t)), width: 0.03, color: palette.est},
