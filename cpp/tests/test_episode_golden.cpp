@@ -39,7 +39,7 @@ void expect_digests(const Golden& golden, bool with_loops) {
 TEST(EpisodeGolden, FeaturesThatAreOffLeaveTheStreamUntouched) {
   expect_digests({{"blobs01_line", 0x56EEBC851D48A9F2},
                   {"corridor01_back_and_forth", 0xEF9E1B0B639E07C8},
-                  {"corridor02_ambiguous", 0x6574E1FC54D6C554},
+                  {"corridor02_ambiguous", 0xF7BE70AB155BD3B6},
                   {"corridor03_drift", 0xE1482DDFEDFAD54C},
                   {"loop01_ring", 0xBD0812762B7AA36B},
                   {"office01_landmarks", 0x7BD699B10124D441},

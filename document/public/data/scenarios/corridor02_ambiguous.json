@@ -19,7 +19,7 @@
     "type": "beam",
     "beams": 361,
     "fov_deg": 360.0,
-    "range_max": 2.5,
+    "range_max": 2.6,
     "sigma_range": 0.05
   },
   "odom_noise": {
