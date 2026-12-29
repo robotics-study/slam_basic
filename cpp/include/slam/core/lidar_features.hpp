@@ -53,7 +53,7 @@ struct Neighborhood {
 };
 
 // Lines or planes fitted to the nearest map points.
-std::vector<Pair> map_pairs(const Cloud& y, const KdTree& tree, bool line,
+std::vector<Pair> map_pairs(const Cloud& y, const NearestPoints& tree, bool line,
                             const Neighborhood& near = {});
 // I - u u^T for a unit vector u.
 Symmetric line_projector(const Vec3& u);

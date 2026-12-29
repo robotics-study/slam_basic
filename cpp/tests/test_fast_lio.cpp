@@ -18,8 +18,6 @@
 
 using namespace slam::core;
 using slam::lidar_odometry::FastLio;
-using slam::lidar_odometry::Observation;
-using slam::lidar_odometry::observe;
 
 namespace {
 
@@ -46,7 +44,7 @@ double position_error(const slam::maps::Scenario& from, std::size_t steps, const
     part.steps.resize(n);
     FastLio filter(with);
     filter.run(part, nullptr);
-    const Vec3& p = filter.belief().state.nav.p;
+    const Vec3& p = filter.filter().belief.state.nav.p;
     const Vec3& t = part.steps.back().gt3->t;
     most = std::max(most, std::hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]));
   }

@@ -14,9 +14,25 @@ export interface Neighbor {
     square: number; // 제곱 거리
 }
 
+// nearest neighbor 질의에 답하는 점들의 집합.
+export interface NearestPoints {
+    readonly points: Vec3[];
+    nearest(query: Vec3, k: number, radius: number): Neighbor[];
+}
+
+// 지금까지 찾은 k개 이하의 이웃(정렬됨)에 후보를 넣는다.
+export function keepNearest(best: Neighbor[], index: number, square: number, k: number): void {
+    let at = best.length
+    while (at > 0 && (square < best[at - 1].square
+        || (square === best[at - 1].square && index < best[at - 1].index))) at--
+    if (at >= k) return
+    best.splice(at, 0, {index, square})
+    if (best.length > k) best.pop()
+}
+
 type Node = { begin: number; end: number } | { axis: number; split: number; low: Node; high: Node }
 
-export class KdTree {
+export class KdTree implements NearestPoints {
     private readonly order: number[]
     private readonly root: Node | null
 
@@ -57,13 +73,7 @@ export class KdTree {
                 const index = this.order[i], p = this.points[index]
                 const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]
                 const square = x * x + y * y + z * z
-                if (square > limit) continue
-                let at = best.length
-                while (at > 0 && (square < best[at - 1].square
-                    || (square === best[at - 1].square && index < best[at - 1].index))) at--
-                if (at >= k) continue
-                best.splice(at, 0, {index, square})
-                if (best.length > k) best.pop()
+                if (square <= limit) keepNearest(best, index, square, k)
             }
             return
         }

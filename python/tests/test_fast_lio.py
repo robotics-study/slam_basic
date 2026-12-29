@@ -14,6 +14,7 @@ from slam.core.error_state import DIM, InertialState, plus
 from slam.core.estimator import Capability, check_capabilities
 from slam.core.kdtree import KdTree
 from slam.core.lidar_features import Neighborhood
+from slam.core.lidar_inertial import observe
 from slam.core.metrics import evaluate
 from slam.core.params import ParamError, ParamSet
 from slam.core.se3 import so3_exp
@@ -21,7 +22,7 @@ from slam.core.strapdown import ImuBias, NavState
 from slam.core.trace import TraceRecorder
 from slam.core.types import Episode
 from slam.demos.demo_common import episode_of
-from slam.lidar_odometry.fast_lio import FastLio, observe
+from slam.lidar_odometry.fast_lio import FastLio
 from slam.maps.loader import Scenario, load_scenario
 
 # (ATE, RPE) over the first four seconds of the hall.
@@ -61,8 +62,8 @@ def _errors(episode: Episode, **values: str | float | int) -> list[float]:
     out = []
     for step in episode.steps:
         filter_.update(step, None)
-        assert filter_.belief is not None and step.gt3 is not None
-        out.append(math.dist(filter_.belief.state.nav.p, step.gt3.t))
+        assert filter_.filter is not None and step.gt3 is not None
+        out.append(math.dist(filter_.filter.pose.t, step.gt3.t))
     return out
 
 
@@ -199,16 +200,17 @@ def test_the_belief_and_the_map(hall: Scenario) -> None:
     episode = _first(hall, 11)
     filter_ = FastLio(_params())
     filter_.run(episode, None)
-    assert filter_.belief is not None and episode.steps[-1].imu_gt is not None
-    sigma = [math.sqrt(filter_.belief.cov[i][i]) for i in range(DIM)]
+    state = filter_.filter
+    assert state is not None and episode.steps[-1].imu_gt is not None
+    sigma = [math.sqrt(state.belief.cov[i][i]) for i in range(DIM)]
     assert all(s > 0.0 for s in sigma)
     truth = episode.steps[-1].imu_gt
-    velocity = filter_.belief.state.nav.v
+    velocity = state.belief.state.nav.v
     for i in range(3):
         assert abs(velocity[i] - truth.velocity[i]) < 5.0 * sigma[6 + i]
     assert len(np.unique(np.floor(filter_.map / 0.4), axis=0)) == len(filter_.map)
-    assert filter_.last_update is not None and filter_.last_update.converged
-    assert filter_.planes > 500
+    assert state.last_update is not None and state.last_update.converged
+    assert state.planes > 500
 
 
 def test_the_trace_holds_both_poses(hall: Scenario) -> None:

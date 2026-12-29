@@ -2,7 +2,7 @@
 // 고르는 방법은 LOAM (Zhang & Singh, RSS 2014)을 따른다. ring을 sector로 나누고 sector마다 curvature가 큰 점을 edge로, 작은 점을 plane으로
 // 고른다.
 import {length, outer, shape, Symmetric, UNIT} from "./alignment"
-import {KdTree, voxelFilter} from "./kdTree"
+import {NearestPoints, voxelFilter} from "./kdTree"
 import {Vec3} from "./trace/types"
 
 // 이웃한 return 사이의 거리 차이가 가까운 쪽 거리의 이 비율을 넘으면 센서가 쓸 만한 각도로 보는 표면이 아니다.
@@ -130,7 +130,7 @@ export const DENSE_MAP: Neighborhood = {count: 5, radius: 1.0, spread: 0.01}
 export const lineProjector = (u: Vec3): Symmetric => outer(u).map((v, k) => UNIT[k] - v) as Symmetric
 
 // 가장 가까운 지도 점들에 맞춘 직선이나 평면.
-export function mapPairs(y: Vec3[], tree: KdTree, line: boolean, near = DENSE_MAP): Pair[] {
+export function mapPairs(y: Vec3[], tree: NearestPoints, line: boolean, near = DENSE_MAP): Pair[] {
     return y.flatMap((p, who) => {
         const found = tree.nearest(p, near.count, near.radius)
         if (found.length < near.count) return []
