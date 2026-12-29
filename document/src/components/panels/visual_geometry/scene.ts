@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {RowCol} from "../../3d/Field";
-import {SpaceItem} from "../../3d/Space";
+import {SpaceItem, SpaceItems} from "../../3d/Space";
+import {gridFaces} from "../../3d/solids";
 import {project} from "../../../libs/camera";
 import {GridMap} from "../../../libs/grid";
 import {actInverse} from "../../../libs/se3";
@@ -12,6 +13,8 @@ import {placePoints} from "../../../libs/points";
 // visual_geometry 데모들이 함께 쓰는 방: room03의 벽과 3D 점, 그리고 카메라에 보이는 점.
 
 const SCENARIO = "room03_two_views"
+const WALL = 2.4            // 시나리오가 벽에 점을 놓는 가장 높은 곳 (m)
+const PLAN = 0.02
 
 export interface Room {
     grid: GridMap
@@ -40,9 +43,14 @@ export function useRoom(): {room: Room | null; error: string | null} {
     return {room, error}
 }
 
-export function wallsOf({width, occupied}: GridMap, color: string): SpaceItem {
+// 방의 벽과 기둥, 그리고 카메라에 가까운 벽이 사라져도 자리를 알 수 있게 바닥에 깐 평면도.
+export function wallsOf(grid: GridMap, color: string): SpaceItems {
+    return {plan: planOf(grid, color), walls: {kind: "solid", faces: gridFaces(grid, WALL), color}}
+}
+
+export function planOf({width, occupied}: GridMap, color: string): SpaceItem {
     const cells = occupied.flatMap((taken, k): RowCol[] => taken ? [[Math.floor(k / width), k % width]] : [])
-    return {kind: "walls", cells, height: 0.3, color}
+    return {kind: "walls", cells, height: PLAN, color}
 }
 
 export interface Sight {

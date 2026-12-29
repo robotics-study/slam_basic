@@ -115,7 +115,7 @@ const PnpDemo = () => {
         const block = shown && covariance && congruence(rows3(shown.r), covariance.slice(0, 3).map((row) => row.slice(0, 3)))
         const factor = block && cholesky(block)
         return {
-            walls: wallsOf(room.grid, palette.wall),
+            ...wallsOf(room.grid, palette.wall),
             robot: {kind: "robot", pose: body, walked: Math.round(knobs.x / STEP) * STEP, color: palette.gt},
             truth: {kind: "lines", pairs: frustum(truth, camera, 0.5), width: 0.03, color: palette.gt},
             others: minimal && {kind: "lines", pairs: solutions.flatMap((s, k) => k === picked ? [] : frustum(s.pose, camera, 0.4)), width: 0.02, color: palette.mark},

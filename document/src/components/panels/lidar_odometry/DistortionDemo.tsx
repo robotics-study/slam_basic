@@ -13,7 +13,7 @@ import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {robotItem, standing} from "../inertial/scene";
 import {FIRST, SweepRun} from "./sweepProblem";
-import {CEILING, useLidar} from "./useLidar";
+import {CEILING, placeItems, useLidar} from "./useLidar";
 
 // sweep 하나를 네 방법으로 보정한다. 점의 색은 측정한 시각이나 남은 오차다.
 
@@ -65,6 +65,8 @@ const DistortionDemo = () => {
         }
     }, [sweep, method, byError, palette])
 
+    const place = useMemo(() => loaded ? placeItems(loaded, palette.wall) : {}, [loaded, palette])
+
     // 점의 시각에 따른 RMS 오차. 오래된 점이 왼쪽이다.
     const profiles = useMemo(() => {
         if (!sweep) return []
@@ -93,9 +95,10 @@ const DistortionDemo = () => {
     const found = sweep?.found[method]
     return (
         <div className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            {loaded && <Space items={items} ground={groundOf(loaded.grid)} from={EYE} target={TARGET} width={620}
+            {loaded && <Space items={{...place, ...items}} ground={groundOf(loaded.grid)} from={EYE} target={TARGET} width={620}
                               label={t("one LiDAR sweep after the correction, over the sweep corrected by the true motion", "보정한 LiDAR sweep 하나와 실제 운동으로 보정한 sweep")}/>}
             <Legend items={[
+                ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["●", palette.mark, t("corrected by the true motion", "실제 운동으로 보정한 점")],
                 ...(byError ? [
                     ["●", palette.est, t("no error", "오차 없음")],

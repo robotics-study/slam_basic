@@ -92,7 +92,7 @@ const CameraDemo = () => {
         const {camera, pose, sights} = view
         const seen = new Set(sights.map((s) => s.id))
         return {
-            walls: wallsOf(room.grid, palette.wall),
+            ...wallsOf(room.grid, palette.wall),
             grid: {kind: "lines", pairs: WALL_LINES.map((l) => [l[0], l[l.length - 1]]), width: 0.015, color: palette.map, opacity: 0.6},
             points: {
                 kind: "points", points: room.points, radius: 0.045, color: palette.mark,

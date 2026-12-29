@@ -13,7 +13,7 @@ import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {estimated, robotItem, standing} from "../inertial/scene";
 import {FastLioRow, FastLioRun} from "./fastLioProblem";
 import {pointsIn} from "./packed";
-import {CEILING, PERIOD, Place, useLidar, VIEWS} from "./useLidar";
+import {CEILING, PERIOD, Place, placeItems, useLidar, VIEWS} from "./useLidar";
 
 // 같은 sweep을 IMU와 함께 쓰는 필터와 LiDAR만 쓰는 정렬에 넣고 두 결과를 나란히 재생한다.
 
@@ -70,6 +70,7 @@ const FastLioDemo = () => {
     const truth = useMemo<SpaceItems>(() => runs ? {
         truth: {kind: "lines", width: 0.06, color: palette.gt, opacity: 0.6, pairs: chain(runs.imu.rows.map((r) => standing(r.truth).t))},
     } : {}, [runs, palette])
+    const place = useMemo(() => loaded ? placeItems(loaded, palette.wall) : {}, [loaded, palette])
     const mapNumber = row?.map
     const map = useMemo<SpaceItems>(() => showMap && run && mapNumber !== undefined ? {
         map: {kind: "points", points: pointsIn(run.maps[mapNumber]).filter((p) => p[2] < CEILING), radius: 0.05, color: palette.particle, opacity: 0.8},
@@ -106,13 +107,14 @@ const FastLioDemo = () => {
     const planes = row ? row.features.length / 3 : 0
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            {loaded && <Space items={{...truth, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
+            {loaded && <Space items={{...place, ...truth, ...map, ...moving}} ground={groundOf(loaded.grid)} from={view.from} target={view.target} width={620}
                               label={t("a LiDAR sweep at the estimated pose, the map, and the trajectories with and without the IMU", "추정한 pose에 놓은 LiDAR sweep과 지도, IMU를 쓴 trajectory와 쓰지 않은 trajectory")}/>}
             <Legend items={[
                 ...(showMap ? [["●", palette.particle, t("points of the map", "지도의 점")] as [string, string, string]] : [
                     ["●", palette.particle, t("features paired with a plane", "평면과 짝지은 feature")],
                     ["●", palette.landmark, t("features without a plane", "짝이 없는 feature")],
                 ] as [string, string, string][]),
+                ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["━", palette.gt, t("true path", "실제 경로")], ["━", palette.est, t("LiDAR and IMU", "LiDAR와 IMU")],
                 ["━", palette.wrong, t("LiDAR alone", "LiDAR만")],
             ]}/>

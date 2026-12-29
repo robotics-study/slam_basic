@@ -1,5 +1,6 @@
 import {useMemo, useState} from "react";
 import Space, {chain, frustum, Segment, SpaceItem, SpaceItems} from "../../3d/Space";
+import {worldFaces} from "../../3d/solids";
 import {CAMERA, precisionRecall} from "../../../libs/algorithms/appearance-based";
 import {cameraPose} from "../../../libs/camera";
 import {useTr} from "../../../libs/i18n";
@@ -27,14 +28,12 @@ const runInWorker = inVisionWorker("laps")
 const START: LapsRequest = {repeated: 0.3, twin: false, seed: 1}
 const THRESHOLDS: Record<Scorer, number> = {words: 0.45, fab_map: 0.99}
 
-// 벽 하나를 네 직사각형으로.
-function ring(half: number, height: number): Vec3[][] {
-    const corners: Array<[number, number]> = [[-half, -half], [half, -half], [half, half], [-half, half]]
-    return corners.map(([x, y], i) => {
-        const [u, v] = corners[(i + 1) % 4]
-        return [[x, y, 0], [u, v, 0], [u, v, height], [x, y, height]]
-    })
-}
+// 복도의 바깥벽과, 복도가 둘러싼 안쪽 덩어리.
+const normal = (axis: number): Vec3 => [axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, 0]
+const WALLS = worldFaces({
+    planes: [0, 1].flatMap((axis) => [-OUTER, OUTER].map((offset) => ({normal: normal(axis), offset}))),
+    boxes: [{min: [-INNER, -INNER, 0], max: [INNER, INNER, LOW]}],
+}, LOW)
 
 const share = (part: number, whole: number) => whole > 0 ? `${Math.round(100 * part / whole)}%` : "–"
 
@@ -59,7 +58,7 @@ const LapsDemo = () => {
 
     const still = useMemo((): SpaceItems => ({
         floor: {kind: "faces", polygons: [[[-OUTER, -OUTER, 0], [OUTER, -OUTER, 0], [OUTER, OUTER, 0], [-OUTER, OUTER, 0]]], color: palette.low},
-        walls: {kind: "faces", polygons: [...ring(OUTER, LOW), ...ring(INNER, LOW)], color: palette.wall, opacity: 0.35},
+        walls: {kind: "solid", faces: WALLS, color: palette.wall},
         points: laps && {kind: "points", points: laps.points.map(([x, y, z]): Vec3 => [x, y, z * LOW / 2.4]), radius: 0.045, color: palette.mark},
     }), [laps, palette])
 

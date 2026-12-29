@@ -15,7 +15,7 @@ import {useRoom, wallsOf} from "./scene";
 // 방을 도는 로봇의 카메라 pose와 점을 틀어 놓고 bundle adjustment가 iteration마다 되돌리는 모습을 본다. 아래의 행렬은 같은
 // 문제의 H와, 점을 소거한 뒤 카메라 사이에 남는 S다.
 
-const EYE: Vec3 = [-2.5, -7.5, 8.5]
+const EYE: Vec3 = [-3, -9, 10.2]
 const TARGET: Vec3 = [4, 3.2, 0.5]
 const Pattern = ({size, cells, colors, label}: {size: number; cells: Cell[]; colors: Record<Cell[2], string>; label: string}) => (
     <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="w-full max-w-[220px] border border-border" shapeRendering="crispEdges">
@@ -67,7 +67,7 @@ const BundleDemo = () => {
         const {poses, points} = row.bundle
         const moved = points.map((p, j): [Vec3, Vec3] => [p, run.truth.points[j]])
         return {
-            walls: wallsOf(room.grid, palette.wall),
+            ...wallsOf(room.grid, palette.wall),
             robot: {kind: "robot", pose: pose(run.truth.poses.length - 1), walked: 0, color: palette.gt},
             truth: {kind: "lines", pairs: run.truth.poses.flatMap((p) => frustum(p, camera, 0.3)), width: 0.02, color: palette.gt},
             path: {kind: "lines", pairs: chain(poses.map((p) => p.t)), width: 0.03, color: palette.est},

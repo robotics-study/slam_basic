@@ -1,5 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import Space, {Segment, SpaceItems} from "../../3d/Space";
+import {clipped} from "../../3d/solids";
 import {ResidualKind} from "../../../libs/algorithms/gicp";
 import {inWorker} from "../../../libs/graphEngines";
 import {useTr} from "../../../libs/i18n";
@@ -12,7 +13,7 @@ import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {robotItem, standing} from "../inertial/scene";
 import {KINDS, PairRun} from "./scanPair";
-import {CEILING, Place, useLidar} from "./useLidar";
+import {CEILING, facesOf, Place, useLidar} from "./useLidar";
 
 // 연속한 두 LiDAR scan을 point-to-point, point-to-plane, GICP로 정렬한다. 시작 pose를 옮기고 iterate를 넘기며 본다.
 
@@ -70,6 +71,12 @@ const ScanPairDemo = () => {
             points: ready.target.map((p) => act(placed({r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0]}), p)).filter(inside),
         },
     } : {}, [ready, placed, palette])
+    const walls = useMemo<SpaceItems>(() => {
+        if (!ready || !loaded) return {}
+        const [x, y] = ready.before.t
+        const faces = facesOf(loaded).map((f) => f.map((p): Vec3 => [p[0] - x, p[1] - y, p[2]]))
+        return {walls: {kind: "solid", faces: clipped(faces, GROUND.width / 2), color: palette.wall}}
+    }, [ready, loaded, palette])
     const moving = useMemo<SpaceItems>(() => {
         if (!ready || !placed || !pose || !fit) return {}
         const now = placed(pose)
@@ -96,9 +103,10 @@ const ScanPairDemo = () => {
     const dashes: Record<ResidualKind, string | undefined> = {point_to_point: "2 3", point_to_plane: "7 4", gicp: undefined}
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            <Space items={{...target, ...moving}} ground={GROUND} from={EYE} target={TARGET} width={620}
+            <Space items={{...walls, ...target, ...moving}} ground={GROUND} from={EYE} target={TARGET} width={620}
                    label={t("two LiDAR scans, one moved by the estimated pose", "LiDAR 스캔 두 개와 추정한 pose로 옮긴 스캔")}/>
             <Legend items={[
+                ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
                 ["●", palette.particle, t("previous scan (target)", "직전 스캔 (target)")],
                 ["●", palette.pick, t("new scan (source) at the current iterate", "지금 iterate의 pose로 옮긴 새 스캔 (source)")],
                 ["↔", palette.landmark, t("direction left out of the update", "갱신에서 뺀 방향")],

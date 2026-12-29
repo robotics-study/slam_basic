@@ -93,7 +93,7 @@ const DeadReckoningDemo = () => {
     }, [input, gyro, accel])
 
     const still = useMemo<SpaceItems>(() => walk && input ? {
-        walls: wallsOf(walk.grid, palette.wall),
+        ...wallsOf(walk.grid, palette.wall),
         path: motion === "walking" && {
             kind: "lines", pairs: chain(input.truth.map((p) => standing(p).t)), width: 0.02, color: palette.gt, opacity: 0.35,
         },
