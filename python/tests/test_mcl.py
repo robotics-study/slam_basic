@@ -9,9 +9,9 @@ readout is the particle_filter page's (weighted mean, circular heading, wrapped 
 The scenario run pins the whole run on corridor03_drift: t = 0 draws the
 FULL prior budget (4000 particles, all distinct — no resampling has happened yet); at
 t = 1 the first KLD step samples from that weighted cloud until its bin count k justifies
-stopping (k = 50 → ceil(n_chi) = 750); once one heading group is left k falls to 2 or 3, and it rises to at most 6 in the open
-room and during the U-turn. Everything below is deterministic: seed 42 pins
-these numbers bit-for-bit in both languages.
+stopping (k = 50 → ceil(n_chi) = 750); once one heading group is left k falls to 2 or 3,
+and it rises to at most 6 in the open room and during the U-turn. Everything below is
+deterministic: seed 42 pins these numbers bit-for-bit in both languages.
 """
 
 import io
