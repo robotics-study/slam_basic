@@ -6,11 +6,12 @@ import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import Toc from "./components/Toc";
 import Footer from "./components/Footer";
+import Settled from "./components/Settled";
 import Home from "./pages/home/Home";
 import AlgorithmContents from "./components/AlgorithmContents";
 import SectionContents from "./components/SectionContents";
 import {BASE_PATH} from "./libs/url";
-import {BrowserRouter, Routes, Route} from "react-router-dom";
+import {BrowserRouter} from "react-router-dom";
 import {useAlgoNav} from "./libs/nav";
 import cn from "./libs/cn";
 import {LangProvider, useLang} from "./libs/i18n";
@@ -56,30 +57,26 @@ const PageSelector = () => {
                             {currentIntro
                                 ? <SectionContents intro={currentIntro}/>
                                 : <AlgorithmContents {...currentAlgo!}/>}
+                            <Settled/>
                         </Suspense>
                         <Toc pageKey={currentIntro ? `section:${currentIntro.key}` : currentAlgo!.slug}/>
                     </div>
                     <div className={cn("backdrop", menuOpen && "open")} onClick={closeMenu}/>
                 </>
             ) : (
-                <Home/>
+                <>
+                    <Home/>
+                    <Settled/>
+                </>
             )}
             <Footer/>
         </>
     )
 }
 
-const App = () => {
-    return <BrowserRouter basename={BASE_PATH || "/"}>
-        <LangProvider>
-            <Routes>
-                <Route path={"/"} element={<PageSelector/>}/>
-                <Route path={"/algo/:slug"} element={<PageSelector/>}/>
-                <Route path={"/section/:key"} element={<PageSelector/>}/>
-                <Route path={"*"} element={<PageSelector/>}/>
-            </Routes>
-        </LangProvider>
-    </BrowserRouter>
-}
+// 정적 HTML을 만들 때는 StaticRouter가 감싼다.
+export const Site = () => <LangProvider><PageSelector/></LangProvider>
+
+const App = () => <BrowserRouter basename={BASE_PATH || "/"}><Site/></BrowserRouter>
 
 export default App

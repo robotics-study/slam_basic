@@ -4,32 +4,32 @@ import {ALGO_BLURBS, SECTIONS} from "../algorithms/roadmap";
 import BrandLogo from "../../components/BrandLogo";
 import HeroSearch from "../../components/panels/HeroSearch";
 import SiteHighlights from "../../components/panels/home/SiteHighlights";
-import {useAlgoNav} from "../../libs/nav";
+import {PageLinkProps, useAlgoNav} from "../../libs/nav";
 import {useLang, useTr, pick} from "../../libs/i18n";
 import {REPO, sourceLinks} from "../../libs/source";
 import cn from "../../libs/cn";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
-const AlgoCard = ({algo, blurb, onOpen}: {
+const AlgoCard = ({algo, blurb, link}: {
     algo: IAlgoData
     blurb?: Localized
-    onOpen?: () => void
+    link?: PageLinkProps
 }) => {
     const {lang} = useLang()
     const t = useTr()
     const links = sourceLinks(algo)
     return (
-        <div className={cn("doc-card", onOpen ? "clickable" : "dim")}
-             role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined}
-             onClick={onOpen}
-             onKeyDown={(e) => onOpen && (e.key === "Enter" || e.key === " ") && onOpen()}>
+        <div className={cn("doc-card", link ? "clickable" : "dim")}
+             onClick={link?.onClick}>
             <div className="dc-head">
-                <span className="dc-title">{pick(lang, algo.title)}</span>
-                {!onOpen && <span className="soon">soon</span>}
+                {/* 클릭은 카드가 받는다. */}
+                {link ? <a className="dc-title" href={link.href}>{pick(lang, algo.title)}</a>
+                    : <span className="dc-title">{pick(lang, algo.title)}</span>}
+                {!link && <span className="soon">soon</span>}
             </div>
             {blurb && <p className="dc-blurb">{pick(lang, blurb)}</p>}
-            {onOpen && links.length > 0 && (
+            {link && links.length > 0 && (
                 <div className="chips">
                     {links.map(({language, href}) => (
                         <a key={language} className="mini-chip" target="_blank" rel="noreferrer"
@@ -44,7 +44,7 @@ const AlgoCard = ({algo, blurb, onOpen}: {
 }
 
 const Home = () => {
-    const {go, goSection} = useAlgoNav()
+    const {toPage, toSection} = useAlgoNav()
     const {lang} = useLang()
     const t = useTr()
     const ready = algorithms.filter((a) => a.contents)
@@ -59,10 +59,10 @@ const Home = () => {
                 <p className="sub">
                     {t(
                         "Study notes on single-robot SLAM and state estimation: foundations, recursive Bayes filters, " +
-                        "scan registration, feature extraction, filter-based SLAM, graph-based SLAM, visual geometry, inertial estimation and LiDAR odometry. " +
+                        "scan registration, feature extraction, filter-based SLAM, graph-based SLAM, visual geometry, place recognition, visual SLAM, inertial estimation and LiDAR odometry. " +
                         "Each implemented algorithm comes with its derivation, proofs, and C++ and Python source.",
                         "단일 로봇 SLAM과 state estimation 학습 노트. SLAM 문제와 least squares를 먼저 정리하고, recursive Bayes filter, scan matching, feature extraction, " +
-                        "filter-based SLAM, graph-based SLAM, visual geometry, inertial estimation, LiDAR odometry 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
+                        "filter-based SLAM, graph-based SLAM, visual geometry, place recognition, visual SLAM, inertial estimation, LiDAR odometry 순서로 다룬다. 구현한 알고리즘마다 유도와 증명, " +
                         "C++·Python 소스를 함께 싣는다.",
                     )}
                 </p>
@@ -77,14 +77,17 @@ const Home = () => {
                     <span className="chip">NDT</span>
                     <span className="chip">DBSCAN</span>
                     <span className="chip">EKF-SLAM</span>
+                    <span className="chip">Cartographer</span>
                     <span className="chip">Epipolar Geometry</span>
+                    <span className="chip">ORB-SLAM</span>
+                    <span className="chip">FAST-LIO</span>
                     <span className="chip">C++ / Python</span>
                 </div>
                 <div className="lander-btns">
                     {first && (
-                        <button className="btn btn-primary" onClick={() => go(first)}>
+                        <a className="btn btn-primary" {...toPage(first)}>
                             {t("Start reading", "학습 시작")}
-                        </button>
+                        </a>
                     )}
                     <a className="btn btn-ghost" href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>
                 </div>
@@ -101,7 +104,7 @@ const Home = () => {
                             <h3>
                                 <span className="part-index">{ROMAN[si]}</span>
                                 {pick(lang, sec.title)}
-                                <a className="part-intro" onClick={() => goSection(sec.key)}>
+                                <a className="part-intro" {...toSection(sec.key)}>
                                     Introduction →
                                 </a>
                             </h3>
@@ -110,7 +113,7 @@ const Home = () => {
                         <div className="card-grid">
                             {algorithms.filter((a) => a.section === sec.key).map((a) => (
                                 <AlgoCard key={a.slug} algo={a} blurb={blurbOf(a.slug)}
-                                          onOpen={a.contents ? () => go(a.slug) : undefined}/>
+                                          link={a.contents ? toPage(a.slug) : undefined}/>
                             ))}
                         </div>
                     </div>
