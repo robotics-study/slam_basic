@@ -28,7 +28,7 @@ export function useAlgoNav() {
 
     const navigateTo = useCallback((pathname: string, anchor?: string) => {
         navigate({pathname: withLang(lang, pathname), hash: anchor ? `#${anchor}` : ""})
-        if (!anchor) window.scrollTo({top: 0})
+        if (!anchor) window.scrollTo({top: 0, behavior: "instant"})      // 부드럽게 올라가는 동안에는 다음 페이지의 렌더링이 밀린다
     }, [navigate, lang])
 
     const go = useCallback((slug: string | null, anchor?: string) => {
