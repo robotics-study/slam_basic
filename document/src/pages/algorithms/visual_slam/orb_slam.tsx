@@ -415,7 +415,7 @@ const OrbSlamPage = () => {
                     <p>
                         The drive is that of <PageLink slug="visual_odometry"/>: 13.2 m around a block, 54 frames with about 47 features,
                         a pixel noise of 1 px and 5 % of the features at a wrong pixel. The robot passes its start and
-                        continues for 1.3 m. The table contains medians over the same ten seeds. The aligned ATE is computed after the
+                        continues for 1.3 m. The table contains medians over the same 40 seeds. The aligned ATE is computed after the
                         best similarity transform, and the end error is the distance of the last position from the true one.
                         All values are in centimeters.
                     </p>
@@ -423,45 +423,44 @@ const OrbSlamPage = () => {
                         <thead><tr><th></th><th colSpan={3}>Stereo</th><th colSpan={3}>Monocular</th></tr>
                             <tr><th></th><th>ATE</th><th>aligned</th><th>end</th><th>ATE</th><th>aligned</th><th>end</th></tr></thead>
                         <tbody>
-                            <tr><td>visual odometry</td><td>4.0</td><td>2.3</td><td>4.4</td><td>68.4</td><td>8.2</td><td>29.6</td></tr>
-                            <tr><td>without loop closing</td><td>4.2</td><td>2.5</td><td>6.9</td><td>65.0</td><td>9.4</td><td>34.4</td></tr>
-                            <tr><td>essential graph only</td><td>6.7</td><td>3.0</td><td>4.2</td><td>55.1</td><td>4.3</td><td>20.1</td></tr>
-                            <tr><td>with full bundle adjustment</td><td>2.7</td><td>1.5</td><td>2.2</td><td>38.7</td><td>2.4</td><td>12.3</td></tr>
+                            <tr><td>visual odometry</td><td>4.3</td><td>2.3</td><td>4.8</td><td>32.6</td><td>8.8</td><td>25.8</td></tr>
+                            <tr><td>without loop closing</td><td>4.5</td><td>2.3</td><td>6.2</td><td>35.3</td><td>8.0</td><td>24.1</td></tr>
+                            <tr><td>essential graph only</td><td>5.2</td><td>2.7</td><td>3.6</td><td>26.7</td><td>5.0</td><td>14.9</td></tr>
+                            <tr><td>with full bundle adjustment</td><td>2.7</td><td>1.6</td><td>1.8</td><td>15.3</td><td>2.9</td><td>6.5</td></tr>
                         </tbody>
                     </table>
                     <ul>
                         <li><strong>Single camera.</strong> The loop back to the start changed the scale of the last keyframe by factors between
-                            0.94 and 1.46. The correction makes the shape of the path almost four times as accurate. The
+                            0.87 and 1.46. The correction makes the shape of the path almost three times as accurate. The
                             overall size remains wrong, since a loop only compares the map with itself.</li>
                         <li><strong>Stereo camera.</strong> The drift over one lap is as small as the error of the loop transform, which comes from
                             some ten points. The essential graph alone therefore makes the ATE worse. The full bundle
                             adjustment weighs all pixels and gives the best result.</li>
-                        <li><strong>Lost tracking.</strong> In one of the ten runs the single camera lost the map after 16 frames and found it
-                            again 32 frames later, back at the start. Nothing was mapped in between, and the aligned error of
-                            this run is 37 cm. ORB-SLAM3 starts a new map in this case and merges it later.</li>
+                        <li><strong>Lost tracking.</strong> In five of the 40 runs the single camera lost the map after 13 to 19 frames and
+                            found it again 28 to 32 frames later, back at the start. Nothing was mapped in between, and the aligned
+                            error of these runs is 10 to 100 cm. ORB-SLAM3 starts a new map in this case and merges it later.</li>
                     </ul>
                 </>}
                 ko={<>
                     <p>
-                        <PageLink slug="visual_odometry"/>와 같은 주행이다. 기둥 둘레 13.2 m에서 frame 54개를 찍고, frame마다 feature가 약 47개 있으며, 픽셀 noise는 1 px, 엉뚱한 픽셀에 있는 feature는 5%다. 로봇은 출발한 곳을 지나 1.3 m를 더 간다. 표는 같은 seed 열
-                        개의 중앙값이다. 정렬한 ATE는 가장 잘 맞는 similarity transform을 적용한 뒤의 값이고, 끝 오차는 마지막 위치와 실제 위치의 거리다. 단위는 모두 cm다.
+                        <PageLink slug="visual_odometry"/>와 같은 주행이다. 기둥 둘레 13.2 m에서 frame 54개를 찍고, frame마다 feature가 약 47개 있으며, 픽셀 noise는 1 px, 엉뚱한 픽셀에 있는 feature는 5%다. 로봇은 출발한 곳을 지나 1.3 m를 더 간다. 표는 같은 seed 40개의 중앙값이다. 정렬한 ATE는 가장 잘 맞는 similarity transform을 적용한 뒤의 값이고, 끝 오차는 마지막 위치와 실제 위치의 거리다. 단위는 모두 cm다.
                     </p>
                     <table>
                         <thead><tr><th></th><th colSpan={3}>Stereo</th><th colSpan={3}>Monocular</th></tr>
                             <tr><th></th><th>ATE</th><th>정렬</th><th>끝</th><th>ATE</th><th>정렬</th><th>끝</th></tr></thead>
                         <tbody>
-                            <tr><td>visual odometry</td><td>4.0</td><td>2.3</td><td>4.4</td><td>68.4</td><td>8.2</td><td>29.6</td></tr>
-                            <tr><td>loop closing 없음</td><td>4.2</td><td>2.5</td><td>6.9</td><td>65.0</td><td>9.4</td><td>34.4</td></tr>
-                            <tr><td>essential graph만</td><td>6.7</td><td>3.0</td><td>4.2</td><td>55.1</td><td>4.3</td><td>20.1</td></tr>
-                            <tr><td>full bundle adjustment까지</td><td>2.7</td><td>1.5</td><td>2.2</td><td>38.7</td><td>2.4</td><td>12.3</td></tr>
+                            <tr><td>visual odometry</td><td>4.3</td><td>2.3</td><td>4.8</td><td>32.6</td><td>8.8</td><td>25.8</td></tr>
+                            <tr><td>loop closing 없음</td><td>4.5</td><td>2.3</td><td>6.2</td><td>35.3</td><td>8.0</td><td>24.1</td></tr>
+                            <tr><td>essential graph만</td><td>5.2</td><td>2.7</td><td>3.6</td><td>26.7</td><td>5.0</td><td>14.9</td></tr>
+                            <tr><td>full bundle adjustment까지</td><td>2.7</td><td>1.6</td><td>1.8</td><td>15.3</td><td>2.9</td><td>6.5</td></tr>
                         </tbody>
                     </table>
                     <ul>
-                        <li><strong>카메라 한 대.</strong> 출발한 곳과 잇는 loop에서 마지막 keyframe의 scale이 0.94배에서 1.46배까지 바뀌었다. 보정하고 나면 경로의 모양이 네 배 가까이 정확해진다. 전체 크기는 여전히 틀리다. loop는 지도를 지도 자신과 비교할 뿐이기
+                        <li><strong>카메라 한 대.</strong> 출발한 곳과 잇는 loop에서 마지막 keyframe의 scale이 0.87배에서 1.46배까지 바뀌었다. 보정하고 나면 경로의 모양이 세 배 가까이 정확해진다. 전체 크기는 여전히 틀리다. loop는 지도를 지도 자신과 비교할 뿐이기
                             때문이다.</li>
                         <li><strong>Stereo 카메라.</strong> 한 바퀴의 drift가 loop transform 자체의 오차만큼 작다. loop transform은 점 열 개 남짓으로 구한다. 그래서 essential graph만 보정하면 ATE가 오히려 커진다. 모든 픽셀을 함께 쓰는 full bundle adjustment까지 하면
                             가장 정확하다.</li>
-                        <li><strong>Tracking의 실패.</strong> 열 번 가운데 한 번은 카메라 한 대가 16 frame 뒤에 지도를 놓쳤고, 32 frame이 지나 출발한 곳에 돌아와서야 다시 찾았다. 그 사이는 지도에 들어가지 않았고, 이 실행의 정렬한 오차는 37 cm다. ORB-SLAM3는 이럴 때 새 지도를 시작해 나중에 합친다.</li>
+                        <li><strong>Tracking의 실패.</strong> 40번 가운데 다섯 번은 카메라 한 대가 13–19 frame 뒤에 지도를 놓쳤고, 28–32 frame이 지나 출발한 곳에 돌아와서야 다시 찾았다. 그 사이는 지도에 들어가지 않았고, 이 실행들의 정렬한 오차는 10–100 cm다. ORB-SLAM3는 이럴 때 새 지도를 시작해 나중에 합친다.</li>
                     </ul>
                 </>}
             />
@@ -485,8 +484,11 @@ const OrbSlamPage = () => {
                             Redundant keyframes are not removed.</li>
                         <li><strong>Loop detection.</strong> One candidate is sufficient. The paper asks for consistent candidates in three consecutive keyframes.
                             Its final step also minimizes the reprojection error in both images over Sim(3), while here the pose and the
-                            scale are computed one after the other.</li>
-                        <li><strong>Thresholds.</strong> With 47 features per frame, the numbers of shared points are 8 and 20 instead of 15 and 100.</li>
+                            scale are computed one after the other. The matches of a loop may deviate by twice the reprojection
+                            threshold used elsewhere, because both copies of the points contain errors.</li>
+                        <li><strong>Thresholds.</strong> With 47 features per frame, the numbers of shared points are 8 and 20 instead of 15 and 100.
+                            Local bundle adjustment moves the latest keyframe and at most the eight that share the most points with it, while
+                            the paper moves all connected keyframes.</li>
                     </ul>
                     <p>
                         The IMU and the atlas of several maps in ORB-SLAM3 are not implemented. All numbers on this page were measured with
@@ -504,8 +506,8 @@ const OrbSlamPage = () => {
                         <li><strong>Tracking.</strong> 앞에서 설명한 대로 refinement 전에 RANSAC을 한다. tracking을 잃으면 마지막 local map하고만 비교하고, 모든 keyframe에서 찾는 relocalization은 하지 않는다.</li>
                         <li><strong>Culling.</strong> 점은 keyframe의 수로만 검사하고, tracking에서 얼마나 자주 찾았는지는 보지 않는다. 중복된 keyframe은 제거하지 않는다.</li>
                         <li><strong>Loop 검출.</strong> 후보 하나면 된다. 논문은 연속한 세 keyframe에서 일관된 후보가 나오기를 요구한다. 또 논문은 마지막에 두 영상의 reprojection error를 Sim(3)에서 함께 최소화하지만, 여기서는 pose와 scale을 차례로
-                            구한다.</li>
-                        <li><strong>Threshold.</strong> feature가 frame마다 47개이므로 함께 보는 점의 수를 15와 100 대신 8과 20으로 낮추었다.</li>
+                            구한다. 점의 두 사본에 모두 오차가 있으므로, loop의 match에는 다른 곳에서 쓰는 reprojection threshold의 두 배까지 허용한다.</li>
+                        <li><strong>Threshold.</strong> feature가 frame마다 47개이므로 함께 보는 점의 수를 15와 100 대신 8과 20으로 낮추었다. local bundle adjustment에서 움직이는 keyframe은 최신 keyframe과, 그것과 점을 가장 많이 공유하는 여덟 개까지다. 논문은 이어진 keyframe을 모두 움직인다.</li>
                     </ul>
                     <p>
                         ORB-SLAM3의 IMU와 여러 지도를 관리하는 atlas는 구현하지 않았다. 이 페이지의 수치는 모두 이 구현으로 측정한 것이다. 실제 영상에서 ORB-SLAM이 얼마나 정확한지는 알려 주지 않으며, 그 결과는 논문이 공개 dataset으로 보고한다.

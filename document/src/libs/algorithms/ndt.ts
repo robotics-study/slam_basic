@@ -1,12 +1,5 @@
-// python/slam/registration/ndt.py의 라이브 미러 — Normal Distributions Transform
-// (Biber & Strasser, IROS 2003)을 스캔-투-필드 매칭으로: 대응을 만들지 않는다. 기준
-// 스캔을 셀별 확률 분포(평균 + RAW scatter matrix)로 컴파일하고 도착한 스캔을 그 필드에
-// 그대로 점수화한다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
-// 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9)
-// 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다: 스캔 순서 버킷팅, 셀마다
-// 좌결합 합산, exp(−m/2)의 m = qᵀS⁻¹q를 (dxq·u1 + dyq·u2)/2 로 고정 계산, λ 배가 루프,
-// row-0 여인수 Cramer 풀이, 이진에서 정확한 절반 줄이기. 버킷 키는 "(ix,iy)" 문자열 —
-// 조회는 키로만 이루어지므로 Map 삽입 순서는 비트에 영향 없다(python dict와 동일 계약).
+// python/slam/registration/ndt.py를 옮긴 것: Normal Distributions Transform(Biber & Strasser, 2003).
+// 연산 순서가 같다. exp, sin, cos만 libm과 마지막 자리에서 다를 수 있다.
 
 import {GridMap} from "../grid"
 import {poseCompose} from "../geometry"
@@ -15,17 +8,44 @@ import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 
-// 한 셀의 분포: [μx, μy, Sxx, Sxy, Syy, det S] — 평균은 n으로 정규화, 산포는 RAW.
-// 점을 3개 미만 담거나 scatter matrix의 determinant(스칼라)이 정확히 0.0 인 셀은 필드에 없다.
+// 한 셀의 분포: [μx, μy, Sxx, Sxy, Syy, det S].
 export type CellDist = [number, number, number, number, number, number]
 
-// 점을 스캔 순서로 (floor(x/cell), floor(y/cell)) 버킷에 담고 셀마다 분포를 맞힌다 —
-// 합산은 삽입 순서 좌결합(python 의 명시적 루프와 동일; 내장 sum 은 3.12+ 보정 합이라
-// python 쪽도 루프를 쓴다). n < 3 스킵, det 정확히 0.0 스킵.
-export function buildNdt(points: Point[], cellSize: number): Map<string, CellDist> {
+// 겹쳐 놓은 grid 하나. 셀의 키는 (x + shiftX, y + shiftY)로 구한다.
+export interface NdtGrid {
+    shiftX: number;
+    shiftY: number;
+    cells: Map<string, CellDist>;
+}
+
+// S의 두 eigenvalue가 가질 수 있는 가장 작은 비.
+const MIN_RATIO = 0.001
+
+const cellOf = (x: number, y: number, {shiftX, shiftY}: { shiftX: number; shiftY: number }, cellSize: number): string =>
+    `${Math.floor((x + shiftX) / cellSize)},${Math.floor((y + shiftY) / cellSize)}`
+
+// 작은 eigenvalue를 큰 eigenvalue의 MIN_RATIO배까지 올린 S.
+function bounded(sxx: number, sxy: number, syy: number): [number, number, number] {
+    const middle = (sxx + syy) / 2.0, half = (sxx - syy) / 2.0
+    const radius = Math.sqrt(half * half + sxy * sxy)
+    const large = middle + radius, small = middle - radius
+    if (small >= MIN_RATIO * large) return [sxx, sxy, syy]
+    // (large I - S) / (large - small)는 작은 eigenvalue의 eigenvector로의 projector다.
+    const add = (MIN_RATIO * large - small) / (large - small)
+    return [sxx + add * (large - sxx), sxy - add * sxy, syy + add * (large - syy)]
+}
+
+// 반 셀씩 옮긴 grid 네 개. 점이 세 개보다 적거나 모두 같은 자리에 있는 셀에는 분포를 두지 않는다.
+export function buildNdt(points: Point[], cellSize: number): NdtGrid[] {
+    const half = cellSize / 2.0
+    return [[0.0, 0.0], [half, 0.0], [0.0, half], [half, half]].map(([shiftX, shiftY]) =>
+        ({shiftX, shiftY, cells: buildGrid(points, cellSize, {shiftX, shiftY})}))
+}
+
+function buildGrid(points: Point[], cellSize: number, shift: { shiftX: number; shiftY: number }): Map<string, CellDist> {
     const buckets = new Map<string, Point[]>()
-    for (const p of points) { // 스캔 순서 — 고정
-        const key = `${Math.floor(p[0] / cellSize)},${Math.floor(p[1] / cellSize)}`
+    for (const p of points) {
+        const key = cellOf(p[0], p[1], shift, cellSize)
         const bucket = buckets.get(key)
         if (bucket === undefined) buckets.set(key, [p])
         else bucket.push(p)
@@ -33,41 +53,41 @@ export function buildNdt(points: Point[], cellSize: number): Map<string, CellDis
     const dists = new Map<string, CellDist>()
     for (const [key, pts] of buckets) {
         const n = pts.length
-        if (n < 3) continue // 점 두 개로는 평면을 못 잰다 — 분포 없음
+        if (n < 3) continue
         let mx = 0.0, my = 0.0
-        for (const p of pts) { mx += p[0]; my += p[1] } // 좌결합 합산 — 고정
+        for (const p of pts) { mx += p[0]; my += p[1] }
         mx /= n; my /= n
         let sxx = 0.0, syy = 0.0, sxy = 0.0
         for (const p of pts) {
             const dx = p[0] - mx, dy = p[1] - my
             sxx += dx * dx; syy += dy * dy; sxy += dx * dy
         }
-        const det = sxx * syy - sxy * sxy
-        if (det === 0.0) continue // 축에 정확히 정렬된 퇴화 cluster — 분포 없음
-        dists.set(key, [mx, my, sxx, sxy, syy, det])
+        if (sxx + syy === 0.0) continue
+        const [xx, xy, yy] = bounded(sxx, sxy, syy)
+        dists.set(key, [mx, my, xx, xy, yy, xx * yy - xy * xy])
     }
     return dists
 }
 
-// score(a): 소스 점 하나당 가우스 bump 하나를 스캔 순서로 더한 합. 변환된 점이 분포 없는
-// 셀에 닿으면 기여는 정확히 0. 이차형식은 (dxq·u1 + dyq·u2)/2 — 아래 기울기가 미분하는
-// 그 표현 그대로.
-export function ndtScore(source: Point[], dists: Map<string, CellDist>, cellSize: number,
+// score(a): source의 점과 grid마다 Gaussian 값을 더한 합. 분포가 없는 셀에서는 0을 더한다.
+export function ndtScore(source: Point[], grids: NdtGrid[], cellSize: number,
                          ax: number, ay: number, ang: number): number {
     let s = 0.0
-    const c = Math.cos(ang) // 코사인 먼저 — 고정 순서
+    const c = Math.cos(ang)
     const sn = Math.sin(ang)
-    for (const q of source) { // 오름차순 스캔 순서 — 고정
+    for (const q of source) {
         const x = c * q[0] - sn * q[1] + ax
         const y = sn * q[0] + c * q[1] + ay
-        const d = dists.get(`${Math.floor(x / cellSize)},${Math.floor(y / cellSize)}`)
-        if (d === undefined) continue // 분포 없음 — 기여 정확히 0
-        const [mx, my, sxx, sxy, syy, det] = d
-        const ixx = syy / det, iyy = sxx / det, ixy = -sxy / det // S⁻¹ = adj(S)/det(S)
-        const dxq = x - mx, dyq = y - my
-        const u1 = ixx * dxq + ixy * dyq
-        const u2 = ixy * dxq + iyy * dyq
-        s += Math.exp(-(dxq * u1 + dyq * u2) / 2.0)
+        for (const grid of grids) {
+            const d = grid.cells.get(cellOf(x, y, grid, cellSize))
+            if (d === undefined) continue
+            const [mx, my, sxx, sxy, syy, det] = d
+            const ixx = syy / det, iyy = sxx / det, ixy = -sxy / det
+            const dxq = x - mx, dyq = y - my
+            const u1 = ixx * dxq + ixy * dyq
+            const u2 = ixy * dxq + iyy * dyq
+            s += Math.exp(-(dxq * u1 + dyq * u2) / 2.0)
+        }
     }
     return s
 }
@@ -79,40 +99,42 @@ export function ndtScore(source: Point[], dists: Map<string, CellDist>, cellSize
 export function ndtStep(source: Point[], target: Point[], cellSize: number,
                         lam0: number, eps: number, maxIters: number): Twist {
     if (source.length === 0 || target.length === 0) return [0.0, 0.0, 0.0]
-    const dists = buildNdt(target, cellSize)
+    const grids = buildNdt(target, cellSize)
     let ax = 0.0, ay = 0.0, ang = 0.0
     for (let it = 0; it < maxIters; it++) {
         const g = [0.0, 0.0, 0.0]
         const h = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
         const ca = Math.cos(ang), sa = Math.sin(ang)
-        for (const q of source) { // 오름차순 스캔 순서 — 고정
+        for (const q of source) {
             const x = ca * q[0] - sa * q[1] + ax
             const y = sa * q[0] + ca * q[1] + ay
-            const found = dists.get(`${Math.floor(x / cellSize)},${Math.floor(y / cellSize)}`)
-            if (found === undefined) continue
-            const [mx, my, sxx, sxy, syy, det] = found
-            const ixx = syy / det, iyy = sxx / det, ixy = -sxy / det
-            const dxq = x - mx, dyq = y - my
-            const u1 = ixx * dxq + ixy * dyq
-            const u2 = ixy * dxq + iyy * dyq
-            const e = Math.exp(-(dxq * u1 + dyq * u2) / 2.0)
-            const j3x = -sa * q[0] - ca * q[1]
-            const j3y = ca * q[0] - sa * q[1]
-            const qddx = -(ca * q[0] - sa * q[1])
-            const qddy = -(sa * q[0] + ca * q[1])
-            const u3 = j3x * u1 + j3y * u2
-            const w11 = ixx, w12 = ixy, w22 = iyy
-            const w13 = ixx * j3x + ixy * j3y
-            const w23 = ixy * j3x + iyy * j3y
-            const w33 = (qddx * u1 + qddy * u2) +
-                (j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y))
-            g[0] += e * u1; g[1] += e * u2; g[2] += e * u3
-            h[0][0] += e * (-u1 * u1 + w11)
-            h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12)
-            h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13)
-            h[1][1] += e * (-u2 * u2 + w22)
-            h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23)
-            h[2][2] += e * (-u3 * u3 + w33)
+            for (const grid of grids) {
+                const found = grid.cells.get(cellOf(x, y, grid, cellSize))
+                if (found === undefined) continue
+                const [mx, my, sxx, sxy, syy, det] = found
+                const ixx = syy / det, iyy = sxx / det, ixy = -sxy / det
+                const dxq = x - mx, dyq = y - my
+                const u1 = ixx * dxq + ixy * dyq
+                const u2 = ixy * dxq + iyy * dyq
+                const e = Math.exp(-(dxq * u1 + dyq * u2) / 2.0)
+                const j3x = -sa * q[0] - ca * q[1]
+                const j3y = ca * q[0] - sa * q[1]
+                const qddx = -(ca * q[0] - sa * q[1])
+                const qddy = -(sa * q[0] + ca * q[1])
+                const u3 = j3x * u1 + j3y * u2
+                const w11 = ixx, w12 = ixy, w22 = iyy
+                const w13 = ixx * j3x + ixy * j3y
+                const w23 = ixy * j3x + iyy * j3y
+                const w33 = (qddx * u1 + qddy * u2) +
+                    (j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y))
+                g[0] += e * u1; g[1] += e * u2; g[2] += e * u3
+                h[0][0] += e * (-u1 * u1 + w11)
+                h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12)
+                h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13)
+                h[1][1] += e * (-u2 * u2 + w22)
+                h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23)
+                h[2][2] += e * (-u3 * u3 + w33)
+            }
         }
         // λ 는 lam0 에서 시작해 H+λI 의 실베스터 주소식이 모두 양수가 될 때까지 배가 —
         // H 의 원소가 유한하므로 유한 종료.
@@ -142,10 +164,10 @@ export function ndtStep(source: Point[], target: Point[], cellSize: number,
                 aMat[0][2] * (aMat[1][0] * aMat[2][1] - aMat[1][1] * aMat[2][0])
             step[k] = num / det
         }
-        const sCur = ndtScore(source, dists, cellSize, ax, ay, ang)
+        const sCur = ndtScore(source, grids, cellSize, ax, ay, ang)
         let d0 = step[0], d1 = step[1], d2 = step[2]
         for (;;) { // 엄격한 개선이 있어야만 수용 — 절반 줄이기는 이진에서 정확
-            if (ndtScore(source, dists, cellSize, ax + d0, ay + d1, ang + d2) > sCur) break
+            if (ndtScore(source, grids, cellSize, ax + d0, ay + d1, ang + d2) > sCur) break
             if (Math.max(Math.abs(d0), Math.max(Math.abs(d1), Math.abs(d2))) <= eps)
                 return [ax, ay, ang] // fixed point: 어떤 절반 수준도 개선하지 못한다
             d0 /= 2.0; d1 /= 2.0; d2 /= 2.0

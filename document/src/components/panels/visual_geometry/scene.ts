@@ -43,6 +43,9 @@ export function useRoom(): {room: Room | null; error: string | null} {
     return {room, error}
 }
 
+// 카메라를 단 자리. body의 원점에서 잰다.
+export const mountOf = ({mount}: CameraConfig): Vec3 => mount ? [mount[0], mount[1], mount[2]] : [0, 0, 0]
+
 // 방의 벽과 기둥.
 export function wallsOf(grid: GridMap, color: string): SpaceItems {
     return {plan: planOf(grid, color), walls: {kind: "solid", faces: gridFaces(grid, WALL), color}}

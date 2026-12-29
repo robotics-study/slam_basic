@@ -18,8 +18,8 @@ params:
     type: int
     default: 42
     description: >-
-      particle 샘플링과 ancestor 워크의 splitmix64 스트림 — demo 가 시나리오의 seed 를 그대로 주입한다
-      (시뮬레이터의 노이즈 스트림과 같은 값, 별개의 스트림). KLD-MCL 은 결정적으로 재생되려면 이 seed 에 의존한다.
+      particle 샘플링과 ancestor 워크의 splitmix64 스트림의 시드 — demo 가 시나리오의 seed 를 주입하고,
+      필터는 그 부분 스트림(ESTIMATOR)을 쓴다. KLD-MCL 은 결정적으로 재생되려면 이 seed 에 의존한다.
   - name: x0
     type: float
     default: 4.25
@@ -32,7 +32,7 @@ params:
     description: 출발 셀 중심의 y — 위와 동일.
   - name: epsilon
     type: float
-    default: 0.1
+    default: 0.05
     min: 0.001
     max: 1.0
     description: >-
@@ -71,7 +71,7 @@ params:
       k ≤ 1 일 때 n_chi = 0 이므로 실제로는 이 값이 멈춤 조건을 지배한다.
   - name: max_particles
     type: int
-    default: 800
+    default: 4000
     min: 8
     max: 4096
     description: >-

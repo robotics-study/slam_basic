@@ -5,8 +5,8 @@ events the estimator cannot: `run_started` (scenario path / seed / sensor snapsh
 known only here) and `run_finished` (the metrics computed from the result against
 ground truth). Everything between them is emitted by the estimator through the base
 Estimator.run template. A stochastic algorithm's `seed` param receives the scenario
-seed verbatim — sim noise and algorithm-internal streams then share the seed value
-but stay independent streams (spec/data_formats.md). Sensor params follow the same
+seed, and the algorithm draws from the substream ESTIMATOR of it, which is independent of
+the simulated noise (spec/data_formats.md). Sensor params follow the same
 injection contract: a declared beams/fov_deg/range_max/sigma_range/sigma_bearing/
 p_detect/false_rate param is filled from the scenario's sensor block, and declaring a field the
 scenario lacks is an error. The start pose is known by assumption, so x0/y0/theta_deg

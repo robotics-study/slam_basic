@@ -396,10 +396,12 @@ class ScanGrid(Protocol):
 
 @dataclass(frozen=True)
 class StartState:
-    """Body pose and velocity (world axes) at step 0, which estimators may assume known."""
+    """Body pose, velocity (world axes) and angular rate (body axes) at step 0, which estimators
+    may assume known."""
 
     pose: Pose3
     velocity: Vec3
+    angular_rate: Vec3 = (0.0, 0.0, 0.0)
 
 
 @dataclass(frozen=True)

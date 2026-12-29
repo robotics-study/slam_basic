@@ -163,11 +163,12 @@ const CartographerPage = () => {
             ]}/>
             <T
                 en={<p>
-                    The derivatives vanish more than two cells away from a wall. The matching therefore works only if the prediction
+                    The influence of a wall ends two cells away from it. Farther away only weak derivatives remain. They come from how often
+                    a cell was observed and do not point to the wall. The matching therefore works only if the prediction
                     is already good to about a cell. This holds between consecutive scans, but not after a long loop.
                 </p>}
                 ko={<p>
-                    벽에서 두 셀 넘게 떨어진 곳에서는 미분이 0이다. 따라서 예측이 이미 셀 하나 정도의 오차 안에 있어야 맞출 수 있다. 연속한 스캔 사이에서는 이 조건이 성립하지만, 긴 loop를
+                    벽의 영향은 두 셀까지만 미친다. 더 먼 곳에 남는 작은 미분은 셀을 관측한 횟수의 차이에서 생기며 벽을 향하지 않는다. 따라서 예측이 이미 셀 하나 정도의 오차 안에 있어야 맞출 수 있다. 연속한 스캔 사이에서는 이 조건이 성립하지만, 긴 loop를
                     돈 뒤에는 성립하지 않는다.
                 </p>}
             />
@@ -489,12 +490,17 @@ const CartographerPage = () => {
                     <li><strong>Memory.</strong> A finished submap stores <InlineMath math="H + 1"/> grids. They cover only
                         its observed part.</li>
                     <li><strong>Accuracy.</strong> With loop closures the mean position RMSE is 0.152 m at 0.9 ms per scan.{" "}
-                        <PageLink slug="gmapping"/> with 10 particles reaches 0.160 m at about 3 ms on the same runs. The cells of its map
-                        fit better, however: the IoU with the true map is 0.35 there and 0.27 here.</li>
+                        <PageLink slug="gmapping"/> with 10 particles reaches 0.158 m at about 3 ms on the same runs. The cells of its map
+                        fit better, however: the IoU with the true map is 0.34 there and 0.27 here. A map drawn from the true poses
+                        reaches 0.47, since the inside of the walls is never seen. The least squares of this page pull the end points
+                        toward cell centers, which shifts whole walls by a part of a cell, and a constant shift of 0.1 m already
+                        lowers the best possible IoU from 0.47 to 0.26. GMapping matches to the mean of the end points in each cell.</li>
                     <li><strong>Cell size.</strong> Without noise and without loop closures, the error between consecutive
                         poses is 0.030, 0.025 and 0.012 m for cells of 0.15, 0.10 and 0.05 m. With noise the smaller cells are not
                         better here: 0.10 m gives an RMSE of 0.203 m. The beams are 5° apart, so at a range of 4 m neighboring end
-                        points are 0.35 m apart and leave gaps in a fine grid.</li>
+                        points are 0.35 m apart and leave gaps in a fine grid. In the demo 0.25 m gives a smaller error than 0.15 m
+                        because the walls then lie at cell centers. If the grid is shifted by a part of a cell, the advantage
+                        disappears.</li>
                     <li><strong>Limits.</strong> The window must contain the true pose, so the drift since the last visit must be
                         smaller than <InlineMath math="W"/>. Repeated structures cause wrong matches with high scores. Moving objects
                         blur the submaps.</li>
@@ -505,11 +511,14 @@ const CartographerPage = () => {
                         때문이다. <InlineMath math="H"/>가 크면 위쪽 노드의 bound가 느슨하다. 그래서 작은 window에서는 4보다 3이 나았다.</li>
                     <li><strong>메모리.</strong> 끝난 submap마다 grid를 <InlineMath math="H + 1"/>개 저장한다. 관측한 부분만 저장하면 된다.</li>
                     <li><strong>정확도.</strong> loop closure를 쓰면 위치 RMSE의 평균은 0.152 m이고 스캔당 0.9 ms가 걸린다. 같은 실행에서 particle이 10개인{" "}
-                        <PageLink slug="gmapping"/>은 0.160 m이고 3 ms쯤 걸린다. 다만 지도의 셀은 GMapping이 더 잘 맞는다. 실제 지도와의 IoU가 GMapping은 0.35, 여기서는
-                        0.27이다.</li>
+                        <PageLink slug="gmapping"/>은 0.158 m이고 3 ms쯤 걸린다. 다만 지도의 셀은 GMapping이 더 잘 맞는다. 실제 지도와의 IoU가 GMapping은 0.34, 여기서는
+                        0.27이다. 벽의 안쪽은 관측할 수 없으므로 실제 pose로 그린 지도의 IoU도 0.47이다. 이 페이지의 least squares는 끝점을 셀의 중심으로
+                        끌어당겨 벽 전체를 셀의 일부만큼 옮긴다. 0.1 m의 일정한 이동만으로도 IoU는 0.47에서 0.26으로 낮아진다. GMapping은 셀마다 끝점의
+                        평균에 맞춘다.</li>
                     <li><strong>셀의 크기.</strong> 노이즈가 없고 loop closure를 쓰지 않으면, 셀이 0.15, 0.10, 0.05 m일 때 연속한 pose 사이의 오차는 0.030, 0.025, 0.012 m다.
                         노이즈가 있으면 여기서는 셀이 작다고 더 정확하지 않다. 0.10 m에서 RMSE는 0.203 m다. 빔의 간격이 5°이므로 4 m 거리에서는 이웃한 끝점이 0.35 m 떨어져 있어, 촘촘한 grid에는 빈
-                        셀이 생긴다.</li>
+                        셀이 생긴다. 데모에서 0.25 m의 오차가 0.15 m보다 작은 것은 이때 벽이 셀의 중심에 놓이기 때문이다. grid를 셀의 일부만큼 옮기면 이 이점은
+                        사라진다.</li>
                     <li><strong>한계.</strong> window 안에 실제 pose가 있어야 하므로, 지난번에 지나간 뒤로 쌓인 drift가 <InlineMath math="W"/>보다 작아야 한다. 비슷한 구조가 반복되면 점수가
                         높은 잘못된 matching이 생긴다. 움직이는 물체가 있으면 submap이 흐려진다.</li>
                 </ul>}

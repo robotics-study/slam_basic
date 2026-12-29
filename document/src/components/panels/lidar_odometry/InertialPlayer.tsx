@@ -11,7 +11,7 @@ import {useTheme} from "../../../libs/useTheme";
 import {useWorkerResult} from "../../../libs/useWorkerResult";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
-import {estimated, robotItem, standing} from "../inertial/scene";
+import {estimated, lidarMast, robotItem, standing} from "../inertial/scene";
 import {FastLioRow, FastLioRun} from "./fastLioProblem";
 import {pointsIn} from "./packed";
 import {CEILING, dotSize, mapItem, PERIOD, Place, placeItems, useLidar, viewOf} from "./useLidar";
@@ -92,8 +92,8 @@ const InertialPlayer = ({methods, points, scene, note, items, legend = [], contr
             planes: {kind: "points", points: placed(row.features), radius: 0.07 * size, color: palette.particle},
             other: {kind: "lines", width: 0.07 * size, color: otherColor, pairs: path(runs[1].rows)},
             main: {kind: "lines", width: 0.09 * size, color: mainColor, pairs: path(runs[0].rows)},
-            robot: robotItem(standing(row.truth), row.walked, palette.gt),
-            ghost: robotItem(estimated(row.truth, row.pose), row.walked, color, true),
+            robot: robotItem(standing(row.truth), row.walked, palette.gt, false, lidarMast(row.truth)),
+            ghost: robotItem(estimated(row.truth, row.pose), row.walked, color, true, lidarMast(row.truth)),
         }
     }, [runs, row, shown, color, mainColor, otherColor, size, palette])
     const extra = useMemo(() => row && items ? items(row, size, palette) : {}, [row, items, size, palette])

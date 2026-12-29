@@ -139,10 +139,10 @@ export function align(start: Pose3, place: (pose: Pose3) => Clouds, pair: (y: Ve
                 for (const {who, q, projector} of pairs) {
                     const y = clouds[kind][who], e = minus(y, q)
                     const near = 1.0 - scale * squaredError(e, projector) / (solver.cutoff * solver.cutoff)
-                    const weight = scale * (near > 0.0 ? near * near : 0.0)
                     // sweep의 비율 s에서 측정한 점의 Jacobian은 s J다. H에는 s², b에는 s가 곱해진다.
                     const s = share[kind][who]
-                    equations.add(minus(y, start.t), divided(e, s), projector, weight * s * s)
+                    const weight = scale * (near > 0.0 ? near * near : 0.0) * s * s
+                    equations.add(minus(y, start.t), divided(e, s), projector, weight)
                     total += weight
                 }
             })

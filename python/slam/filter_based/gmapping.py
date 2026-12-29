@@ -10,7 +10,8 @@ the trajectory is represented by particles, and every particle carries its own o
   point. Single points instead of segments would hold the robot in place along a wall.
 - PROPOSAL: a hill climber finds the mode of p(z|m,x)·p(x|x',u). The product is evaluated on a
   5×5×5 lattice of robot-frame offsets around the mode, which gives a Gaussian. The new
-  pose is drawn from it, and the weight is multiplied by η, the sum over the lattice.
+  pose is drawn from it, and the weight is multiplied by η, the integral of the
+  product, which is the sum over the lattice times the volume of a lattice cell.
 - FALLBACK: if fewer than `min_match` of the beams meet a surface of the map at the mode, the
   pose is drawn from the motion model and the weight is multiplied by p(z|m,x).
 - RESAMPLE: systematic, when N_eff < resample_threshold · M.
@@ -37,7 +38,7 @@ from ..core.least_squares import cholesky
 from ..core.occupancy import cells_along
 from ..core.params import ParamSet
 from ..core.particles import effective_sample_size, pose_statistics, systematic
-from ..core.rng import Rng
+from ..core.rng import Stream, substream
 from ..core.trace import TraceRecorder
 from ..core.types import Cell, EstimateResult, LogOddsGrid, Point, Pose, ScanGrid, Step, Twist
 
@@ -209,9 +210,16 @@ class GMapping(Estimator):
             params.get_float("lattice_xy"), params.get_float("lattice_xy"),
             params.get_float("lattice_theta"),
         )
+        # The lattice sums the motion model without its normalizer. The volume of a lattice cell
+        # divided by the normalizer turns the sum into the integral, on the same scale as the
+        # likelihood that weights a particle drawn from the motion model.
+        volume = self._spacing[0] * self._spacing[1] * self._spacing[2]
+        spread = self._sigma_xy * self._sigma_xy * self._sigma_theta
+        tau = 2.0 * math.pi
+        self._log_volume = math.log(volume / (tau * math.sqrt(tau) * spread))
         p_hit = params.get_float("p_hit")
         self._logit = math.log(p_hit / (1.0 - p_hit))
-        self._rng = Rng(params.get_int("seed"))
+        self._rng = substream(params.get_int("seed"), Stream.ESTIMATOR)
         start = Pose(
             params.get_float("x0"),
             params.get_float("y0"),
@@ -324,7 +332,7 @@ class GMapping(Estimator):
             mean[1] + (low[1][0] * eps[0] + low[1][1] * eps[1]),
             mean[2] + ((low[2][0] * eps[0] + low[2][1] * eps[1]) + low[2][2] * eps[2]),
         )
-        return pose_compose(mode, drawn), top + math.log(eta)
+        return pose_compose(mode, drawn), top + math.log(eta) + self._log_volume
 
     # --- filter ---------------------------------------------------------------
 

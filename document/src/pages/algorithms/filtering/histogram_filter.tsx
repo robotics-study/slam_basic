@@ -685,7 +685,7 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                             different from every position. The first scan already moves the uniform prior onto the true
                             cell, and the estimate then follows ground truth to machine precision
                             (<InlineMath math="ate_{rmse} \approx 10^{-16}"/>).</li>
-                        <li><code>corridor02_ambiguous</code>: four identical baffles stand 4 cells apart, and the 2.5 m
+                        <li><code>corridor02_ambiguous</code>: four identical baffles stand 4 cells apart, and the 2.6 m
                             range does not reach the second-nearest one. Three positions therefore produce the same scan.
                             At step 0 the belief is split equally over three cells, and the position estimate is their{" "}
                             <em>mean</em>, which is not the true position. The ambiguity lasts while the robot sees only
@@ -709,7 +709,7 @@ estimate: x̂ = Σ_s bel(s)·center(f(s))                                       
                         <li><code>corridor01_back_and_forth</code>: 기둥 간격이 일정하지 않아 위치마다 스캔이 다르게
                             보인다. 균일했던 prior가 첫 스캔만으로 true cell에 모이고, 이후 추정은 machine precision 수준으로
                             ground truth를 따라간다(<InlineMath math="ate_{rmse} \approx 10^{-16}"/>).</li>
-                        <li><code>corridor02_ambiguous</code>: 똑같은 칸막이 4개가 4셀 간격으로 서 있고, 측정 거리 2.5 m로는
+                        <li><code>corridor02_ambiguous</code>: 똑같은 칸막이 4개가 4셀 간격으로 서 있고, 측정 거리 2.6 m로는
                             두 번째로 가까운 칸막이까지 닿지 않는다. 그래서 세 위치에서 같은 스캔이 나온다. 스텝 0에서 belief는
                             세 셀에 똑같이 나뉘고, 위치 추정값은 세 셀의 <em>평균</em>이 되어 실제 위치와 다르다. 모호성은
                             로봇이 주기적인 구간만 보는 동안 계속되다가 비대칭 구조가 측정 거리에 들어오면 풀린다. 끝의 열린

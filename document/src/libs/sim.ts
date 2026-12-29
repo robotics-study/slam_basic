@@ -50,6 +50,18 @@ export interface Step {
     cloud?: number[];
 }
 
+// 첫 스텝의 body pose, 속도(world 좌표), angular rate(body 좌표).
+export interface StartState {
+    pose: Pose3;
+    velocity: Vec3;
+    angularRate: Vec3;
+}
+
+function startOf(pose: Pose3, trajectory: Spline): StartState {
+    const {velocity, angularRate} = trajectory.state(0.0)
+    return {pose, velocity, angularRate}
+}
+
 export interface Episode {
     steps: Step[];
     landmarks: Point[] | null;
@@ -57,8 +69,8 @@ export interface Episode {
     // 3D 점의 참값(인덱스 = id)과 오류 없는 descriptor. 아는 지도에서 위치를 추정하는 알고리즘에는 지도이고, 나머지에는 정답이다.
     points: Vec3[] | null;
     descriptors: Descriptor[] | null;
-    // 알고리즘이 아는 값: 첫 스텝의 body pose와 속도(world 좌표, spline 시나리오), 카메라의 T_body_camera.
-    start: { pose: Pose3; velocity: Vec3 } | null;
+    // 알고리즘이 아는 값: spline 시나리오의 출발 상태와 카메라의 T_body_camera.
+    start: StartState | null;
     body_camera: Pose3 | null;
     // spline 시나리오의 스텝 사이의 시간(초)과 LiDAR의 데이터시트. new Lidar(lidar, tick)으로 scan을 푼다.
     tick: number | null;
@@ -329,7 +341,7 @@ export function buildEpisode(map: GridMap, path: Point[], stepMeters: number,
     }
     return {
         steps, landmarks, grid: map, points: points3, descriptors: descriptors?.map(toHex) ?? null,
-        start: trajectory && {pose: bodies[0], velocity: trajectory.state(0.0).velocity},
+        start: trajectory && startOf(bodies[0], trajectory),
         body_camera: camera ? cameraPose({r: IDENTITY, t: [0, 0, 0]}, camera) : null,
         tick: trajectory && trajectory.tick, lidar: lidar ?? null,
     }

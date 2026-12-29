@@ -88,10 +88,12 @@ TEST(Deskew, BackwardPropagationReturnsThroughTheForwardStates) {
   }
 }
 
-TEST(Deskew, TheFirstMotionKeepsTheStartVelocity) {
+TEST(Deskew, TheFirstMotionKeepsTheStartVelocityAndRate) {
   const Pose3 got = first_motion({{so3_exp({0.0, 0.0, M_PI / 2}), {5, 5, 0}}, {0, 2, 0}}, kPeriod);
   EXPECT_NEAR(got.t[0], 0.2, 1e-15);
   EXPECT_NEAR(got.t[1], 0.0, 1e-15);
+  const Pose3 turning = first_motion({Pose3{}, {}, {0.0, 0.0, 2.0}}, kPeriod);
+  EXPECT_LT(apart(turning, {so3_exp({0.0, 0.0, 2.0 * kPeriod}), {}}), 1e-15);
 }
 
 TEST(MotionDistortion, FactorsOfTheFirstOrderErrors) {

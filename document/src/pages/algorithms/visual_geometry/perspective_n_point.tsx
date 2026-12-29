@@ -393,8 +393,10 @@ const PerspectiveNPointPage = () => {
                         reprojection error. In 100 scenes with 6 points on a plane at 4 m and 1 pixel of noise, the refined
                         position was wrong by more than 0.3 m in 19 cases. With 20 points this did not happen.</li>
                     <li><strong>Distant points.</strong> They determine the rotation well and the position poorly. For 30 points
-                        within ±1 m of the optical axis, the predicted standard deviation of the sideways position is 9 mm at a depth
-                        of 2 m, 31 mm at 4 m and 110 mm at 8 m.</li>
+                        within ±1 m of the optical axis and ±0.5 m of the given depth, a focal length of 400 pixels and 1 pixel of
+                        noise, the predicted standard deviation of the sideways position is 6 mm at a depth of 2 m, 25 mm at 4 m
+                        and 104 mm at 8 m. The spread in depth is what separates a translation from a rotation. If all points are
+                        at 4 m, the value there is 72 mm.</li>
                 </ul>}
                 ko={<ul>
                     <li><strong>한 직선 위의 점.</strong> 그 직선을 축으로 돌려도 영상은 그대로다. 직선 위의 점이 몇 개이든 pose가 정해지지 않는다.</li>
@@ -404,8 +406,9 @@ const PerspectiveNPointPage = () => {
                     <li><strong>한 평면 위의 점.</strong> 일반적인 위치에 있는 점 네 개면 pose가 정해진다. 평면이 멀거나 정면으로 보이면, 평면이 반대쪽으로 기운 두 번째 pose의 reprojection error도
                         거의 같다. 4 m 떨어진 평면 위의 점 6개와 1픽셀의 noise로 만든 장면 100개 가운데 19개에서 refinement 뒤의 위치 오차가 0.3 m를 넘었다. 점이 20개일 때는 이런 경우가
                         없었다.</li>
-                    <li><strong>먼 점.</strong> 회전은 잘 정해지지만 위치는 그렇지 않다. optical axis에서 ±1 m 안에 있는 점 30개로 예측한 옆 방향 위치의 표준편차는 깊이 2 m에서 9 mm, 4 m에서
-                        31 mm, 8 m에서 110 mm다.</li>
+                    <li><strong>먼 점.</strong> 회전은 잘 정해지지만 위치는 그렇지 않다. optical axis에서 ±1 m, 주어진 깊이에서 ±0.5 m 안에 있는 점 30개를 focal length 400
+                        픽셀, noise 1픽셀인 카메라로 볼 때, 예측한 옆 방향 위치의 표준편차는 깊이 2 m에서 6 mm, 4 m에서 25 mm, 8 m에서 104 mm다. 이동과 회전은
+                        점들의 깊이 차이로 구별한다. 점이 모두 4 m에 있으면 그 값은 72 mm다.</li>
                 </ul>}
             />
 

@@ -15,18 +15,15 @@
 // candidates, each candidate's id its discovery order, its position the mean of its
 // members. The C++ mirror of python/slam/features/dbscan.py, operation for operation.
 //
-// THE ALGORITHM (the DBSCAN procedure of KDD 1996 with one change, fixed operation
+// THE ALGORITHM (the DBSCAN procedure of KDD 1996, fixed operation
 // order — every comparison below is a squared-distance compare dx² + dy² ≤ eps², no
 // sqrt anywhere): points are visited in ASCENDING INDEX (the accumulation order:
 // step-major, beam-minor). An unvisited point is core iff its closed eps-neighborhood
 // holds at least min_pts points INCLUDING ITSELF; a non-core visit labels the point
-// NOISE, and here that label is final: a point visited before any cluster reaches it
-// stays noise even when a later cluster grows within eps of it. This differs from the
-// paper, whose ExpandCluster also takes over points labeled NOISE, so that they become
-// border points. A core seed opens a new cluster with the next id and expands: a
-// growing list walked by index pointer; every unvisited point reached joins the
-// cluster, but only a reached point whose OWN neighborhood also reaches min_pts (a core
-// point) extends the frontier — border points join without expanding. Cluster id = seed
+// NOISE. A core seed opens a new cluster with the next id and expands: a growing list
+// walked by index pointer. Every reached point that belongs to no cluster yet joins,
+// including points labeled NOISE earlier, which become border points. Only a reached
+// point whose OWN neighborhood also reaches min_pts (a core point) extends the frontier — border points join without expanding. Cluster id = seed
 // order = ascending index of each cluster's first core point, so ids are identical
 // across languages. They can still shift between steps when an earlier-indexed blob
 // becomes core later.
@@ -48,7 +45,7 @@ inline constexpr int kNoise = -1;
 // fixed-order contract). Returns clusters in DISCOVERY order; each cluster's members
 // sit in append order (seed first). Points labeled NOISE appear nowhere. The seed is
 // labeled BEFORE ExpandCluster runs, and a core q re-appends itself to the growing
-// list (it is still UNVISITED at filter time) — the duplicate entry it meets again is
+// list (it has no cluster id yet at filter time) — the duplicate entry it meets again is
 // skipped; both details are part of the bit-for-bit contract with Python.
 std::vector<std::vector<slam::core::Point>> dbscan_cluster(
     const std::vector<slam::core::Point>& points, double eps, int min_pts);

@@ -125,7 +125,7 @@ TEST(FastSlam1, ConfigDefaultsAndRangeValidation) {
 TEST(FastSlam1, TreeAgreesWithAVectorAndStaysBalanced) {
   LandmarkTree tree;
   std::vector<LandmarkGaussian> plain;
-  Rng rng(3);
+  Rng rng = slam::core::substream(3, slam::core::Stream::ESTIMATOR);
   for (int k = 0; k < 200; ++k) {
     if (plain.empty() || rng.uniform01() < 0.4) {
       tree = tree.appended(leaf(k));
@@ -225,7 +225,7 @@ TEST(FastSlam1, DrawOrderIsXYThetaPerParticle) {
   move.has_odom = true;
   move.odom = Twist{0.4, 0.1, 0.2};
   est.update(move, nullptr);
-  Rng rng(7);
+  Rng rng = slam::core::substream(7, slam::core::Stream::ESTIMATOR);
   for (const Pose& got : est.particles_) {
     const double ex = rng.gaussian(0.0, 0.05);
     const double ey = rng.gaussian(0.0, 0.05);
@@ -320,19 +320,19 @@ TEST(FastSlam1, ScenarioMetricsArePinnedToThePythonValues) {
     return slam::core::evaluate(est.run(ep, nullptr), ep);
   };
   auto m = run("office01_landmarks", params());
-  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.052128879302610044);
-  EXPECT_DOUBLE_EQ(m.at("rpe_rmse"), 0.04880075061071374);
-  EXPECT_DOUBLE_EQ(m.at("landmark_rmse"), 0.08395918608022573);
+  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.107963933672663);
+  EXPECT_DOUBLE_EQ(m.at("rpe_rmse"), 0.05718206841523717);
+  EXPECT_DOUBLE_EQ(m.at("landmark_rmse"), 0.11996018052586054);
 
   ParamSet ring = params();
   ring.set("x0", 1.875);
   ring.set("y0", 1.375);
   ring.set("theta_deg", 90.0);
   m = run("loop01_ring", ring);
-  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.45737868847153684);
-  EXPECT_DOUBLE_EQ(m.at("landmark_rmse"), 0.4505497059963379);
+  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.18861080691335352);
+  EXPECT_DOUBLE_EQ(m.at("landmark_rmse"), 0.09824217487050971);
 
   m = run("office01_unknown_ids", params());
-  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.1872866875374579);
+  EXPECT_DOUBLE_EQ(m.at("ate_rmse"), 0.11335055197662114);
   EXPECT_EQ(m.count("landmark_rmse"), 0u);  // slots are not ground-truth ids
 }

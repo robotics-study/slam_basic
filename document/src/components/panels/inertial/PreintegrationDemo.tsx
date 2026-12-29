@@ -26,7 +26,7 @@ const TARGET: Vec3 = [0.7, 0, 0.35]
 const FIRST = 50            // 구간이 시작할 수 있는 첫 스텝과 마지막 스텝
 const LAST = 250
 const CHANGES = Array.from({length: 25}, (_, k) => 1e-3 * 300 ** (k / 24))   // rad/s
-const RATIO = 5             // accelerometer bias의 변화를 그래프에서 gyroscope의 몇 배로 두는가 (m/s² per rad/s)
+const RATIO = 5             // gyro bias를 바꾸지 않았을 때 그래프에서 쓰는, accelerometer bias 변화와의 비 (m/s² per rad/s)
 const MAGNIFY = [1, 5, 20]
 
 const along = (gyro: number, accel: number, from: ImuBias): ImuBias => ({
@@ -79,16 +79,19 @@ const PreintegrationDemo = () => {
         }
     }, [window, gyro, accel])
 
+    // 그래프는 슬라이더가 정한 방향으로 bias를 바꾼다. 그래야 눈금선에서 읽은 값이 표의 값과 같다.
+    const ratio = gyro !== 0 ? accel / gyro : RATIO
+    const side = gyro < 0 ? -1 : 1
     const curves = useMemo(() => {
         if (!window) return null
         const {samples, pre, bias} = window
         return CHANGES.map((change) => {
-            const other = along(change, RATIO * change, bias)
+            const other = along(side * change, side * ratio * change, bias)
             const states = deadReckon(samples, AT_ORIGIN, other, ZERO)
             const exact = states[states.length - 1]
             return {change, kept: difference(pre.increment, exact).position, first: difference(corrected(pre, other), exact).position}
         })
-    }, [window])
+    }, [window, ratio, side])
 
     const timing = useMemo(() => {
         if (!window) return null
@@ -166,9 +169,9 @@ const PreintegrationDemo = () => {
                     </tbody>
                 </table>
             </div>}
-            <LineChart height={220} at={Math.max(CHANGES[0], Math.abs(gyro))} label={t("position error against the bias change", "bias의 변화에 따른 위치 오차")}
+            <LineChart height={220} at={Math.abs(gyro) >= CHANGES[0] ? Math.abs(gyro) : undefined} label={t("position error against the bias change", "bias의 변화에 따른 위치 오차")}
                        x={{range: [0.001, 0.3], ticks: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3], log: true,
-                           label: t(`change of the gyro bias (rad/s), accel changes by ${RATIO} times as many m/s²`, `gyro bias의 변화 (rad/s). accel은 그 ${RATIO}배(m/s²)만큼 바꾼다`)}}
+                           label: t(`change of the gyro bias (rad/s), accel changes by ${ratio.toFixed(1)} times as many m/s²`, `gyro bias의 변화 (rad/s). accel은 그 ${ratio.toFixed(1)}배(m/s²)만큼 바꾼다`)}}
                        y={{range: [1e-7, 10], ticks: powers, label: t("position error (m), log scale", "위치 오차 (m), 로그 눈금"), log: true, show: (v) => v >= 0.001 ? String(v) : v.toExponential(0)}}
                        series={[
                            {color: palette.map, dash: "5 4", points: result ? [[0.001, result.sigma], [0.3, result.sigma]] : []},

@@ -147,7 +147,9 @@ TEST(GMapping, WeightFactorIsTheSumOverTheLattice) {
     }
   }
   const double factor = est.draw(before, u, likelihood, {0.3, -1.0, 0.5}).second;
-  EXPECT_NEAR(factor, std::log(expected), 1e-9);
+  const double tau = 2.0 * std::acos(-1.0);
+  const double cell = 0.03 * 0.03 * 0.005 / (std::pow(tau, 1.5) * 0.05 * 0.05 * 0.035);
+  EXPECT_NEAR(factor, std::log(expected * cell), 1e-9);
   EXPECT_EQ(est.draw(before, u, likelihood, {2.0, 1.0, -1.0}).second, factor);
 }
 
@@ -180,9 +182,9 @@ TEST(GMapping, LoopIsPinnedToThePythonValues) {
   std::ostringstream out;
   TraceRecorder recorder(out);
   auto metrics = evaluate(est.run(ep, &recorder), ep);
-  EXPECT_EQ(metrics["ate_rmse"], 0.1882464767888536);
-  EXPECT_EQ(metrics["map_iou"], 0.2974910394265233);
-  EXPECT_EQ(metrics["rpe_rmse"], 0.06037807440370221);
+  EXPECT_EQ(metrics["ate_rmse"], 0.13412528179990035);
+  EXPECT_EQ(metrics["map_iou"], 0.3277777777777778);
+  EXPECT_EQ(metrics["rpe_rmse"], 0.061358091303007976);
   const auto [referenced, stored] = est.tile_counts();
   EXPECT_LT(stored, 0.6 * referenced);
   EXPECT_NE(out.str().find("\"ancestors\""), std::string::npos);

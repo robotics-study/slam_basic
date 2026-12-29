@@ -22,7 +22,7 @@ const MclPage = () => {
                 en={<p>
                     The previous page used a fixed number of particles. With too few, no sample may land near the true pose.
                     With too many, raycasts are wasted once the belief has narrowed. The previous demo showed the second case:
-                    at <InlineMath math="t=0"/> the cloud covers two headings, but after the first eastward move hundreds of
+                    at <InlineMath math="t=0"/> the cloud covers several headings, but after the first eastward move 2000
                     samples describe a single narrow cluster. <strong>Monte Carlo Localization with KLD-sampling</strong>{" "}
                     keeps the same filter (uniform prior over the declared cell × full heading, bootstrap motion model, beam likelihood, weighted-mean pose estimate) and changes one thing: the number of samples is decided at every step.
                     Samples are drawn <em>one at a time</em>. When a sample falls in a bin that was empty, the required number
@@ -33,7 +33,7 @@ const MclPage = () => {
                 ko={<p>
                     앞 페이지에서는 particle 수를 고정했다. 너무 적으면 true pose 근처에 sample이 하나도 없을 수 있고, 너무 많으면
                     belief가 좁아진 뒤에도 raycast를 낭비한다. 앞의 demo가 두 번째 경우였다. <InlineMath math="t=0"/>에는
-                    particle들이 두 heading에 걸쳐 있지만, 첫 동쪽 이동 뒤에는 수백 개의 sample이 좁은 무리 하나를 나타낼 뿐이다.{" "}
+                    particle들이 여러 heading에 걸쳐 있지만, 첫 동쪽 이동 뒤에는 sample 2000개가 좁은 무리 하나를 나타낼 뿐이다.{" "}
                     <strong>KLD-sampling을 쓰는 Monte Carlo Localization</strong>은 같은 필터(선언된 셀 × 전체 heading의 균일
                     prior, bootstrap motion model, 빔 likelihood, 가중 평균)를 그대로 쓰고 한 가지만 바꾼다. sample 수를 스텝마다
                     정하는 것이다. sample은 <em>하나씩</em> 뽑는다. 비어 있던 bin에 sample이 떨어지면 필요한 sample 수가 늘어난다.
@@ -115,17 +115,17 @@ const MclPage = () => {
                     <PageLink slug="range_models"/> derives the models in common use: the beam model, which mixes a
                     Gaussian around the raycast range with components for unexpected objects, missing echoes and random
                     readings, and the likelihood field, which looks up the distance of the end point to the nearest
-                    obstacle. This page uses the Gaussian part of the beam model with a large{" "}
-                    <InlineMath math="\sigma_r"/>. The simulator produces neither people nor random readings, so the
-                    other components are not needed. The large value compensates for a finite number of particles and
-                    for beams that are not independent.
+                    obstacle. This page uses the Gaussian part of the beam model with the noise
+                    of the simulated sensor, <InlineMath math="\sigma_r = 0.3"/> m. The simulator produces neither people nor random readings, so the
+                    other components are not needed. The noise is chosen large so that the likelihood is
+                    broad enough for a finite number of particles.
                 </p>}
                 ko={<p>
                     particle의 weight는 그 pose에서 스캔이 나올 likelihood다. 널리 쓰이는 모델은 <PageLink slug="range_models"/> 페이지에서 유도한다. beam
                     model은 raycast로 구한 거리를 중심으로 한 Gaussian에 예상하지 못한 물체, 돌아오지 않은 echo, 무작위 측정값을 나타내는 성분을 섞는다. likelihood
-                    field는 빔의 끝점에서 가장 가까운 장애물까지의 거리를 표에서 읽는다. 이 페이지에서는 beam model의 Gaussian 항만 쓰고{" "}
-                    <InlineMath math="\sigma_r"/>을 크게 잡는다. 시뮬레이터에는 사람도 무작위 측정값도 없으므로 나머지 항이 필요 없다.{" "}
-                    <InlineMath math="\sigma_r"/>을 크게 잡으면 particle 수가 유한한 것과 빔들이 서로 독립이 아닌 것을 보완할 수 있다.
+                    field는 빔의 끝점에서 가장 가까운 장애물까지의 거리를 표에서 읽는다. 이 페이지에서는 beam model의 Gaussian 항만 쓰고, 표준편차는 시뮬레이션한 센서의
+                    noise와 같은 <InlineMath math="\sigma_r = 0.3"/> m로 둔다. 시뮬레이터에는 사람도 무작위 측정값도 없으므로 나머지 항이 필요 없다.{" "}
+                    noise를 크게 정한 것은 유한한 수의 particle로도 덮을 수 있을 만큼 likelihood를 넓게 하기 위해서다.
                 </p>}
             />
 
@@ -237,9 +237,9 @@ const MclPage = () => {
                         Solving for <InlineMath math="n"/>: if{" "}
                         <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/>, then approximately{" "}
                         <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>. The filter
-                        applies this condition at every step. With <InlineMath math="\varepsilon = 0.1"/> and{" "}
-                        <InlineMath math="1 - \delta = 0.99"/>, a belief in two bins needs 33 samples and one in 41 bins needs
-                        319. Fox also used 0.99 for <InlineMath math="1 - \delta"/> and varied{" "}
+                        applies this condition at every step. With <InlineMath math="\varepsilon = 0.05"/> and{" "}
+                        <InlineMath math="1 - \delta = 0.99"/>, a belief in two bins needs 66 samples and one in 50 bins needs
+                        750. Fox also used 0.99 for <InlineMath math="1 - \delta"/> and varied{" "}
                         <InlineMath math="\varepsilon"/>.
                     </p>
                 </>}
@@ -275,8 +275,8 @@ const MclPage = () => {
                         이를 <InlineMath math="n"/>에 대해 풀면,{" "}
                         <InlineMath math="n \ge \chi^2_{k-1,\,1-\delta} / (2\varepsilon)"/>일 때 근사적으로{" "}
                         <InlineMath math="P\big(\mathrm{KL}(\hat p \,\|\, p) > \varepsilon\big) \le \delta"/>가 성립한다.
-                        필터는 스텝마다 이 조건을 적용한다. <InlineMath math="\varepsilon = 0.1"/>,{" "}
-                        <InlineMath math="1 - \delta = 0.99"/>이면 belief가 bin 두 개에 있을 때 33개, 41개에 있을 때 319개의 sample이
+                        필터는 스텝마다 이 조건을 적용한다. <InlineMath math="\varepsilon = 0.05"/>,{" "}
+                        <InlineMath math="1 - \delta = 0.99"/>이면 belief가 bin 두 개에 있을 때 66개, 50개에 있을 때 750개의 sample이
                         필요하다. Fox의 실험도 <InlineMath math="1 - \delta"/>는 0.99로 두고{" "}
                         <InlineMath math="\varepsilon"/>을 바꿔 가며 비교했다.
                     </p>
@@ -476,7 +476,7 @@ const MclPage = () => {
                     <p>
                         The chi-square limit itself is also an approximation, since <InlineMath math="n"/> is finite.
                         Drawing repeatedly from a uniform distribution with the prescribed number of samples, the KL
-                        divergence exceeded 0.1 in 0.9% of the trials for <InlineMath math="k = 2"/>, 1.1% for{" "}
+                        divergence exceeded 0.1 in 1.4% of the trials for <InlineMath math="k = 2"/>, 1.1% for{" "}
                         <InlineMath math="k = 5"/> and 1.4% for <InlineMath math="k = 41"/>, close to the intended 1%.
                         In the filter the guarantee is weaker, because <InlineMath math="k"/> is estimated from the
                         same samples.
@@ -485,7 +485,7 @@ const MclPage = () => {
                 ko={<>
                     <p>
                         <InlineMath math="n"/>이 유한하므로 chi-square 극한 자체도 근사다. 균일 분포에서 정해진 수만큼 sample을 뽑는 실험을 되풀이했을 때 KL
-                        divergence가 0.1을 넘은 비율은 <InlineMath math="k = 2"/>에서 0.9%, <InlineMath math="k = 5"/>에서 1.1%,{" "}
+                        divergence가 0.1을 넘은 비율은 <InlineMath math="k = 2"/>에서 1.4%, <InlineMath math="k = 5"/>에서 1.1%,{" "}
                         <InlineMath math="k = 41"/>에서 1.4%로, 목표인 1%에 가까웠다. 필터에서는 <InlineMath math="k"/>를 같은 sample로
                         추정하므로 보장이 이보다 약하다.
                     </p>
@@ -720,57 +720,73 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                 en={<>
                     <p>
                         The sandbox below runs the estimator in your browser. Watch the number of particles,{" "}
-                        <InlineMath math="n(t)"/>. At <InlineMath math="t=0"/> it is the full 800, with both headings present
-                        (427 particles face east). At <InlineMath math="t=1"/> the samples occupy{" "}
-                        <InlineMath math="k=41"/> bins and drawing stops at 319. The west-facing group then disappears,{" "}
-                        <InlineMath math="k"/> falls to 2, and most later steps use{" "}
-                        <InlineMath math="\lceil n_\chi(2)\rceil = 33"/> samples, about 4% of the maximum. During the U-turn the
-                        cluster crosses position bins and the <InlineMath math="\pm\pi"/> boundary. In three of those steps{" "}
-                        <InlineMath math="k"/> rises to 4, 5 and 3, and the count goes to 57, 67 and 47 before returning to 33.
+                        <InlineMath math="n(t)"/>. At <InlineMath math="t=0"/> it is the full 4000, with weight on headings
+                        near 0°, ±60°, ±120° and 180°. At <InlineMath math="t=1"/> the samples occupy{" "}
+                        <InlineMath math="k=50"/> bins and drawing stops at 750. Only the group near 0° then remains,{" "}
+                        <InlineMath math="k"/> falls to 2 or 3, and most later steps use{" "}
+                        <InlineMath math="\lceil n_\chi(2)\rceil = 66"/> or 93 samples, about 2% of the maximum. In the open
+                        room and during the U-turn the cluster spreads over more position bins and crosses the{" "}
+                        <InlineMath math="\pm\pi"/> boundary. There <InlineMath math="k"/> rises to 6 and the count to 152
+                        before both fall again.
                     </p>
                     <p>
-                        <code>ate_rmse</code> is about 0.052 here and about 0.057 for the particle filter with 500 particles on
-                        the same scenario. The accuracy is similar with roughly 15 times fewer samples in most steps, because in
-                        this scenario the broad <InlineMath math="\sigma_r"/> limits the accuracy (on the order of{" "}
+                        <code>ate_rmse</code> is about 0.072 here. Over 500 seeds the median is 0.061, compared with 0.053 for the
+                        particle filter with 2000 particles on the same scenario. The accuracy is similar with roughly 20 to 30
+                        times fewer samples in most steps, because in this scenario the broad{" "}
+                        <InlineMath math="\sigma_r"/> limits the accuracy (on the order of{" "}
                         <InlineMath math="\sigma_r/\sqrt{m}"/> for <InlineMath math="m"/> informative beams), not the number of
-                        samples. The <code>rpe_rmse</code> is ≈ 0.099. Its largest rotation error, 0.42 rad, occurs in the first
-                        step, because the mean over both groups at <InlineMath math="t=0"/> differs from the true heading by
-                        0.40 rad. Try the <code>epsilon</code> chip. At <InlineMath math="\varepsilon = 0.01"/> every
-                        bound becomes ten times larger (33 → 330 for <InlineMath math="k=2"/>). If <code>max_particles</code> is
-                        also set to 200, nearly every step stops at the cap and the error bound does not hold.
+                        samples. The <code>rpe_rmse</code> is ≈ 0.472. Its largest rotation error, 2.61 rad, occurs in the first
+                        step, because the mean over the heading groups at <InlineMath math="t=0"/> differs from the true
+                        heading by 2.66 rad.
+                    </p>
+                    <p>
+                        The <code>epsilon</code> chip changes the bound. At <InlineMath math="\varepsilon = 0.01"/> it is five
+                        times larger (66 → 330 for <InlineMath math="k=2"/>). The value also affects how often the filter loses
+                        the robot. The ATE exceeded 0.5 m in 6 of the 500 runs with{" "}
+                        <InlineMath math="\varepsilon = 0.05"/> and in 22 with <InlineMath math="\varepsilon = 0.1"/>. The bound
+                        does not exclude this, because it compares the samples with the distribution they are drawn from and
+                        not with the true posterior. With <code>max_particles</code> at 800 or 200, too few samples of the
+                        prior lie near the true pose. For this seed only the heading group near 180° then remains after the
+                        first move, and the estimate moves away from the robot.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         아래 sandbox는 이 추정기를 브라우저에서 실행한다. particle 수 <InlineMath math="n(t)"/>의 변화를 볼 수 있다.{" "}
-                        <InlineMath math="t=0"/>에는 최대치인 800개이고 두 방향이 모두 남아 있다(동쪽을 보는 particle이 427개).{" "}
-                        <InlineMath math="t=1"/>에서는 sample이 <InlineMath math="k=41"/>개의 bin을 점유해 319개에서 멈춘다. 이후
-                        서쪽을 보는 무리가 사라지면 <InlineMath math="k"/>가 2로 줄고, 대부분의 스텝에서{" "}
-                        <InlineMath math="\lceil n_\chi(2)\rceil = 33"/>개만 뽑는다. 최대치의 약 4%다. U턴하는 동안에는 particle
-                        무리가 위치 bin의 경계와 <InlineMath math="\pm\pi"/> 경계를 지난다. 그중 세 스텝에서{" "}
-                        <InlineMath math="k"/>가 4, 5, 3으로 늘어 sample 수도 57, 67, 47이 되었다가 다시 33으로 돌아온다.
+                        <InlineMath math="t=0"/>에는 최대치인 4000개이고, 0°, ±60°, ±120°, 180° 근처의 heading에 weight가 나뉘어 있다.{" "}
+                        <InlineMath math="t=1"/>에서는 sample이 <InlineMath math="k=50"/>개의 bin을 점유해 750개에서 멈춘다. 이후
+                        0° 근처의 무리만 남으면 <InlineMath math="k"/>가 2나 3으로 줄고, 대부분의 스텝에서{" "}
+                        <InlineMath math="\lceil n_\chi(2)\rceil = 66"/>개나 93개만 뽑는다. 최대치의 약 2%다. 열린 공간을 지나고
+                        U턴하는 동안에는 particle 무리가 더 많은 위치 bin으로 퍼지고 <InlineMath math="\pm\pi"/> 경계를 지난다. 이때{" "}
+                        <InlineMath math="k"/>가 6까지, sample 수가 152까지 늘었다가 다시 줄어든다.
                     </p>
                     <p>
-                        <code>ate_rmse</code>는 약 0.052다. 같은 시나리오에서 particle 500개를 쓴 particle filter는 약 0.057이었다.
-                        대부분의 스텝에서 sample을 약 15분의 1만 쓰고도 정확도가 비슷하다. 이 시나리오에서 정확도를 제한하는 것은
+                        <code>ate_rmse</code>는 약 0.072다. 시드 500개의 중앙값은 0.061이고, 같은 시나리오에서 particle 2000개를 쓴 particle
+                        filter는 0.053이다. 대부분의 스텝에서 sample을 20분의 1에서 30분의 1만 쓰고도 정확도가 비슷하다. 이 시나리오에서 정확도를 제한하는 것은
                         sample 수가 아니라 넓게 잡은 <InlineMath math="\sigma_r"/>이기 때문이다(유효한 빔이{" "}
                         <InlineMath math="m"/>개일 때 대략 <InlineMath math="\sigma_r/\sqrt{m}"/> 수준).{" "}
-                        <code>rpe_rmse</code>는 약 0.099다. 회전 오차는 첫 스텝에서 0.42 rad로 가장 크다.{" "}
-                        <InlineMath math="t=0"/>에는 두 무리를 함께 평균한 heading이 실제와 0.40 rad만큼 다르기 때문이다. <code>epsilon</code> 칩을 <InlineMath math="\varepsilon = 0.01"/>로 바꾸면
-                        필요한 sample 수가 모두 열 배가 된다(<InlineMath math="k=2"/>에서 33 → 330). 여기에{" "}
-                        <code>max_particles</code>까지 200으로 낮추면 거의 모든 스텝이 상한에서 멈추고, 오차 보장은 성립하지
-                        않는다.
+                        <code>rpe_rmse</code>는 약 0.472다. 회전 오차는 첫 스텝에서 2.61 rad로 가장 크다.{" "}
+                        <InlineMath math="t=0"/>에는 여러 heading 무리를 함께 평균한 값이 실제와 2.66 rad만큼 다르기 때문이다.
+                    </p>
+                    <p>
+                        <code>epsilon</code> 칩을 <InlineMath math="\varepsilon = 0.01"/>로 바꾸면 필요한 sample 수가 다섯 배가
+                        된다(<InlineMath math="k=2"/>에서 66 → 330). 이 값은 필터가 로봇을 놓치는 빈도에도 영향을 준다. 500번의 실행 중
+                        ATE가 0.5 m를 넘은 것은 <InlineMath math="\varepsilon = 0.05"/>에서 6번,{" "}
+                        <InlineMath math="\varepsilon = 0.1"/>에서 22번이었다. bound가 이를 막지는 못한다. bound는 sample을 true
+                        posterior가 아니라 sample을 뽑은 분포와 비교하기 때문이다. <code>max_particles</code>를 800이나 200으로 낮추면
+                        prior의 sample 가운데 true pose에 가까운 것이 너무 적다. 이 시드에서는 첫 이동 뒤에 heading이 180° 근처인 무리만
+                        남고, 추정이 로봇에서 멀어진다.
                     </p>
                 </>}
             />
             <SandboxScene
                 presets={[{name: "corridor03_drift"}]}
                 run={runMcl}
-                params={{x0: 4.25, y0: 1.75, epsilon: 0.1, delta: 0.01, bin_xy: 0.5, bin_theta: 0.17453292519943295, n_min: 10, max_particles: 800, range_max: 2.5, sigma_range: 0.3, sigma_xy: 0.05, sigma_theta: 0.05, seed: 42}}
-                chips={[{key: "epsilon", values: [0.1, 0.01]}, {key: "max_particles", values: [800, 200]}]}
+                params={{x0: 4.25, y0: 1.75, epsilon: 0.05, delta: 0.01, bin_xy: 0.5, bin_theta: 0.17453292519943295, n_min: 10, max_particles: 4000, range_max: 2.5, sigma_range: 0.3, sigma_xy: 0.05, sigma_theta: 0.05, seed: 42}}
+                chips={[{key: "epsilon", values: [0.1, 0.05, 0.01]}, {key: "max_particles", values: [4000, 800, 200]}]}
                 label={t(
-                    "MCL with KLD-sampling: the number of particles drops to 33 once the heading is resolved and rises briefly during the U-turn.",
-                    "KLD-sampling MCL: 방향이 정해지면 particle 수가 33개로 줄고, U턴하는 동안 잠시 늘어난다.",
+                    "MCL with KLD-sampling: the number of particles drops to 66 once the heading is resolved and rises again in the open room.",
+                    "KLD-sampling MCL: 방향이 정해지면 particle 수가 66개로 줄고, 열린 공간에서 다시 늘어난다.",
                 )}
             />
 
@@ -780,14 +796,14 @@ estimate: unchanged from the particle_filter page (weighted mean, circular headi
                     These are the repository's Python and C++ sources. Both draw random numbers in the same order from the same
                     generator, so the same seed gives the same samples and the same counts. The sandbox above runs a TypeScript
                     version of the same algorithm. The normal quantile <InlineMath math="z_q"/> is computed in{" "}
-                    <code>stats.py</code>. The seed comes from the scenario. The simulator and the filter use the same value but
-                    separate random streams.
+                    <code>stats.py</code>. The seed comes from the scenario. The filter draws from a
+                    substream of it that is independent of the simulated noise.
                 </p>}
                 ko={<p>
                     저장소의 Python·C++ 소스다. 두 구현은 같은 난수 생성기에서 같은 순서로 난수를 뽑으므로, 시드가 같으면 sample과
                     sample 수도 같다. 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 정규분포 quantile{" "}
-                    <InlineMath math="z_q"/>는 <code>stats.py</code>에서 계산한다. 시드는 시나리오에서 가져온다. 시뮬레이터와 필터는
-                    시드 값만 공유하고 난수 스트림은 따로 쓴다.
+                    <InlineMath math="z_q"/>는 <code>stats.py</code>에서 계산한다. 시드는 시나리오에서 가져온다. 필터는 그 시드의
+                    부분 스트림을 쓰며, 이 스트림은 시뮬레이션의 노이즈와 독립이다.
                 </p>}
             />
             <CodeTabs

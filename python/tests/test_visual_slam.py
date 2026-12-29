@@ -122,6 +122,18 @@ def test_one_camera_leaves_the_scale_open(scenario: Scenario) -> None:
     assert scales[0] / scales[1] == pytest.approx(3.0, rel=1e-3)
 
 
+def test_adjustment_keeps_the_length_of_the_start(episode: Episode) -> None:
+    # The window covers the whole map, so only keyframe 0 is fixed and noisy pixels leave the
+    # scale open in every adjustment.
+    mono, _ = _run(
+        "visual_odometry", _shortened(episode, 14), camera_mode="monocular", window=50,
+        first_translation=0.4,
+    )  # fmt: skip
+    origin, *later = (k.pose.t for k in mono.map.keyframes)
+    assert len(later) > 5
+    assert any(math.dist(origin, t) == pytest.approx(0.4, abs=1e-12) for t in later)
+
+
 def test_a_loop_closure_corrects_the_drift_of_the_scale(episode: Episode) -> None:
     closed, result = _run("orb_slam", episode, camera_mode="monocular")
     assert isinstance(closed, OrbSlam)

@@ -181,6 +181,22 @@ TEST(VisualSlam, OneCameraLeavesTheScaleOpen) {
   EXPECT_NEAR(scales[0] / scales[1], 3.0, 3e-3);
 }
 
+TEST(VisualSlam, AdjustmentKeepsTheLengthOfTheStart) {
+  // The window covers the whole map, so only keyframe 0 is fixed and noisy pixels leave the
+  // scale open in every adjustment.
+  Episode episode = demo::episode_of(scenario());
+  episode.steps.resize(14);
+  VisualOdometry mono(params_of(
+      "visual_odometry", episode,
+      {{"camera_mode", std::string("monocular")}, {"window", 50}, {"first_translation", 0.4}}));
+  mono.run(episode, nullptr);
+  const std::vector<Keyframe>& keyframes = mono.map().keyframes;
+  ASSERT_GT(keyframes.size(), 6u);
+  EXPECT_TRUE(std::any_of(keyframes.begin() + 1, keyframes.end(), [&](const Keyframe& k) {
+    return std::abs(apart(keyframes[0].pose.t, k.pose.t) - 0.4) < 1e-12;
+  }));
+}
+
 TEST(VisualSlam, ALoopClosureCorrectsTheDriftOfTheScale) {
   const Episode episode = demo::episode_of(scenario());
   const std::string monocular = "monocular";

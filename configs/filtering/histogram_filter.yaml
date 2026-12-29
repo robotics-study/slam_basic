@@ -1,6 +1,6 @@
 # histogram_filter — 이산 pose 공간(셀 × heading grid) 위의 완전한 Bayes filter.
 # beams/fov_deg/range_max/sigma_range 는 demo 가 시나리오 센서에서 주입한다(seed 와 같은 주입 계약).
-# 아래 default 는 주입 전의 기본값이다. 예를 들어 range_max 는 corridor01 이 6.0, corridor02 가 2.5 로 정한다.
+# 아래 default 는 주입 전의 기본값이다. 예를 들어 range_max 는 corridor01 이 6.0, corridor02 가 2.6 으로 정한다.
 # heading grid는 파라미터가 아니다: 빔 각도 눈금 step = radians(fov)/(beams−1) 을 전체 원으로
 # 확장한 grid(B = 2π/step)를 상태의 heading 축이 그대로 쓴다 — GT pose의 heading 이 grid point에
 # 정확히 올라야 likelihood의 기댓값이 노이즈만 남기고 소거된다. 시나리오는 beams−1 이 짝수여야 한다.

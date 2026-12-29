@@ -11,7 +11,7 @@ import {Pose3, Vec3} from "../../../libs/trace/types";
 import {useTheme} from "../../../libs/useTheme";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
-import {wallsOf} from "../visual_geometry/scene";
+import {mountOf, wallsOf} from "../visual_geometry/scene";
 import {Algorithm, errorsOf, fitTo, Knobs, paramsOf, rmsOf, START, VisualRun} from "./visualProblem";
 
 // 로봇이 방을 한 바퀴 넘게 도는 동안 지도가 자라는 모습. 두 페이지가 같은 데모를 쓰고, 알고리즘마다 조절할 것만 다르다.
@@ -71,7 +71,7 @@ const VisualDemo = ({algorithm}: {algorithm: Algorithm}) => {
         const pairs = (edges: Array<[number, number]>) => edges.map(([i, j]): [Vec3, Vec3] => [at(i), at(j)])
         return {
             ...wallsOf(loaded.grid, palette.wall),
-            robot: {kind: "robot", pose: lift(run.bodies[shown]), walked: run.distance[shown], color: palette.gt},
+            robot: {kind: "robot", pose: lift(run.bodies[shown]), walked: run.distance[shown], color: palette.gt, mast: mountOf(camera)},
             truth: {kind: "lines", pairs: chain(run.truth.slice(0, shown + 1).map((p) => p.t)), width: 0.03, color: palette.gt},
             path: {kind: "lines", pairs: chain(path.map((p) => p.t)), width: 0.03, color: palette.est},
             keyframes: {kind: "lines", pairs: step.keyframes.flatMap((k) => frustum(path[k], camera, 0.16)), width: 0.012, color: palette.est, opacity: 0.7},
@@ -133,7 +133,9 @@ const VisualDemo = ({algorithm}: {algorithm: Algorithm}) => {
             <p className="m-0 tabular-nums text-center">
                 ATE RMSE {(100 * rmsOf(view.error)).toFixed(1)} cm{aligned ? t(" after alignment", " (맞춘 뒤)") : ""}
                 {!knobs.stereo && <>{" · "}{t("true scale / estimated scale", "실제 scale / 추정한 scale")} = {view.scale.toFixed(2)}</>}
-                {run.drift && <>{" · "}{t("whole run, error per 1 m", "전체 경로의 1 m당 오차")} {(100 * run.drift.translation).toFixed(1)} cm, {(run.drift.rotation * 180 / Math.PI).toFixed(2)}°</>}
+                {run.drift && <>{" · "}{aligned
+                    ? t("whole run without alignment, error per 1 m", "맞추지 않은 전체 경로의 1 m당 오차")
+                    : t("whole run, error per 1 m", "전체 경로의 1 m당 오차")} {(100 * run.drift.translation).toFixed(1)} cm, {(run.drift.rotation * 180 / Math.PI).toFixed(2)}°</>}
                 <br/>
                 {t(`${step.keyframes.length} keyframes, ${step.points.length} points`, `keyframe ${step.keyframes.length}개, 점 ${step.points.length}개`)}
                 {orb && t(`, ${step.closures.length} loops`, `, loop ${step.closures.length}개`)}

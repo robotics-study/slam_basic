@@ -34,7 +34,7 @@ ParticleFilter::ParticleFilter(slam::core::ParamSet params)
       x0_(params_.get_float("x0")),
       y0_(params_.get_float("y0")),
       range_max_(params_.get_float("range_max")),
-      rng_(params_.get_int("seed")) {  // the demo injected the scenario's seed here
+      rng_(slam::core::substream(params_.get_int("seed"), slam::core::Stream::ESTIMATOR)) {  // the demo injected the scenario's seed here
   n_ = static_cast<int>(params_.get_int("n_particles"));
   inv_n_ = 1.0 / static_cast<double>(n_);
 }

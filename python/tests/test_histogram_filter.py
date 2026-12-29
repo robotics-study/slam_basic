@@ -161,7 +161,7 @@ def test_run_on_scenario_is_exact() -> None:
 
 
 def test_run_on_ambiguous_scenario_resolves_hypotheses() -> None:
-    """The ambiguity showcase: periodic baffles spaced 4 cells apart and a 2.5 m
+    """The ambiguity showcase: periodic baffles spaced 4 cells apart and a 2.6 m
     range that never reaches the second-next face make the first scan's signature
     an exact translate at c8/c12/c16 — so the belief keeps EXACTLY three nonzero
     cells with bit-identical mass, and the readout is their mean (not ground

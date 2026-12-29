@@ -22,8 +22,8 @@ const PSEUDOCODE = `function Update(odometry u_t, scan z_t):
         else:
             for each lattice point x_j around x_hat:          # 3
                 q_j = p(z_t | m^i, x_j) p(x_j | x_{t-1}^i, u_t)
-            eta = sum of q_j
-            mu, Sigma = mean and covariance of x_j under q_j / eta
+            eta = s_x s_y s_theta * sum of q_j
+            mu, Sigma = mean and covariance of x_j weighted by q_j
             draw x_t^i from N(mu, Sigma)                      # 4
             w^i = w^i * eta
         m^i = m^i with the scan z_t added at x_t^i            # 5
@@ -172,11 +172,11 @@ const GMappingPage = () => {
                     </p>
                 </>}
             />
-            <BlockMath math="\begin{aligned} q_j &= p(z_t \mid m_{t-1}^i, x_j)\; p(x_j \mid x_{t-1}^i, u_t), \qquad \eta^i \approx \sum_j q_j \\ \mu^i &= \frac{1}{\eta^i}\sum_j q_j\, x_j \\ \Sigma^i &= \frac{1}{\eta^i}\sum_j q_j\,(x_j - \mu^i)(x_j - \mu^i)^\top + \tfrac{1}{12}\operatorname{diag}(s_x^2, s_y^2, s_\theta^2) \end{aligned}"/>
+            <BlockMath math="\begin{aligned} q_j &= p(z_t \mid m_{t-1}^i, x_j)\; p(x_j \mid x_{t-1}^i, u_t), \qquad \eta^i \approx s_x s_y s_\theta \sum_j q_j \\ \mu^i &= \frac{\sum_j q_j\, x_j}{\sum_j q_j} \\ \Sigma^i &= \frac{\sum_j q_j\,(x_j - \mu^i)(x_j - \mu^i)^\top}{\sum_j q_j} + \tfrac{1}{12}\operatorname{diag}(s_x^2, s_y^2, s_\theta^2) \end{aligned}"/>
             <Terms items={[
                 ["x_j", <T en={<>new term: lattice point, the mode <InlineMath math="\hat x"/> moved by a multiple of the spacing along each axis</>} ko={<>새로 추가된 항. lattice의 점. mode <InlineMath math="\hat x"/>에서 축마다 간격의 배수만큼 옮긴 pose</>}/>],
                 ["q_j", t("new term: value of the product at this point", "새로 추가된 항. 그 점에서 계산한 곱")],
-                ["\\eta^i", t("the integral as a sum. The volume of a lattice cell is the same for all particles and cancels in the normalization of the weights", "적분을 합으로 바꾼 값. lattice 한 칸의 부피는 모든 particle에서 같으므로 weight를 정규화할 때 약분된다")],
+                ["\\eta^i", t("the integral as a sum over the lattice times the volume of a lattice cell", "적분을 합으로 바꾼 값. lattice의 합에 한 칸의 부피를 곱한다")],
                 ["\\mu^i,\\ \\Sigma^i", t("mean and covariance of the Gaussian from which the pose is drawn", "pose를 뽑을 Gaussian의 mean과 covariance")],
                 ["s_x, s_y, s_\\theta", <T en={<>new term: spacing, 0.03 m, 0.03 m and 0.005 rad. A point stands for an interval of width <InlineMath math="s"/>, and a uniform distribution on it has the variance <InlineMath math="s^2/12"/></>} ko={<>새로 추가된 항. 간격. 0.03 m, 0.03 m, 0.005 rad이다. 점 하나가 너비 <InlineMath math="s"/>인 구간을 대표하며, 그 구간에서 균일한 분포의 분산이 <InlineMath math="s^2/12"/>다</>}/>],
             ]}/>
@@ -228,7 +228,7 @@ const GMappingPage = () => {
             />
             <BlockMath math="\begin{aligned} \eta_A &= e^{-0.1067}\,(1 + 2\cdot 0.763 + 2\cdot 0.340) = 0.899 \cdot 3.206 = 2.88 \\ \Sigma_A &= \frac{2\cdot 0.763\cdot 0.03^2 + 2\cdot 0.340\cdot 0.06^2}{3.206} + \frac{0.03^2}{12} = 0.00127 = 0.036^2 \end{aligned}"/>
             <Terms items={[
-                ["\\eta_A", t("weight factor of particle A", "particle A의 weight에 곱하는 값")],
+                ["\\eta_A", t("sum for particle A. The volume and the constant factors are the same for both particles and are left out here", "particle A의 합. 한 칸의 부피와 상수는 두 particle에서 같으므로 여기서는 뺐다")],
                 ["\\Sigma_A", <T en={<>variance of its proposal. The exact value is <InlineMath math="1/600 = 0.041^2"/>, a little larger because the lattice ends at 0.06 m</>} ko={<>A의 proposal의 분산. 정확한 값은 <InlineMath math="1/600 = 0.041^2"/>이다. lattice가 0.06 m에서 끝나므로 조금 작게 나온다</>}/>],
             ]}/>
             <T
@@ -292,8 +292,8 @@ const GMappingPage = () => {
                     <p>
                         In 100 runs with 10 particles about 40 of 71 steps resampled. The weights become uneven sooner than the paper
                         intends, because the likelihood multiplies all beams as if they were independent and is therefore
-                        too sharp. On this short loop the threshold had little effect. The average position error was 0.160 m
-                        with <InlineMath math="M/2"/>, 0.164 m when resampling in every step and 0.154 m when never resampling. Without
+                        too sharp. On this short loop the threshold had little effect. The average position error was 0.158 m
+                        with <InlineMath math="M/2"/>, 0.174 m when resampling in every step and 0.147 m when never resampling. Without
                         resampling the weights collapse onto one particle eventually, which matters on longer runs.
                     </p>
                 </>}
@@ -306,8 +306,8 @@ const GMappingPage = () => {
                     </p>
                     <p>
                         particle 10개로 100번 실행했을 때 71스텝 가운데 약 40스텝에서 resampling했다. likelihood가 모든 빔을 독립으로 보고 곱하므로 실제보다 날카롭고, 그래서 weight가 논문에서
-                        의도한 것보다 빨리 고르지 않게 된다. 이 짧은 loop에서는 문턱의 영향이 작았다. 평균 위치 오차는 <InlineMath math="M/2"/>일 때 0.160 m, 스텝마다 resampling할 때
-                        0.164 m, 한 번도 하지 않을 때 0.154 m였다. resampling하지 않으면 결국 weight가 particle 하나에 몰리며, 긴 주행에서는 이것이 문제가 된다.
+                        의도한 것보다 빨리 고르지 않게 된다. 이 짧은 loop에서는 문턱의 영향이 작았다. 평균 위치 오차는 <InlineMath math="M/2"/>일 때 0.158 m, 스텝마다 resampling할 때
+                        0.174 m, 한 번도 하지 않을 때 0.147 m였다. resampling하지 않으면 결국 weight가 particle 하나에 몰리며, 긴 주행에서는 이것이 문제가 된다.
                     </p>
                 </>}
             />
@@ -358,11 +358,11 @@ const GMappingPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    <tr><td>1</td><td>0.212</td><td>0.3</td><td>1.80</td><td>0.02</td></tr>
-                    <tr><td>5</td><td>0.172</td><td>1.4</td><td>0.528</td><td>0.1</td></tr>
-                    <tr><td>10</td><td>0.160</td><td>3</td><td>0.367</td><td>0.2</td></tr>
-                    <tr><td>50</td><td>0.143</td><td>16</td><td>0.228</td><td>1.2</td></tr>
-                    <tr><td>200</td><td>–</td><td>–</td><td>0.185</td><td>4.6</td></tr>
+                    <tr><td>1</td><td>0.184</td><td>0.3</td><td>1.76</td><td>0.02</td></tr>
+                    <tr><td>5</td><td>0.165</td><td>1.4</td><td>0.533</td><td>0.1</td></tr>
+                    <tr><td>10</td><td>0.158</td><td>3</td><td>0.381</td><td>0.2</td></tr>
+                    <tr><td>50</td><td>0.145</td><td>16</td><td>0.220</td><td>1.2</td></tr>
+                    <tr><td>200</td><td>–</td><td>–</td><td>0.194</td><td>4.6</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -370,7 +370,7 @@ const GMappingPage = () => {
                 en={<ul>
                     <li><strong>Fewer particles.</strong> Five particles with the improved proposal were better than 200 drawn from the
                         motion model, with 40 times fewer maps and a third of the time per step.</li>
-                    <li><strong>Accuracy.</strong> The error is a little more than half a cell of 0.25 m. The estimated map had an IoU of 0.35 with the true
+                    <li><strong>Accuracy.</strong> The error is a little more than half a cell of 0.25 m. The estimated map had an IoU of 0.34 with the true
                         one, compared with 0.47 when the true poses were given. Cells inside the block can never be observed and count as
                         errors in both cases.</li>
                     <li><strong>Cost.</strong> A step takes <InlineMath math="O(MKE)"/> for matching, where <InlineMath math="E"/>{" "}
@@ -388,7 +388,7 @@ const GMappingPage = () => {
                 ko={<ul>
                     <li><strong>적은 particle.</strong> 개선한 proposal을 쓴 particle 5개가 motion model에서 뽑은 particle 200개보다 정확했다. 지도의 수는 40분의 1이고 스텝당 시간은
                         3분의 1이다.</li>
-                    <li><strong>정확도.</strong> 오차는 0.25 m 셀의 절반을 조금 넘는다. 추정한 지도와 실제 지도의 IoU는 0.35였고, 실제 pose를 주었을 때는 0.47이었다. 블록 안쪽 셀은 관측할 수 없어 두 경우
+                    <li><strong>정확도.</strong> 오차는 0.25 m 셀의 절반을 조금 넘는다. 추정한 지도와 실제 지도의 IoU는 0.34였고, 실제 pose를 주었을 때는 0.47이었다. 블록 안쪽 셀은 관측할 수 없어 두 경우
                         모두 오차로 센다.</li>
                     <li><strong>계산량.</strong> 한 스텝의 matching에 <InlineMath math="O(MKE)"/>가 든다. <InlineMath math="E"/>는 계산하는 pose의 수이며, lattice의 125개에
                         mode를 찾는 동안 계산한 pose를 더한 것이다. 지도 갱신에는 <InlineMath math="O(MKL)"/>이 들고, <InlineMath math="L"/>은 빔 하나가 지나는 셀의 수다. trajectory의
@@ -414,7 +414,10 @@ const GMappingPage = () => {
                 en={<ol>
                     <li>The mode is searched in the product and not in the likelihood alone. Along a wall the likelihood is flat, and the
                         odometry decides.</li>
-                    <li>A failed match would give a narrow proposal at a wrong pose. The fallback keeps the spread of the motion model.</li>
+                    <li>A failed match would give a narrow proposal at a wrong pose. The fallback keeps the spread of the motion model.
+                        Its weight factor is the likelihood at the drawn pose. It can be compared with{" "}
+                        <InlineMath math="\eta"/> only if both contain the same constants, so the volume of the lattice
+                        cell and the normalizer of the motion model must not be dropped from <InlineMath math="\eta"/>.</li>
                     <li>The logarithms are shifted by their maximum before they are exponentiated, since a product over 73 beams may
                         underflow.</li>
                     <li>The draw uses the Cholesky factor of <InlineMath math="\Sigma"/>, which is always positive definite because of the term{" "}
@@ -426,7 +429,9 @@ const GMappingPage = () => {
                 </ol>}
                 ko={<ol>
                     <li>likelihood만이 아니라 곱의 mode를 찾는다. 벽을 따라가는 방향으로는 likelihood가 평평하므로 odometry가 위치를 정한다.</li>
-                    <li>matching에 실패했는데도 그 결과를 쓰면 틀린 pose 주위의 좁은 proposal이 된다. motion model에서 뽑으면 원래의 폭이 유지된다.</li>
+                    <li>matching에 실패했는데도 그 결과를 쓰면 틀린 pose 주위의 좁은 proposal이 된다. motion model에서 뽑으면 원래의 폭이 유지된다. 이때 weight에는
+                        뽑은 pose의 likelihood를 곱한다. 이 값을 <InlineMath math="\eta"/>와 비교하려면 상수까지 맞아야 하므로, <InlineMath math="\eta"/>에서
+                        lattice 한 칸의 부피와 motion model의 normalizer를 빼면 안 된다.</li>
                     <li>빔 73개의 곱은 underflow할 수 있으므로, 로그에서 최댓값을 뺀 뒤 지수를 취한다.</li>
                     <li><InlineMath math="\Sigma"/>의 Cholesky factor로 pose를 뽑는다. <InlineMath math="s^2/12"/> 항이 있으므로 항상 positive definite다.</li>
                     <li>스캔은 weight를 계산한 뒤에 지도에 더한다. 순서가 바뀌면 스캔을 자기 자신과 비교하게 된다.</li>
@@ -468,14 +473,14 @@ const GMappingPage = () => {
                     lines are the trajectories of all particles. They merge into one line where the particles have a common ancestor.
                     Set <code>improved_proposal</code> to false to draw from the motion model. The trajectory then moves
                     sideways from step to step, parts of the walls appear twice, and the position error of this run grows from
-                    0.19 m to 0.25 m. A single run says little about the number of particles. With this noise sequence one
-                    particle reaches 0.11 m, although it is worse than ten on average, as the table above shows.
+                    0.13 m to 0.19 m. A single run says little about the number of particles. With this noise sequence 5 and 10
+                    particles give almost the same error (0.134 m and 0.132 m), and 20 give 0.096 m.
                 </p>}
                 ko={<p>
                     로봇이 지도 없이 출발해 레이저로 지도를 만든다. 보라색 셀이 가장 좋은 particle의 지도이고, 가는 선이 모든 particle의 trajectory다. 조상이 같은 구간에서는 선이 하나로 합쳐진다.
                     <code>improved_proposal</code>을 false로 바꾸면 motion model에서 뽑는다. 그러면 trajectory가 스텝마다 옆으로 흔들리고 벽의 일부가 두 겹으로 나타나며,
-                    이 실행의 위치 오차는 0.19 m에서 0.25 m로 커진다. 한 번의 실행으로는 particle 수의 효과를 판단하기 어렵다. 이 노이즈에서는 particle 하나로도 오차가
-                    0.11 m이지만, 위의 표에서 보듯 평균 오차는 10개일 때보다 크다.
+                    이 실행의 위치 오차는 0.13 m에서 0.19 m로 커진다. 한 번의 실행으로는 particle 수의 효과를 판단하기 어렵다. 이 노이즈에서는 particle이 5개일 때와
+                    10개일 때의 오차가 거의 같고(0.134 m, 0.132 m), 20개일 때는 0.096 m다.
                 </p>}
             />
             <SandboxScene

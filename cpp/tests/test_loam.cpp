@@ -138,6 +138,26 @@ TEST(Loam, TheJointSolutionUsesTheShareOfTheSweep) {
   EXPECT_LT(apart(align(kStill, place, corners.find(), share, kSolver).pose, kTrue), 1e-8);
 }
 
+// H is divided by the weights that entered it, so the threshold means the same in the joint
+// solution.
+TEST(Loam, TheShareDoesNotChangeTheThreshold) {
+  const Corners corners;
+  const Place place = [&](const Pose3& t) {
+    return Clouds{moved(t, corners.clouds[0]), moved(t, corners.clouds[1])};
+  };
+  Solver once = kSolver;
+  once.max_iterations = 1;
+  const auto information = [&](double s) {
+    return align(kStill, place, corners.find(),
+                 {std::vector<double>(30, s), std::vector<double>(60, s)}, once)
+        .information;
+  };
+  const auto whole = information(1.0), half = information(0.5);
+  for (int r = 0; r < 6; ++r) {
+    for (int c = 0; c < 6; ++c) EXPECT_NEAR(half[r][c], whole[r][c], 1e-13);
+  }
+}
+
 TEST(Loam, PublishedDefaultsRangesAndNeeds) {
   ParamSet p = params();
   EXPECT_EQ(p.section(), "lidar_odometry");
@@ -152,13 +172,13 @@ TEST(Loam, PublishedDefaultsRangesAndNeeds) {
 TEST(Loam, TheFirstStepsOfTheHall) {
   const Episode episode = first_steps(41);
   const auto loam = metrics_of(params(), episode);
-  EXPECT_EQ(loam.at("ate_rmse"), 0.018472906490079564);
-  EXPECT_EQ(loam.at("rpe_rmse"), 0.010528008039684423);
+  EXPECT_EQ(loam.at("ate_rmse"), 0.033967632051640446);
+  EXPECT_EQ(loam.at("rpe_rmse"), 0.010767892123136006);
   ParamSet lego = params();
   lego.set("variant", std::string("lego_loam"));
   const auto ground = metrics_of(lego, episode);
-  EXPECT_EQ(ground.at("ate_rmse"), 0.09363353791856835);
-  EXPECT_EQ(ground.at("rpe_rmse"), 0.03906681086090367);
+  EXPECT_EQ(ground.at("ate_rmse"), 0.079744531220710152);
+  EXPECT_EQ(ground.at("rpe_rmse"), 0.039881222196392715);
 }
 
 TEST(Loam, MappingCorrectsTheOdometry) {

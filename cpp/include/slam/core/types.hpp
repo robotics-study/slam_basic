@@ -406,10 +406,12 @@ struct ScanGrid {
   virtual Cell world_to_cell(double x, double y) const = 0;
 };
 
-// Body pose and velocity (world axes) at step 0, which estimators may assume known.
+// Body pose, velocity (world axes) and angular rate (body axes) at step 0, which estimators may
+// assume known.
 struct StartState {
   Pose3 pose;
   Vec3 velocity{};
+  Vec3 angular_rate{};
 };
 
 // Everything one estimator run consumes: the step stream (ground truth + noisy

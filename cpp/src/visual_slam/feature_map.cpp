@@ -4,7 +4,9 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
+#include "slam/core/alignment.hpp"
 #include "slam/core/camera.hpp"
 #include "slam/core/factors.hpp"
 #include "slam/core/least_squares.hpp"
@@ -41,6 +43,25 @@ std::vector<Descriptor> descriptors(const std::vector<Feature>& features) {
   std::vector<Descriptor> out;
   for (const Feature& f : features) out.push_back(described(f));
   return out;
+}
+
+double distance(const Vec3& a, const Vec3& b) {
+  return core::length({a[0] - b[0], a[1] - b[1], a[2] - b[2]});
+}
+
+// `after`, scaled about the center of camera `fixed` so that camera `reference` is as far from
+// it as in `before`. The reprojection errors do not change.
+vg::Bundle with_length_of(const vg::Bundle& before, vg::Bundle after, size_t fixed,
+                          size_t reference) {
+  const Vec3 c = after.poses[fixed].t;
+  const double scale =
+      distance(before.poses[reference].t, c) / distance(after.poses[reference].t, c);
+  const auto rescale = [&](Vec3& v) {
+    for (size_t i = 0; i < 3; ++i) v[i] = c[i] + scale * (v[i] - c[i]);
+  };
+  for (Pose3& pose : after.poses) rescale(pose.t);
+  for (Vec3& point : after.points) rescale(point);
+  return after;
 }
 
 }  // namespace
@@ -296,6 +317,7 @@ bool FeatureMap::start_from(const std::vector<Frame>& frames, const Pose3& origi
   const Pose3 end = compose(
       origin, {moved.r, {length * moved.t[0], length * moved.t[1], length * moved.t[2]}});
   const int newest = static_cast<int>(frames.size()) - 1;
+  reference_ = newest;
   for (int n = 0; n <= newest; ++n) {
     const Pose3 between =
         interpolate(origin, end, static_cast<double>(n) / static_cast<double>(newest));
@@ -313,6 +335,7 @@ bool FeatureMap::start_from(const std::vector<Frame>& frames, const Pose3& origi
       angles[angles.size() / 2] < settings_.start_parallax) {
     keyframes.clear();
     points.clear();
+    reference_ = -1;
     return false;
   }
   for (int k = 1; k < newest; ++k) {
@@ -363,8 +386,11 @@ void FeatureMap::adjust(const std::vector<int>& free) {
   options.huber = settings_.huber;
   options.max_iterations = settings_.max_iterations;
   options.step_tolerance = 1e-4;
-  const vg::Bundle found =
-      vg::bundle_adjust(settings_.camera, start, observations, options).bundle;
+  vg::Bundle found = vg::bundle_adjust(settings_.camera, start, observations, options).bundle;
+  if (options.fixed_poses.size() == 1 && moving.count(reference_) > 0) {
+    found = with_length_of(start, std::move(found), ix(*options.fixed_poses.begin()),
+                           ix(row[reference_]));
+  }
   for (const int k : cameras) at(k).pose = found.poses[ix(row[k])];
   for (size_t j = 0; j < ids.size(); ++j) points.at(ids[j]).position = found.points[j];
   remove_outliers(ids);

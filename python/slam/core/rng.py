@@ -48,6 +48,7 @@ class Stream(IntEnum):
     CAMERA = 6
     IMU = 7
     LIDAR = 8
+    ESTIMATOR = 9
 
 
 class Rng:

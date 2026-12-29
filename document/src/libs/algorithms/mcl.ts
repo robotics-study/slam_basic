@@ -8,7 +8,7 @@ import {GridMap, worldToCell} from "../grid"
 import {poseCompose} from "../geometry"
 import {buildEpisode, raycast} from "../sim"
 import {poseStatistics} from "../particles"
-import {Rng} from "../rng"
+import {STREAM, substream} from "../rng"
 import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
@@ -38,8 +38,8 @@ export function runMcl(grid: GridMap, scenario: ScenarioJson,
     // 상한의 양자화는 설정의 상수 — 여기서 한 번만 계산한다.
     const zQ = invNormCdf(1.0 - delta)
 
-    // 알고리즘 자신의 스트림 — 시뮬레이터의 노이즈 스트림과 같은 값에서 시작하지만 독립.
-    const rng = new Rng(Number(params["seed"]))
+    // 시나리오 seed의 부분 스트림이라 시뮬레이터의 노이즈와 겹치지 않는다.
+    const rng = substream(Number(params["seed"]), STREAM.ESTIMATOR)
     const episode = buildEpisode(grid, scenario.path, scenario.step_meters, scenario.sensor, null,
         scenario.odom_noise.sigma_xy, scenario.odom_noise.sigma_theta, scenario.seed)
 

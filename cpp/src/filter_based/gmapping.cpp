@@ -189,9 +189,16 @@ GMapping::GMapping(slam::core::ParamSet params)
       halvings_(params_.get_int("search_halvings")),
       spacing_{params_.get_float("lattice_xy"), params_.get_float("lattice_xy"),
                params_.get_float("lattice_theta")},
-      rng_(static_cast<uint64_t>(params_.get_int("seed"))) {
+      rng_(slam::core::substream(params_.get_int("seed"), slam::core::Stream::ESTIMATOR)) {
   const double p_hit = params_.get_float("p_hit");
   logit_ = std::log(p_hit / (1.0 - p_hit));
+  // The lattice sums the motion model without its normalizer. The volume of a lattice cell
+  // divided by the normalizer turns the sum into the integral, on the same scale as the
+  // likelihood that weights a particle drawn from the motion model.
+  const double volume = spacing_[0] * spacing_[1] * spacing_[2];
+  const double spread = sigma_xy_ * sigma_xy_ * sigma_theta_;
+  const double tau = 2.0 * kPi;
+  log_volume_ = std::log(volume / (tau * std::sqrt(tau) * spread));
   const Pose start{params_.get_float("x0"), params_.get_float("y0"),
                    params_.get_float("theta_deg") * (kPi / 180.0)};
   particles_.assign(static_cast<size_t>(m_), start);
@@ -297,7 +304,7 @@ std::pair<Pose, double> GMapping::improved_draw(const Pose& before, const Twist&
   const Twist drawn{mean[0] + l[0][0] * eps[0],
                     mean[1] + (l[1][0] * eps[0] + l[1][1] * eps[1]),
                     mean[2] + ((l[2][0] * eps[0] + l[2][1] * eps[1]) + l[2][2] * eps[2])};
-  return {pose_compose(mode, drawn), top + std::log(eta)};
+  return {pose_compose(mode, drawn), top + std::log(eta) + log_volume_};
 }
 
 void GMapping::reweight(const std::vector<double>& log_factor) {

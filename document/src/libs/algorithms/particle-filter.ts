@@ -9,14 +9,13 @@ import {GridMap, worldToCell} from "../grid"
 import {poseCompose} from "../geometry"
 import {buildEpisode, raycast} from "../sim"
 import {effectiveSampleSize, poseStatistics, systematic} from "../particles"
-import {Rng} from "../rng"
+import {STREAM, substream} from "../rng"
 import {evaluate, EstimateResult} from "../metrics"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
 
 // 데모와 같은 계약: (맵, 시나리오, run_started의 파라미터 맵) → 완전한 이벤트 스트림.
-// seed 는 plain 파라미터다(주입된 값 = 시나리오 seed 와 같은 수, 그러나 알고리즘 자신의
-// 독립 스트림). 센서 필드는 알고리즘이 오직 range_max/sigma_range 로만 본다.
+// seed 는 시나리오의 seed 이고, 알고리즘은 그 부분 스트림을 쓴다. 센서 필드는 알고리즘이 오직 range_max/sigma_range 로만 본다.
 export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
                                   params: Record<string, ParamValue>): TraceEvent[] {
     const n = Number(params["n_particles"])
@@ -24,8 +23,8 @@ export function runParticleFilter(grid: GridMap, scenario: ScenarioJson,
     const rangeMax = Number(params["range_max"]), sigmaRange = Number(params["sigma_range"])
     const sigmaXy = Number(params["sigma_xy"]), sigmaTheta = Number(params["sigma_theta"])
 
-    // 알고리즘 자신의 스트림 — 시뮬레이터의 노이즈 스트림과 같은 값에서 시작하지만 독립.
-    const rng = new Rng(Number(params["seed"]))
+    // 시나리오 seed의 부분 스트림이라 시뮬레이터의 노이즈와 겹치지 않는다.
+    const rng = substream(Number(params["seed"]), STREAM.ESTIMATOR)
     const invN = 1.0 / n
 
     const episode = buildEpisode(grid, scenario.path, scenario.step_meters, scenario.sensor, null,

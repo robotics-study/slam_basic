@@ -1,69 +1,36 @@
-"""ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) run as
-pairwise scan matching: the registration section's second member —
-where ICP matched point to point, NDT never matches anything. The reference scan is
-compiled into a per-cell set of normal distributions, and the arriving scan is
-SCORED against those distributions directly; no point correspondence is computed.
-Like Icp, this estimator reads no odometry: step 0 adopts the
-declared start pose (x0/y0/theta_deg) and every later step composes one recovered
-SE(2) element onto the running estimate.
+"""ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) as pairwise scan matching.
 
-THE FIELD (fixed operation order — C++ and TS mirror it bit-for-bit / ulp-for-ulp).
-Target points bucket into cells keyed by (floor(x/cell_size), floor(y/cell_size)) in
-scan order; a cell with fewer than 3 points carries no distribution at all, and one
-whose scatter determinant is EXACTLY 0.0 (a strictly degenerate cluster) carries none
-either. Every remaining cell k stores μ_k = (1/n)Σ x_j and the RAW scatter matrix
-S_k = Σ_j (x_j − μ_k)(x_j − μ_k)ᵗ — deliberately not divided by n. The score sums a
-Gaussian per source point over whatever distribution its transformed position
-lands in:
+The reference scan is summarized by one normal distribution per grid cell, and the arriving
+scan is scored against these distributions without pairing points. Like Icp, this estimator
+reads no odometry: step 0 adopts the declared start pose (x0/y0/theta_deg) and every later
+step composes one recovered SE(2) element onto the running estimate.
 
-    score(a) = Σ_i exp(−½ · q_iᵀ S_k(i)⁻¹ q_i),   q_i = R(φ)x_i + t − μ_k(i),   a = (t, φ)
+THE FIELD. As in the paper, four grids overlap. Three of them are shifted by half a cell in x,
+in y and in both, so a point near the border of one cell lies near the middle of another, and
+the score has no gaps between the cells. A cell with fewer than 3 points stores nothing. Every
+other cell k stores μ_k = (1/n)Σ x_j and the scatter S_k = Σ_j (x_j − μ_k)(x_j − μ_k)ᵗ, whose
+smaller eigenvalue is raised to 0.001 of the larger one, the bound of the paper: points on one
+line would otherwise give a singular matrix. The score sums, over the source points and the
+four grids, the Gaussian of the cell in which the transformed point lies:
 
-The paper uses the normalized covariance (Σ = S/n); this repo deliberately does not.
-S = nΣ, so the raw scatter makes each Gaussian √n times wider than the cluster it was
-fitted to. The extra width helps a 0.25 m step land where the score still has slope:
-the SAME scenario with the normalized covariance gives ATE 0.078 against 0.052, with
-step 2 overshooting to dx = +0.365 against a true +0.25. NDT has no d_max cutoff like
-ICP's; how far it can be from the solution depends on this width and on the cell size.
+    score(a) = Σ_i Σ_grid exp(−½ · qᵀ S⁻¹ q),   q = R(φ)x_i + t − μ,   a = (t, φ)
 
-THE SOLVE (fixed operation order, same reason). f = −score; with E = exp(−½qᵀS⁻¹q)
-and u_j = (S⁻¹q)·J_j for J_1 = e₁, J_2 = e₂, J_3 = ∂R(φ)x/∂φ, the gradient and
-Hessian accumulate in scan order as g_j = Σ E·u_j and H_jk = Σ E(−u_j u_k + W_jk)
-(W_jk = ∂u_j/∂a_k, written out below). The step solves (H + λI)Δ = −g by Cramer's
-rule on the 3×3 system (cofactor expansion along row 0 — fixed); λ starts at lam0 and
-doubles while any Sylvester leading principal minor of H + λI is ≤ 0, which terminates
-because every entry of H is finite. Far from a peak the surface is flat along the
-poorly constrained axis and H goes strongly indefinite — measured at step 1's second iteration:
-eigenvalues [−859, +70675], and λ doubles ×30 to ≈ 1.07×10³ before the solve proceeds.
-The step then passes a backtracking line search: Δ is accepted only on STRICT score
-improvement f(a+Δ) < f(a); otherwise it halves (exact in binary) until it does, and if
-max|Δ| ≤ eps without any strict improvement the solver returns the current estimate
-unchanged — a fixed point of "Newton then backtrack", with no guarantee that it is the
-true motion. An empty source or target scan returns the identity twist — no
-information, no motion (same contract as Icp).
+The paper uses the covariance Σ = S/n. The scatter S = nΣ makes each Gaussian √n times wider,
+so that a step of 0.25 m still ends where the score has a slope. Over 40 seeds the median ATE
+on room02_diagonal is 0.021 m with S and 0.033 m with Σ, and on room01_straight 0.039 m and
+0.20 m.
 
-WHY THE SCENARIO IS A STAIRCASE: an axis-aligned wall's points spread along its whole
-visible length, so their clusters are translation-invariant ALONG the wall — score
-carries no signal in that direction, and whether a step recovers at all hangs on
-coverage-edge effects. Run this estimator on room01_straight, ICP's home map, and it
-recovers 6 of the 8 steps but stays close to the identity at step 2 (dx = −0.0011
-against a true +0.25): at the initial estimate of that step the gradient is |∂score/∂x|
-= 0.037 against |∂score/∂y| = 169 and |∂score/∂θ| = 220, so there is almost no signal in
-x, and ATE is 0.334 (ICP: 0.021 on the same map). The staircase in room02_diagonal is
-the minimum structure that fixes this: every riser spans exactly one row height, so each
-cluster is bounded on BOTH axes and both axes carry signal — inside, the estimator
-tracks each 0.25 m step to centimeters (the demo pins dx =
-+0.2439/+0.2211/+0.2377/+0.2593 per step). The path stops at x = 2.75 because free space
-on the path row ends at the face x = 3.5; extending it to x = 3.25 is measured too — no
-collapse, but the last step's y/θ error grows (twist +0.2498 / +0.0498 / +0.0103, ATE
-0.055 against 0.052) as the head-on riser crowds out the treads.
+THE SOLVE. f = −score; with E = exp(−½qᵀS⁻¹q) and u_j = (S⁻¹q)·J_j for J_1 = e₁, J_2 = e₂,
+J_3 = ∂R(φ)x/∂φ, the gradient is g_j = Σ E·u_j and the Hessian H_jk = Σ E(−u_j u_k + W_jk) with
+W_jk = ∂u_j/∂a_k. The step solves (H + λI)Δ = −g by Cramer's rule; λ starts at lam0 and doubles
+while a leading principal minor of H + λI is not positive, which ends because every entry of H
+is finite. Δ is accepted only on a strict improvement of the score and is halved otherwise; if
+max|Δ| ≤ eps without any improvement, the current estimate is returned. It is a local solution
+and need not be the true motion. An empty scan returns the identity twist.
 
-Everything below is a fixed operation order so C++ mirrors it exactly: scan-order
-bucketing, ascending sums — explicit accumulation loops, NOT the builtin sum(), which
-from CPython 3.12 (gh-100425) switches to Neumaier COMPENSATED summation, a different
-arithmetic expression that lands ulps off the plain left-to-right sums the C++ mirror
-runs (measured: one mean 1 ulp off was enough to move the demo's ATE at digit 10) —
-exp of (−m/2) with m = qᵀS⁻¹q computed as (dxq·u1 + dyq·u2)/2, the λ-doubling loop,
-the row-0 cofactor solve, and halving that is exact in binary.
+The order of all sums is fixed (source points in scan order, then the four grids), so that C++
+and Python agree to the last bit. The sums are explicit loops: from CPython 3.12 the builtin
+sum() compensates rounding errors, which plain accumulation in C++ does not.
 """
 
 from __future__ import annotations
@@ -76,35 +43,50 @@ from ..core.params import ParamSet
 from ..core.trace import TraceRecorder
 from ..core.types import EstimateResult, Point, Pose, Step, Twist
 
-# One cell's distribution: (μx, μy, Sxx, Sxy, Syy, det S) — mean normalized by n,
-# scatter RAW (see module docstring); a cell is absent from the dict when it holds
-# fewer than 3 points or its scatter determinant is exactly 0.0.
+# One cell's distribution: (μx, μy, Sxx, Sxy, Syy, det S).
 CellDist = tuple[float, float, float, float, float, float]
+# One grid: its shift in x and y, and the distributions keyed by (floor((x + shift_x)/cell), ...).
+Grid = tuple[float, float, dict[tuple[int, int], CellDist]]
+
+# Smallest ratio of the two eigenvalues of S.
+_MIN_RATIO = 0.001
 
 
-def build_ndt(points: tuple[Point, ...], cell_size: float) -> dict[tuple[int, int], CellDist]:
-    """Bucket `points` (scan order) into cells keyed by (floor(x/cell), floor(y/cell))
-    and fit one distribution per cell. Points are bucketed in scan order and the sums
-    below accumulate in that same insertion order — fixed, so every language mirrors.
+def _bounded(sxx: float, sxy: float, syy: float) -> tuple[float, float, float]:
+    """S with its smaller eigenvalue raised to _MIN_RATIO of the larger one."""
+    middle = (sxx + syy) / 2.0
+    half = (sxx - syy) / 2.0
+    radius = math.sqrt(half * half + sxy * sxy)
+    large, small = middle + radius, middle - radius
+    if small >= _MIN_RATIO * large:
+        return sxx, sxy, syy
+    # (large I - S) / (large - small) projects onto the eigenvector of the smaller eigenvalue.
+    add = (_MIN_RATIO * large - small) / (large - small)
+    return sxx + add * (large - sxx), sxy - add * sxy, syy + add * (large - syy)
 
-    A cell with fewer than 3 points carries NO distribution (a 2-point cluster cannot
-    span the plane; its scatter would be degenerate anyway) and a scatter matrix whose
-    determinant is EXACTLY 0.0 (collinear-on-an-axis hits) also carries none: an
-    infinite ridge in one direction is not a measurement of that direction."""
+
+def build_ndt(points: tuple[Point, ...], cell_size: float) -> tuple[Grid, ...]:
+    """The four overlapping grids. A cell with fewer than 3 points stores no distribution, and
+    neither does one whose points all coincide."""
+    half = cell_size / 2.0
+    return tuple(
+        (sx, sy, _build_grid(points, cell_size, sx, sy))
+        for sx, sy in ((0.0, 0.0), (half, 0.0), (0.0, half), (half, half))
+    )
+
+
+def _build_grid(
+    points: tuple[Point, ...], cell_size: float, shift_x: float, shift_y: float
+) -> dict[tuple[int, int], CellDist]:
     buckets: dict[tuple[int, int], list[Point]] = {}
     for p in points:
-        key = (math.floor(p[0] / cell_size), math.floor(p[1] / cell_size))
+        key = (math.floor((p[0] + shift_x) / cell_size), math.floor((p[1] + shift_y) / cell_size))
         buckets.setdefault(key, []).append(p)
     dists: dict[tuple[int, int], CellDist] = {}
     for key, pts in buckets.items():
         n = len(pts)
         if n < 3:
             continue
-        # Explicit ascending accumulation — NOT the builtin sum(): from CPython 3.12
-        # (gh-100425) sum() switches to Neumaier compensated summation for floats,
-        # which is a DIFFERENT arithmetic expression than "add in scan order" and can
-        # land 1 ulp off the plain left-to-right sums the C++ mirror runs. The repo's
-        # requires-python spans both semantics, so the loop below is the contract.
         mx = 0.0
         my = 0.0
         for (x, y) in pts:
@@ -121,43 +103,44 @@ def build_ndt(points: tuple[Point, ...], cell_size: float) -> dict[tuple[int, in
             sxx += dx * dx
             syy += dy * dy
             sxy += dx * dy
-        det = sxx * syy - sxy * sxy
-        if det == 0.0:
+        if sxx + syy == 0.0:
             continue
+        sxx, sxy, syy = _bounded(sxx, sxy, syy)
+        det = sxx * syy - sxy * sxy
         dists[key] = (mx, my, sxx, sxy, syy, det)
     return dists
 
 
 def ndt_score(
     source: tuple[Point, ...],
-    dists: dict[tuple[int, int], CellDist],
+    grids: tuple[Grid, ...],
     cell_size: float,
     ax: float,
     ay: float,
     ang: float,
 ) -> float:
-    """score(a): raw sum of Gaussians, one per source point, in scan order. A
-    source point whose transformed position lands in a cell with no distribution
-    contributes exactly 0. The quadratic form is evaluated as (dxq·u1 + dyq·u2)/2
-    with u = S⁻¹q — the same expression the gradient below differentiates."""
+    """score(a). A point that lies in a cell without a distribution contributes 0. The quadratic
+    form is (dxq·u1 + dyq·u2)/2 with u = S⁻¹q, which the gradient in ndt_step differentiates."""
     s = 0.0
     c = math.cos(ang)
     sn = math.sin(ang)
     for (qx_, qy_) in source:
         x = c * qx_ - sn * qy_ + ax
         y = sn * qx_ + c * qy_ + ay
-        d = dists.get((math.floor(x / cell_size), math.floor(y / cell_size)))
-        if d is None:
-            continue
-        mx, my, sxx, sxy, syy, det = d
-        ixx = syy / det
-        iyy = sxx / det
-        ixy = -sxy / det
-        dxq = x - mx
-        dyq = y - my
-        u1 = ixx * dxq + ixy * dyq
-        u2 = ixy * dxq + iyy * dyq
-        s += math.exp(-(dxq * u1 + dyq * u2) / 2.0)
+        for shift_x, shift_y, dists in grids:
+            d = dists.get((math.floor((x + shift_x) / cell_size),
+                           math.floor((y + shift_y) / cell_size)))
+            if d is None:
+                continue
+            mx, my, sxx, sxy, syy, det = d
+            ixx = syy / det
+            iyy = sxx / det
+            ixy = -sxy / det
+            dxq = x - mx
+            dyq = y - my
+            u1 = ixx * dxq + ixy * dyq
+            u2 = ixy * dxq + iyy * dyq
+            s += math.exp(-(dxq * u1 + dyq * u2) / 2.0)
     return s
 
 
@@ -169,17 +152,10 @@ def ndt_step(
     eps: float,
     max_iters: int,
 ) -> Twist:
-    """One NDT solve: the SE(2) element carrying `source` onto the field of `target`.
-
-    Fixed order (module docstring): build the field from `target`, then iterate —
-    accumulate g and H in scan order; double λ from lam0 while any Sylvester leading
-    principal minor of H + λI is ≤ 0; solve (H + λI)Δ = −g by cofactor expansion along
-    row 0; accept the step only on STRICT score improvement, halving Δ (exact in
-    binary) until it improves or max|Δ| ≤ eps forces a fixed point. Empty input on
-    either side returns the identity twist."""
+    """One NDT solve: the SE(2) element carrying `source` onto the field of `target`."""
     if not source or not target:
         return Twist(0.0, 0.0, 0.0)
-    dists = build_ndt(target, cell_size)
+    grids = build_ndt(target, cell_size)
     ax = 0.0
     ay = 0.0
     ang = 0.0
@@ -191,40 +167,42 @@ def ndt_step(
         for (qx_, qy_) in source:  # ascending scan order — fixed
             x = ca * qx_ - sa * qy_ + ax
             y = sa * qx_ + ca * qy_ + ay
-            d = dists.get((math.floor(x / cell_size), math.floor(y / cell_size)))
-            if d is None:
-                continue
-            mx, my, sxx, sxy, syy, det = d
-            ixx = syy / det
-            iyy = sxx / det
-            ixy = -sxy / det
-            dxq = x - mx
-            dyq = y - my
-            u1 = ixx * dxq + ixy * dyq
-            u2 = ixy * dxq + iyy * dyq
-            e = math.exp(-(dxq * u1 + dyq * u2) / 2.0)
-            j3x = -sa * qx_ - ca * qy_
-            j3y = ca * qx_ - sa * qy_
-            qddx = -(ca * qx_ - sa * qy_)
-            qddy = -(sa * qx_ + ca * qy_)
-            u3 = j3x * u1 + j3y * u2
-            w11 = ixx
-            w12 = ixy
-            w22 = iyy
-            w13 = ixx * j3x + ixy * j3y
-            w23 = ixy * j3x + iyy * j3y
-            w33 = (qddx * u1 + qddy * u2) + (
-                j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y)
-            )
-            g[0] += e * u1
-            g[1] += e * u2
-            g[2] += e * u3
-            h[0][0] += e * (-u1 * u1 + w11)
-            h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12)
-            h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13)
-            h[1][1] += e * (-u2 * u2 + w22)
-            h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23)
-            h[2][2] += e * (-u3 * u3 + w33)
+            for shift_x, shift_y, dists in grids:
+                d = dists.get((math.floor((x + shift_x) / cell_size),
+                               math.floor((y + shift_y) / cell_size)))
+                if d is None:
+                    continue
+                mx, my, sxx, sxy, syy, det = d
+                ixx = syy / det
+                iyy = sxx / det
+                ixy = -sxy / det
+                dxq = x - mx
+                dyq = y - my
+                u1 = ixx * dxq + ixy * dyq
+                u2 = ixy * dxq + iyy * dyq
+                e = math.exp(-(dxq * u1 + dyq * u2) / 2.0)
+                j3x = -sa * qx_ - ca * qy_
+                j3y = ca * qx_ - sa * qy_
+                qddx = -(ca * qx_ - sa * qy_)
+                qddy = -(sa * qx_ + ca * qy_)
+                u3 = j3x * u1 + j3y * u2
+                w11 = ixx
+                w12 = ixy
+                w22 = iyy
+                w13 = ixx * j3x + ixy * j3y
+                w23 = ixy * j3x + iyy * j3y
+                w33 = (qddx * u1 + qddy * u2) + (
+                    j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y)
+                )
+                g[0] += e * u1
+                g[1] += e * u2
+                g[2] += e * u3
+                h[0][0] += e * (-u1 * u1 + w11)
+                h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12)
+                h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13)
+                h[1][1] += e * (-u2 * u2 + w22)
+                h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23)
+                h[2][2] += e * (-u3 * u3 + w33)
         lam = lam0
         while True:
             hl = [[h[i][j] + (lam if i == j else 0.0) for j in range(3)] for i in range(3)]
@@ -249,10 +227,10 @@ def ndt_step(
                 + a_mat[0][2] * (a_mat[1][0] * a_mat[2][1] - a_mat[1][1] * a_mat[2][0])
             )
             step[k] = num / det
-        s_cur = ndt_score(source, dists, cell_size, ax, ay, ang)
+        s_cur = ndt_score(source, grids, cell_size, ax, ay, ang)
         d0, d1, d2 = step
         while True:
-            if ndt_score(source, dists, cell_size, ax + d0, ay + d1, ang + d2) > s_cur:
+            if ndt_score(source, grids, cell_size, ax + d0, ay + d1, ang + d2) > s_cur:
                 break  # strict improvement — accept
             if max(abs(d0), abs(d1), abs(d2)) <= eps:
                 return Twist(ax, ay, ang)  # fixed point: no halving level improves

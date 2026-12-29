@@ -74,10 +74,13 @@ def test_constant_velocity_reaches_both_ends_of_the_sweep() -> None:
     assert _apart(compose(half, half), inverse(step)) < 1e-15
 
 
-def test_the_first_motion_keeps_the_start_velocity() -> None:
+def test_the_first_motion_keeps_the_start_velocity_and_rate() -> None:
     quarter = so3_exp((0.0, 0.0, math.pi / 2))
     got = first_motion(StartState(Pose3(quarter, (5.0, 5.0, 0.0)), (0.0, 2.0, 0.0)), PERIOD)
     assert got.r == IDENTITY and np.allclose(got.t, (0.2, 0.0, 0.0), atol=1e-15)
+    start = StartState(Pose3(IDENTITY, (0.0, 0.0, 0.0)), (0.0, 0.0, 0.0), (0.0, 0.0, 2.0))
+    turned = Pose3(so3_exp((0.0, 0.0, 2.0 * PERIOD)), (0.0, 0.0, 0.0))
+    assert _apart(first_motion(start, PERIOD), turned) < 1e-15
 
 
 def test_gyro_is_exact_for_constant_velocity_in_the_world_and_constant_rate() -> None:

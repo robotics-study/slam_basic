@@ -133,39 +133,53 @@ TEST(Dbscan, ClosedBallAndSelfCounting) {
   // A point exactly eps away IS a neighbor (dx² + dy² ≤ eps² — closed ball, no sqrt
   // anywhere) and the neighborhood counts its center itself. Four collinear points
   // one unit apart at eps = 1.0: p0's neighborhood is {p0, p1} — two points, below
-  // min_pts 3 — so p0 is noise; p1 sees {p0, p1, p2} (distance EXACTLY 1.0 counts)
-  // and seeds the only cluster. One point below the threshold: no core anywhere, so
+  // min_pts 3 — so p0 is labeled noise; p1 sees {p0, p1, p2} (distance EXACTLY 1.0
+  // counts), seeds the only cluster and claims p0 as a border point. One point below the threshold: no core anywhere, so
   // NO cluster at all — empty input and sub-threshold input both yield empty.
   const std::vector<Point> pts{Point{0.0, 0.0}, Point{1.0, 0.0}, Point{2.0, 0.0},
                                Point{3.0, 0.0}};
   const std::vector<std::vector<Point>> want{
-      {Point{1.0, 0.0}, Point{2.0, 0.0}, Point{3.0, 0.0}}};
+      {Point{1.0, 0.0}, Point{0.0, 0.0}, Point{2.0, 0.0}, Point{3.0, 0.0}}};
   EXPECT_EQ(dbscan_cluster(pts, 1.0, 3), want);
   EXPECT_TRUE(dbscan_cluster({Point{0.0, 0.0}, Point{1.0, 0.0}}, 1.0, 3).empty());
   EXPECT_TRUE(dbscan_cluster({}, 1.0, 3).empty());
 }
 
-TEST(Dbscan, NoiseIsStickyByVisitOrder) {
-  // Noise labels are final here. (0,0) is visited while its neighborhood holds only
-  // 2 < 3 points, so it becomes NOISE, and it stays NOISE although it lies exactly eps
-  // from (1,0), the core point that seeds the next cluster. The paper's ExpandCluster
-  // would add it as a border point. The result therefore depends on the visit order:
-  // if (1,0) came before (0,0), the cluster would reach (0,0) first and include it.
+TEST(Dbscan, ANoisePointBecomesABorderPoint) {
+  // (0,0) is visited first and labeled noise, since its neighborhood holds 2 < 3 points.
+  // (1,0) is a core point at distance eps and takes it into its cluster. (5,0) is reached by
+  // no core point and stays noise.
   const std::vector<Point> pts{Point{5.0, 0.0}, Point{0.0, 0.0}, Point{1.0, 0.0},
                                Point{2.0, 0.0}};
-  const std::vector<std::vector<Point>> want{{Point{1.0, 0.0}, Point{2.0, 0.0}}};
+  const std::vector<std::vector<Point>> want{
+      {Point{1.0, 0.0}, Point{0.0, 0.0}, Point{2.0, 0.0}}};
   EXPECT_EQ(dbscan_cluster(pts, 1.0, 3), want);
+}
+
+TEST(Dbscan, ASharedBorderPointGoesToTheClusterFoundFirst) {
+  // 2 lies within eps of the core points 1 and 3.
+  std::vector<Point> line;
+  for (const double x : {0.0, 0.5, 1.0, 2.0, 3.0, 3.5, 4.0, 6.0}) line.push_back(Point{x, 0.0});
+  const auto ascending = dbscan_cluster(line, 1.0, 4);
+  ASSERT_EQ(ascending.size(), 2u);
+  EXPECT_EQ(ascending[0].size(), 4u);
+  EXPECT_EQ(ascending[1].size(), 3u);
+  const auto descending = dbscan_cluster({line.rbegin(), line.rend()}, 1.0, 4);
+  ASSERT_EQ(descending.size(), 2u);
+  EXPECT_EQ(descending[0].size(), 4u);
+  EXPECT_EQ(descending[1].size(), 3u);
 }
 
 TEST(Dbscan, IdsFollowDiscoveryOrderNotSpace) {
   // Cluster ids are the ascending index of each cluster's first core point — not any
   // spatial order. The RIGHT-hand triple comes first in the input list, so it earns
-  // id 0 and the left-hand pair (whose own seed is visited later) earns id 1; each
+  // id 0 and the left-hand triple (whose own seed is visited later) earns id 1; each
   // cluster's members keep their append order (seed first).
   const std::vector<Point> pts{Point{5.0, 0.0}, Point{6.0, 0.0}, Point{7.0, 0.0},
                                Point{0.0, 0.0}, Point{0.0, 1.0}, Point{0.0, 2.0}};
-  const std::vector<std::vector<Point>> want{{Point{6.0, 0.0}, Point{7.0, 0.0}},
-                                             {Point{0.0, 1.0}, Point{0.0, 2.0}}};
+  const std::vector<std::vector<Point>> want{
+      {Point{6.0, 0.0}, Point{5.0, 0.0}, Point{7.0, 0.0}},
+      {Point{0.0, 1.0}, Point{0.0, 0.0}, Point{0.0, 2.0}}};
   EXPECT_EQ(dbscan_cluster(pts, 1.0, 3), want);
 }
 
@@ -219,8 +233,8 @@ TEST(Dbscan, RunOnScenarioLandmarksComeFromPoints) {
     for (size_t id = 0; id < 3; ++id) EXPECT_EQ(lm[id][0], static_cast<double>(id));
   }
   const std::array<std::array<double, 2>, 3> t0_pins{
-      {{4.493887564731294, 1.2896867167788368},   // A — face x ≈ 4.5, center is 4.75
-       {6.005154080104347, 1.795749986472559},     // B — dead-ahead face at x = 6.0
+      {{4.496816717912168, 1.255689254704506},   // A — face x ≈ 4.5, center is 4.75
+       {6.002254623596696, 1.7499984355754141},     // B — dead-ahead face at x = 6.0
        {4.50441122289002, 2.2452803504816274}}};   // C — mirror of A across y = 1.75
   std::vector<std::array<double, 3>> lm0 = parse_estimated(lines[2]);
   ASSERT_EQ(lm0.size(), 3u);
@@ -271,5 +285,5 @@ TEST(Dbscan, RunConsumesOdometryUnlikeRegistration) {
   const std::map<std::string, double> metrics = slam::core::evaluate(result, noisy);
   EXPECT_EQ(metrics.at("ate_rmse"), 12.878164352825113);
   EXPECT_EQ(metrics.at("rpe_rmse"), 6.941842126318921);
-  EXPECT_EQ(metrics.at("landmark_rmse"), 0.2513611765791011);
+  EXPECT_EQ(metrics.at("landmark_rmse"), 0.24889625416591638);
 }

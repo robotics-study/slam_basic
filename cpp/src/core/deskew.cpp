@@ -58,7 +58,9 @@ PoseAt constant_velocity(const Pose3& motion, double period) {
 
 Pose3 first_motion(const StartState& start, double period) {
   const Vec3 v = rotate(transpose(start.pose.r), start.velocity);
-  return {kIdentity, {period * v[0], period * v[1], period * v[2]}};
+  const Vec3& w = start.angular_rate;
+  return se3_exp({period * v[0], period * v[1], period * v[2]},
+                 {period * w[0], period * w[1], period * w[2]});
 }
 
 PoseAt integrated_gyro(const std::vector<ImuSample>& samples, double stamp, const Vec3& bias,

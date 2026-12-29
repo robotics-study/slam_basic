@@ -14,21 +14,17 @@ given" convention. ATE/RPE read ~0 by construction; the only real metric here is
 landmark_rmse over ids present on both sides. The branch relies on the odometry it is
 given and does not correct it.
 
-THE ALGORITHM (the DBSCAN procedure of KDD 1996 with one change, fixed operation order —
+THE ALGORITHM (the DBSCAN procedure of KDD 1996, fixed operation order —
 C++ and TS mirror it bit-for-bit; every comparison below is a squared-distance compare
 dx²+dy² ≤ eps², no sqrt anywhere): points are visited in ASCENDING INDEX (the
 accumulation order: step-major, beam-minor). An unvisited point is core iff its closed
 eps-neighborhood holds at least min_pts points INCLUDING ITSELF; a non-core visit labels
-the point NOISE, and here that label is final: a point visited before any cluster
-reaches it stays noise even when a later cluster grows within eps of it. This differs
-from the paper, whose ExpandCluster also takes over points labeled NOISE, so that they
-become border points of the cluster. The core points of each cluster are the same either
-way; only border points visited early are left out here. A core seed opens a new cluster
-with the next id and expands: a growing list walked by index pointer; every unvisited
-point reached joins the cluster, but only a reached point whose OWN neighborhood also
-reaches min_pts (a core point) extends the frontier — border points join without
-expanding. Cluster id = seed order = ascending index of each cluster's first core point,
-so ids are identical across languages.
+the point NOISE. A core seed opens a new cluster with the next id and expands: a growing
+list walked by index pointer. Every reached point that belongs to no cluster yet joins,
+including points labeled NOISE earlier, which become border points. Only a reached point
+whose OWN neighborhood also reaches min_pts (a core point) extends the frontier — border
+points join without expanding. Cluster id = seed order = ascending index of each cluster's
+first core point, so ids are identical across languages.
 
 WHY ACCUMULATED RE-CLUSTERING (not per-scan): the accumulated point list grows in fixed
 order (step-major, beam-minor), and clustering re-runs over ALL of it every step. A blob
@@ -89,7 +85,7 @@ def dbscan_cluster(
             continue  # already a member or already noise
         nb = _neighborhood(points, i, eps_sq)
         if len(nb) < min_pts:
-            labels[i] = NOISE  # sparse at visit time → stays noise (module docstring)
+            labels[i] = NOISE  # not a core point; a cluster may still claim it as a border point
             continue
         k = len(clusters)  # discovery order IS the id
         members = [points[i]]
@@ -99,13 +95,14 @@ def dbscan_cluster(
         while j < len(nb):  # ExpandCluster: growing list, index pointer — fixed
             q = nb[j]
             j += 1
-            if labels[q] != UNVISITED:
-                continue  # member already (possibly twice in the list) or noise
-            qnb = _neighborhood(points, q, eps_sq)
-            if len(qnb) >= min_pts:  # q is core → its neighborhood extends the frontier
-                for m in qnb:  # ascending append; labels filter at processing time
-                    if labels[m] == UNVISITED:
-                        nb.append(m)
+            if labels[q] >= 0:
+                continue  # member already (possibly twice in the list)
+            if labels[q] == UNVISITED:  # a NOISE point is known not to be core
+                qnb = _neighborhood(points, q, eps_sq)
+                if len(qnb) >= min_pts:  # q is core → its neighborhood extends the frontier
+                    for m in qnb:  # ascending append; labels filter at processing time
+                        if labels[m] < 0:
+                            nb.append(m)
             labels[q] = k
             members.append(points[q])
     return clusters

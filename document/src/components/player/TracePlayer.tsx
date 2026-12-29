@@ -62,6 +62,8 @@ const SceneLegend = ({scene, picked}: {scene: SlamScene; picked: boolean}) => {
         [scene.constraints.some((c) => c.loop && c.correct), "━", palette.loop,
             t(scene.constraints.every((c) => c.correct) ? "loop closure" : "correct loop closure",
               scene.constraints.every((c) => c.correct) ? "loop closure" : "올바른 loop closure")],
+        [scene.constraints.some((c) => !c.loop), "━", palette.beam,
+            scene.algorithm === "cartographer" ? t("scan to its submap", "스캔과 그 submap") : t("odometry edge", "odometry edge")],
         [scene.constraints.some((c) => !c.correct), "━", palette.wrong, t("wrong loop closure", "잘못된 loop closure")],
         [true, "■", palette.wall, t("wall", "벽")],
     ]

@@ -52,7 +52,7 @@ const ErrorStateDemo = () => {
     const t = useTr()
     const palette = PALETTES[useTheme()]
     const {walk, error: missing} = useWalk(SCENARIO)
-    const [iterations, setIterations] = useState(1)
+    const [iterations, setIterations] = useState(20)
     const [yaw, setYaw] = useState(20)
     const [track, setTrack] = useState<Track | null>(null)
     const [failure, setFailure] = useState<string | null>(null)

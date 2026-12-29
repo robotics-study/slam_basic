@@ -292,7 +292,8 @@ Episode build_episode(const ScanGrid& grid, const std::vector<Point>& path, doub
     ep.points = place_points(*points, grid, seed);
   }
   if (trajectory) {
-    ep.start = StartState{bodies.front(), trajectory->state(0.0).velocity};
+    const MotionState first = trajectory->state(0.0);
+    ep.start = StartState{bodies.front(), first.velocity, first.angular_rate};
     ep.tick = trajectory->tick();
   }
   if (lidar != nullptr) ep.lidar = *lidar;

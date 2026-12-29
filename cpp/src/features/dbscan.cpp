@@ -48,7 +48,7 @@ std::vector<std::vector<Point>> dbscan_cluster(const std::vector<Point>& points,
     if (labels[i] != kUnvisited) continue;  // already a member or already noise
     std::vector<int> nb = neighborhood(points, i, eps_sq);
     if (static_cast<int>(nb.size()) < min_pts) {
-      labels[i] = kNoise;  // sparse at visit time → stays noise (see header)
+      labels[i] = kNoise;  // not a core point; a cluster may still claim it as a border point
       continue;
     }
     const int k = static_cast<int>(clusters.size());  // discovery order IS the id
@@ -60,11 +60,13 @@ std::vector<std::vector<Point>> dbscan_cluster(const std::vector<Point>& points,
     while (j < nb.size()) {  // ExpandCluster: growing list, index pointer — fixed
       const int q = nb[j];
       ++j;
-      if (labels[q] != kUnvisited) continue;  // member already (possibly twice) or noise
-      std::vector<int> qnb = neighborhood(points, static_cast<size_t>(q), eps_sq);
-      if (static_cast<int>(qnb.size()) >= min_pts) {  // q is core → its neighborhood extends the frontier
-        for (const int m : qnb) {  // ascending append; labels filter at processing time
-          if (labels[m] == kUnvisited) nb.push_back(m);
+      if (labels[q] >= 0) continue;  // member already (possibly twice in the list)
+      if (labels[q] == kUnvisited) {  // a NOISE point is known not to be core
+        const std::vector<int> qnb = neighborhood(points, static_cast<size_t>(q), eps_sq);
+        if (static_cast<int>(qnb.size()) >= min_pts) {  // q is core → its neighborhood extends the frontier
+          for (const int m : qnb) {  // ascending append; labels filter at processing time
+            if (labels[m] < 0) nb.push_back(m);
+          }
         }
       }
       labels[q] = k;

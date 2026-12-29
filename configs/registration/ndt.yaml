@@ -1,5 +1,5 @@
 # ndt — Normal Distributions Transform(Biber & Strasser, IROS 2003)을 스캔-투-필드 매칭으로.
-# registration 섹션의 두 번째 알고리즘이며 대응을 만들지 않는다. 기준 스캔을 셀별 확률 분포(평균 +
+# registration 섹션의 두 번째 알고리즘이며 대응을 만들지 않는다. 기준 스캔을 반 셀씩 옮겨 겹친 grid 네 개의 셀별 확률 분포(평균 +
 # scatter matrix)로 바꾸고, 도착한 스캔이 그 분포에 얼마나 맞는지 점수를 매긴다. t=0 에는 선언된 start pose
 # (x0/y0/theta_deg — GT start pose와 같은 값)를 그대로 쓰고, t≥1 에는 복원된 twist 만 합성한다.
 # ICP 와 마찬가지로 odometry는 쓰지 않는다. 솔버는 f = −score 의 Newton 단계 Δ = (H+λI)⁻¹(−g) 를
@@ -40,7 +40,7 @@ params:
     description: >-
       정칙화 시작값 — H+λI 의 leading principal minor가 모두 양수가 될 때까지 λ 를 2배씩 키운다(H 의 원소가
       유한하므로 유한 번에 끝난다). 최댓값에서 먼 곳에서는 H 가 indefinite일 수 있다. 데모의 스텝 1
-      반복 2 에서는 eigenvalue가 [−859, +70675] 이고, λ 를 30번 키워 약 1.07×10³ 이 된 뒤에 풀린다.
+      반복 2 에서는 eigenvalue가 −7364, 2854, 373762 이고, λ 를 33번 키워 약 8.6×10³ 이 된 뒤에 풀린다.
   - name: eps
     type: float
     default: 1.0e-9
@@ -55,7 +55,7 @@ params:
     min: 1
     max: 1024
     description: >-
-      스텝당 반복 상한 — fixed point가 참 움직임이라는 보장은 없다. 데모의 네 스텝은 8/13/6/11 회에
+      스텝당 반복 상한 — fixed point가 참 움직임이라는 보장은 없다. 데모의 네 스텝은 19/14/11/17 회에
       끝나므로 상한(64)에 걸리지 않는다.
 scenarios:
   - room02_diagonal

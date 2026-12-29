@@ -19,8 +19,8 @@ export type SpaceItem = {color: string; opacity?: number} & (
     // factor는 covariance = L Lᵀ인 3×3 행렬 L이고, sigmas배까지 그린다.
     | {kind: "ellipsoid"; center: Vec3; factor: number[][]; sigmas: number}
     // Go2. pose는 몸통 아래 바닥에 놓인 좌표계이고 walked(지금까지 걸은 거리, m)가 다리의 위상을 정한다. ghost이면 전체를
-    // color로 비쳐 보이게 그린다.
-    | {kind: "robot"; pose: Pose3; walked: number; ghost?: boolean}
+    // color로 비쳐 보이게 그린다. mast는 등에 세운 기둥의 끝, 곧 센서의 자리다(같은 좌표계).
+    | {kind: "robot"; pose: Pose3; walked: number; ghost?: boolean; mast?: Vec3}
 )
 
 export type SpaceItems = Record<string, SpaceItem | null | undefined | false>

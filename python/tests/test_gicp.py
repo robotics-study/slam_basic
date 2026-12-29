@@ -235,8 +235,8 @@ def test_the_first_steps_of_the_hall(episodes: dict[str, Episode]) -> None:
     }
     rpe = {residual: m["rpe_rmse"] for residual, m in got.items()}
     assert rpe["gicp"] < rpe["point_to_plane"] < rpe["point_to_point"]
-    assert got["gicp"]["ate_rmse"] == 0.06088912971034659
-    assert rpe["gicp"] == 0.005464770168569687
+    assert got["gicp"]["ate_rmse"] == 0.03681796738953271
+    assert rpe["gicp"] == 0.004567080530112738
 
 
 def test_the_corridor_keeps_the_motion_along_its_axis(episodes: dict[str, Episode]) -> None:

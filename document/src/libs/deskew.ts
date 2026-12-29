@@ -2,6 +2,7 @@
 // 회전하는 LiDAR는 점마다 다른 시각에 측정한다. offset은 sweep의 끝에서 잰 시각(초, ≤ 0)이다. PoseAt은 그 시각의 body pose를 sweep이
 // 끝날 때의 body 좌표로 준다. 이 pose를 점에 적용하면 sweep이 끝날 때 센서가 보았을 위치가 된다.
 import {act, IDENTITY, inverse, multiply, rotate, se3Exp, se3Log, so3Exp, transpose} from "./se3"
+import {StartState} from "./sim"
 import {advance, ImuBias, Motion, NavState, unbiasedMean, ZERO} from "./strapdown"
 import {ImuSample, Pose3, Rotation, Vec3} from "./trace/types"
 
@@ -25,10 +26,10 @@ export function constantVelocity(motion: Pose3, period: number): PoseAt {
     }
 }
 
-// 출발할 때의 속도를 유지할 때 period 동안의 운동.
-export function firstMotion(start: { pose: Pose3; velocity: Vec3 }, period: number): Pose3 {
-    const v = rotate(transpose(start.pose.r), start.velocity)
-    return {r: IDENTITY, t: [period * v[0], period * v[1], period * v[2]]}
+// 출발할 때의 속도와 angular rate를 body 좌표에서 유지할 때 period 동안의 운동.
+export function firstMotion(start: StartState, period: number): Pose3 {
+    const v = rotate(transpose(start.pose.r), start.velocity), w = start.angularRate
+    return se3Exp([period * v[0], period * v[1], period * v[2]], [period * w[0], period * w[1], period * w[2]])
 }
 
 // offset을 포함하는 구간. all은 늦은 구간부터 놓여 있고 end는 구간의 끝이다.

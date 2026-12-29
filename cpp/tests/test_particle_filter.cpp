@@ -167,7 +167,7 @@ TEST(ParticleFilter, ConfigDefaultsAndRangeValidation) {
   EXPECT_EQ(params.algorithm(), "particle_filter");
   EXPECT_EQ(params.section(), "filtering");
   EXPECT_EQ(params.get_int("seed"), 42);
-  EXPECT_EQ(params.get_int("n_particles"), 500);
+  EXPECT_EQ(params.get_int("n_particles"), 2000);
   // The prior-cell defaults are the scenario start cell center, exact binary floats.
   EXPECT_DOUBLE_EQ(params.get_float("x0"), 4.25);
   EXPECT_DOUBLE_EQ(params.get_float("y0"), 1.75);
@@ -190,7 +190,7 @@ TEST(ParticleFilter, InitDrawsAscendingAndUniform) {
   est.set_episode(episode);
   est.init_particles();
 
-  Rng rng(7);
+  Rng rng = slam::core::substream(7, slam::core::Stream::ESTIMATOR);
   std::vector<double> xs, ys, ths;
   for (int i = 0; i < 3; ++i) {  // cell (0,1): col0 = 1 and h − 1 − row0 = 2 − 1 − 0 = 1
     xs.push_back(0.0 + (1.0 + rng.uniform01()) * 1.0);
@@ -216,7 +216,7 @@ TEST(ParticleFilter, MoveComposesTwistWithDrawnNoise) {
   }
   est.w() = {0.5, 0.5};
 
-  Rng rng(11);
+  Rng rng = slam::core::substream(11, slam::core::Stream::ESTIMATOR);
   std::vector<Pose> expect;
   for (int i = 0; i < 2; ++i) {
     double ex = rng.gaussian(0.0, 0.25);
@@ -300,7 +300,7 @@ TEST(ParticleFilter, ResampleTriggerAndWalk) {
     EXPECT_EQ(est_a.y(), (std::vector<double>{3.0, 4.0}));
     EXPECT_EQ(est_a.theta(), (std::vector<double>{0.5, -0.5}));
     EXPECT_EQ(est_a.w(), (std::vector<double>{1.0, 0.0}));
-    EXPECT_EQ(est_a.draw(), Rng(5).uniform01());  // the stream never advanced
+    EXPECT_EQ(est_a.draw(), slam::core::substream(5, slam::core::Stream::ESTIMATOR).uniform01());  // the stream never advanced
   }
 
   // Trigger: ESS = 1/(0.2² + 0.8²) ≈ 1.47 < 1.5. The walk's strict `>` and the
@@ -314,7 +314,7 @@ TEST(ParticleFilter, ResampleTriggerAndWalk) {
   est_b.theta() = ths_old;
   est_b.w() = w_old;
 
-  Rng rng(5);
+  Rng rng = slam::core::substream(5, slam::core::Stream::ESTIMATOR);
   double u = rng.uniform01() * (1.0 / 3.0);
   std::vector<double> xs, ys, ths;
   double c = w_old[0];
@@ -340,10 +340,10 @@ TEST(ParticleFilter, ResampleTriggerAndWalk) {
 
 TEST(ParticleFilter, RunOnScenarioConvergesFromTheBlob) {
   // The whole run (the demo's exact inputs — the scenario seed and
-  // sensor injected through set()): t = 0 keeps BOTH headings alive (42 distinct
-  // ancestors, radian-wide heading spread); the first eastward move kills the west
-  // blob — by t = 1 a SINGLE ancestor survives, the covariance collapses to float
-  // noise, and from there the estimate tracks ground truth to centimetres. Seed 42
+  // sensor injected through set()): t = 0 keeps several heading groups alive
+  // (129 distinct ancestors, radian-wide heading spread); after the first eastward move
+  // only the group near 0 is left (five ancestors), and from there the estimate tracks
+  // ground truth to centimetres. Seed 42
   // pins these numbers bit-for-bit across languages.
   slam::maps::Scenario sc = slam::maps::load_scenario(
       slam::test::repo_path("maps/scenarios/corridor03_drift.yaml"));
@@ -388,27 +388,25 @@ TEST(ParticleFilter, RunOnScenarioConvergesFromTheBlob) {
   }
   ASSERT_EQ(clouds.size(), 37u);
 
-  // t = 0: resampling fired (weights exactly uniform 1/500 again) and 42 distinct
-  // ancestors survived — BOTH headings alive.
-  for (const std::array<double, 4>& p : clouds[0]) EXPECT_EQ(p[3], 1.0 / 500.0);
+  // t = 0: resampling fired (weights exactly uniform 1/2000 again) and 129
+  // distinct ancestors survived, with several headings among them.
+  for (const std::array<double, 4>& p : clouds[0]) EXPECT_EQ(p[3], 1.0 / 2000.0);
   std::set<std::array<double, 3>> distinct0;
   int east = 0;
   for (const std::array<double, 4>& p : clouds[0]) {
     distinct0.insert({p[0], p[1], p[2]});
     if (std::cos(p[2]) > 0.0) ++east;
   }
-  EXPECT_EQ(distinct0.size(), 42u);
+  EXPECT_EQ(distinct0.size(), 129u);
   EXPECT_GT(east, 0);
-  EXPECT_LT(east, 500);
+  EXPECT_LT(east, 2000);
   EXPECT_GT(covs[0][2], 1.0);  // heading std dev is radian-wide, not pretend-sharp
 
-  // t = 1: one ancestor survives (the west blob is dead); the covariance collapses.
-  for (const std::array<double, 4>& p : clouds[1]) {
-    EXPECT_EQ(p[0], clouds[1][0][0]);
-    EXPECT_EQ(p[1], clouds[1][0][1]);
-    EXPECT_EQ(p[2], clouds[1][0][2]);
-  }
-  for (int k = 0; k < 3; ++k) EXPECT_LT(covs[1][k], 1e-9);
+  // t = 1: five ancestors survive, all with headings near 0.
+  std::set<std::array<double, 3>> distinct1;
+  for (const std::array<double, 4>& p : clouds[1]) distinct1.insert({p[0], p[1], p[2]});
+  EXPECT_EQ(distinct1.size(), 5u);
+  EXPECT_LT(covs[1][2], 0.05);
 
   double total = 0.0;
   for (size_t i = 0; i < result.poses.size(); ++i) {
@@ -418,7 +416,7 @@ TEST(ParticleFilter, RunOnScenarioConvergesFromTheBlob) {
   }
   double ate = std::sqrt(total / static_cast<double>(result.poses.size()));
   EXPECT_GT(ate, 0.01);
-  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0569 — the σ/√k floor, not a bug
+  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0480 — the σ/√k floor, not a bug
   const Pose& final_pose = result.poses[result.poses.size() - 1];
   const Pose gt_final = episode.steps[episode.steps.size() - 1].gt;
   EXPECT_LT(std::abs(final_pose.x - gt_final.x), 0.06);

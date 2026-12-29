@@ -909,14 +909,15 @@ step(u, z):
                         In loop01_ring the thin lines fan out only near the current pose. Further back they have merged
                         into one, which is the depletion described above. In office01_unknown_ids every particle also makes
                         its own associations, and the extra landmarks come from false detections. The noise of that
-                        scenario is <InlineMath math="\sigma_\theta = 0.07"/>, twice the default the filter assumes, so
-                        set <code>sigma_theta</code> to 0.07 to match it. The ATE then changes from 0.1873 to 0.1508.
+                        scenario is <InlineMath math="\sigma_\theta = 0.07"/>, twice the value of the other two, and the preset sets{" "}
+                        <code>sigma_theta</code> to match. The ATE is 0.0799. With <code>sigma_theta</code> at 0.035 the filter
+                        assumes too little noise, and the ATE is 0.1134.
                     </p>
                     <p>
-                        A single run says little about a setting. With the seed of loop01_ring, 10 particles happen to
-                        give an ATE of 0.1257 and 100 particles one of 0.4574, while the averages over 100 seeds are 0.422
-                        and 0.312. With <code>resample_threshold</code> = 0 in office01_landmarks the ATE rises from 0.0521
-                        to 0.3460.
+                        A single run says little about a setting. With the seed of loop01_ring, 10 particles
+                        give an ATE of 0.2920 and 100 particles one of 0.1886, while the averages over 100 seeds are 0.422
+                        and 0.312. With <code>resample_threshold</code> = 0 in office01_landmarks the ATE rises from 0.1080
+                        to 0.1974.
                     </p>
                 </>}
                 ko={<>
@@ -928,18 +929,19 @@ step(u, z):
                     <p>
                         loop01_ring에서는 가는 선이 현재 pose 근처에서만 갈라진다. 조금만 거슬러 올라가면 선이 하나로 합쳐지며, 이것이 위에서 설명한 particle depletion이다.
                         office01_unknown_ids에서는 particle마다 association도 따로 한다. 남는 landmark는 false detection에서 생긴 것이다. 이 시나리오의
-                        노이즈는 <InlineMath math="\sigma_\theta = 0.07"/>로, 필터가 기본으로 가정하는 값의 두 배다. <code>sigma_theta</code>를 0.07로
-                        맞추면 ATE가 0.1873에서 0.1508로 바뀐다.
+                        노이즈는 <InlineMath math="\sigma_\theta = 0.07"/>로, 다른 두 시나리오의 두 배이고, 프리셋은{" "}
+                        <code>sigma_theta</code>를 같은 값으로 맞춘다. 이때 ATE는 0.0799다. <code>sigma_theta</code>를 0.035로 두면 필터가 노이즈를
+                        실제보다 작게 가정하게 되고 ATE는 0.1134다.
                     </p>
                     <p>
-                        한 번의 실행으로 설정의 좋고 나쁨을 판단하기는 어렵다. loop01_ring의 시드에서는 우연히 particle 10개의 ATE가 0.1257이고 100개의 ATE가
-                        0.4574다. 시드 100개의 평균은 각각 0.422와 0.312다. office01_landmarks에서 <code>resample_threshold</code>를 0으로 두면 ATE가
-                        0.0521에서 0.3460으로 커진다.
+                        한 번의 실행으로 설정의 좋고 나쁨을 판단하기는 어렵다. loop01_ring의 시드에서는 particle 10개의 ATE가 0.2920이고 100개의 ATE가
+                        0.1886이지만, 시드 100개의 평균은 각각 0.422와 0.312다. office01_landmarks에서 <code>resample_threshold</code>를 0으로 두면 ATE가
+                        0.1080에서 0.1974로 커진다.
                     </p>
                 </>}
             />
             <SandboxScene
-                presets={[{name: "office01_landmarks"}, {name: "loop01_ring"}, {name: "office01_unknown_ids"}]}
+                presets={[{name: "office01_landmarks"}, {name: "loop01_ring"}, {name: "office01_unknown_ids", params: {sigma_theta: 0.07}}]}
                 run={runFastSlam1}
                 params={{
                     seed: 42, n_particles: 100, resample_threshold: 0.5, new_landmark_likelihood: 0.03, x0: 0.875, y0: 4.625,

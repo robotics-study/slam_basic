@@ -16,12 +16,12 @@ params:
     type: int
     default: 42
     description: >-
-      particle 샘플링과 resampling의 splitmix64 스트림 — demo 가 시나리오의 seed 를 그대로 주입한다
-      (시뮬레이터의 노이즈 스트림과 같은 값, 별개의 스트림). bootstrap 필터는 결정적으로
+      particle 샘플링과 resampling의 splitmix64 스트림의 시드 — demo 가 시나리오의 seed 를 주입하고,
+      필터는 그 부분 스트림(ESTIMATOR)을 쓴다. bootstrap 필터는 결정적으로
       재생되려면 이 seed 에 의존한다.
   - name: n_particles
     type: int
-    default: 500
+    default: 2000
     min: 8
     max: 4096
     description: >-

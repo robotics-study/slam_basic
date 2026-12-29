@@ -502,8 +502,9 @@ const TrajectoryEvaluationPage = () => {
             <h2>{t("The Metrics in the Tables of This Site", "이 사이트의 표에서 쓰는 지표")}</h2>
             <T
                 en={<ul>
-                    <li><code>ate_rmse</code> is the ATE <strong>without alignment</strong>. Every algorithm of the site
-                        is given the true start pose, so the estimate and the ground truth share a frame.</li>
+                    <li><code>ate_rmse</code> is the ATE <strong>without alignment</strong>. The estimate and the ground truth share a
+                        frame. In localization the known map determines it, and the SLAM algorithms are given the true start
+                        pose.</li>
                     <li><code>rpe_rmse</code> compares <strong>consecutive steps</strong> and puts translation and
                         rotation into one number, <InlineMath math="\sqrt{dx^2 + dy^2 + d\theta^2}"/>, with one meter
                         equal to one radian. It serves as a check between the implementations. It should not be compared
@@ -512,8 +513,8 @@ const TrajectoryEvaluationPage = () => {
                         alignment.</li>
                 </ul>}
                 ko={<ul>
-                    <li><code>ate_rmse</code>는 <strong>정렬하지 않은</strong> ATE다. 이 사이트의 알고리즘에는 모두 실제 start pose를 알려 주므로 추정과 실제
-                        trajectory의 좌표계가 같다.</li>
+                    <li><code>ate_rmse</code>는 <strong>정렬하지 않은</strong> ATE다. 추정과 실제 trajectory의 좌표계는 같다. localization에서는 주어진 지도가 좌표계를
+                        정하고, SLAM 알고리즘에는 실제 start pose를 알려 준다.</li>
                     <li><code>rpe_rmse</code>는 <strong>연속한 두 스텝</strong>을 비교하고, 이동과 회전을 1 m와 1 rad를 같게 보아{" "}
                         <InlineMath math="\sqrt{dx^2 + dy^2 + d\theta^2}"/> 하나로 합친다. 구현끼리 비교할 때 쓰는 값이며, 논문에 발표된 값과 비교하면 안
                         된다.</li>

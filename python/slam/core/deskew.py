@@ -45,9 +45,11 @@ def constant_velocity(motion: Pose3, period: float) -> PoseAt:
 
 
 def first_motion(start: StartState, period: float) -> Pose3:
-    """The motion within `period` when the body keeps the velocity it starts with."""
-    v = rotate(transpose(start.pose.r), start.velocity)
-    return Pose3(IDENTITY, (period * v[0], period * v[1], period * v[2]))
+    """The motion within `period` when the body keeps the velocity and the angular rate it starts
+    with, both in body axes."""
+    v, w = rotate(transpose(start.pose.r), start.velocity), start.angular_rate
+    return se3_exp((period * v[0], period * v[1], period * v[2]),
+                   (period * w[0], period * w[1], period * w[2]))
 
 
 def integrated_gyro(

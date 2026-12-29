@@ -1,7 +1,8 @@
 // python/slam/visual_slam/feature_map.py와 front_end.py의 미러 — keyframe과 지도 점, 그것을 만드는 단계, 그리고 이 섹션의 추정기가
 // frame마다 똑같이 하는 일. keyframe은 feature를 보관하는 frame이고, 지도 점은 위치와 descriptor 하나, 그 점을 보는 keyframe의 목록이다.
 // pose는 T_world_camera다.
-import {bundleAdjust, huberWeights, Observation} from "./algorithms/bundle-adjustment"
+import {length as norm} from "./alignment"
+import {Bundle, bundleAdjust, huberWeights, Observation} from "./algorithms/bundle-adjustment"
 import {estimateRelativePose} from "./algorithms/epipolar-geometry"
 import {estimateCameraPose} from "./algorithms/perspective-n-point"
 import {parallax, triangulate} from "./algorithms/triangulation"
@@ -99,10 +100,22 @@ export const firstSeen = (point: MapPoint): number => Math.min(...point.seen.key
 const same = (a: Matches, b: Matches): boolean =>
     a.length === b.length && a.every(([f, p], i) => f === b[i][0] && p === b[i][1])
 
+const distance = (a: Vec3, b: Vec3): number => norm([a[0] - b[0], a[1] - b[1], a[2] - b[2]])
+
+// after를 카메라 fixed의 중심에서 확대하거나 축소해, 카메라 reference까지의 거리를 before와 같게 한다. reprojection error는 변하지 않는다.
+function withLengthOf(before: Bundle, after: Bundle, fixed: number, reference: number): Bundle {
+    const c = after.poses[fixed].t
+    const scale = distance(before.poses[reference].t, c) / distance(after.poses[reference].t, c)
+    const scaled = (v: Vec3): Vec3 => [c[0] + scale * (v[0] - c[0]), c[1] + scale * (v[1] - c[1]), c[2] + scale * (v[2] - c[2])]
+    return {poses: after.poses.map(({r, t}) => ({r, t: scaled(t)})), points: after.points.map(scaled)}
+}
+
 export class FeatureMap {
     readonly keyframes: Keyframe[] = []
     readonly points = new Map<number, MapPoint>()   // 만든 순서
     private next = 0
+    // 카메라 한 대로 시작한 지도의 마지막 keyframe. 없으면 -1. keyframe 0과의 거리가 지도를 만들 때 정한 길이다.
+    private reference = -1
     // 닮은 점과 어긋나는 feature "keyframe:번호".
     private readonly rejected = new Set<string>()
 
@@ -278,12 +291,14 @@ export class FeatureMap {
         const moved = inverse(relative.refined)
         const end = compose(origin, {r: moved.r, t: [length * moved.t[0], length * moved.t[1], length * moved.t[2]]})
         const newest = frames.length - 1
+        this.reference = newest
         frames.forEach(({step, features}, n) => this.addKeyframe(step, interpolate(origin, end, n / newest), features, []))
         this.triangulatePair(0, newest)
         const angles = [...this.points.values()].map((p) => parallax(origin, end, p.position)).sort((a, b) => a - b)
         if (angles.length < s.minInliers || angles[Math.floor(angles.length / 2)] < s.startParallax) {
             this.keyframes.length = 0
             this.points.clear()
+            this.reference = -1
             return false
         }
         const ids = [...this.points.keys()], all = frames.map((_, k) => k)
@@ -302,6 +317,7 @@ export class FeatureMap {
     // --- bundle adjustment ---
 
     // free의 keyframe과 그것이 보는 점의 bundle adjustment. 이 점을 보는 다른 keyframe은 pose를 고정하고, keyframe 0은 늘 고정한다.
+    // 카메라가 한 대이고 고정한 pose가 하나뿐이면 영상만으로 scale이 정해지지 않으므로, 결과를 원래 길이로 되돌린다.
     // 그 뒤에 error가 큰 관측을 없앤다.
     adjust(free: number[]): void {
         const s = this.settings, ids = this.pointsOf(free)
@@ -311,12 +327,12 @@ export class FeatureMap {
         const observations = ids.flatMap((p, j): Observation[] =>
             [...this.point(p).seen].sort((a, b) => a[0] - b[0]).map(([k, f]) =>
                 ({pose: row.get(k) ?? 0, point: j, pixel: this.pixel(this.keyframes[k].features[f])})))
-        const {bundle} = bundleAdjust(s.camera,
-            {poses: cameras.map((k) => this.keyframes[k].pose), points: ids.map((p) => this.point(p).position)}, observations,
-            {
-                fixedPoses: cameras.flatMap((k, i) => moving.has(k) ? [] : [i]),
-                huber: s.huber, maxIterations: s.maxIterations, stepTolerance: 1e-4,
-            })
+        const start = {poses: cameras.map((k) => this.keyframes[k].pose), points: ids.map((p) => this.point(p).position)}
+        const fixedPoses = cameras.flatMap((k, i) => moving.has(k) ? [] : [i])
+        const found = bundleAdjust(s.camera, start, observations,
+            {fixedPoses, huber: s.huber, maxIterations: s.maxIterations, stepTolerance: 1e-4}).bundle
+        const bundle = fixedPoses.length === 1 && moving.has(this.reference)
+            ? withLengthOf(start, found, fixedPoses[0], row.get(this.reference) ?? 0) : found
         cameras.forEach((k, i) => this.keyframes[k].pose = bundle.poses[i])
         ids.forEach((p, j) => this.point(p).position = bundle.points[j])
         this.removeOutliers(ids)

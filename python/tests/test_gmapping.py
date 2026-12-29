@@ -140,7 +140,8 @@ def test_weight_factor_is_the_sum_over_the_lattice() -> None:
                 value = likelihood.at(pose)[0] + est._log_motion(before, u, pose)
                 expected += math.exp(value)
     factor = est._draw(before, u, likelihood, (0.3, -1.0, 0.5))[1]
-    assert factor == pytest.approx(math.log(expected))
+    cell = 0.03 * 0.03 * 0.005 / ((2.0 * math.pi) ** 1.5 * 0.05 * 0.05 * 0.035)
+    assert factor == pytest.approx(math.log(expected * cell))
     # The weight does not depend on the draw, unlike with the motion model as proposal.
     assert est._draw(before, u, likelihood, (2.0, 1.0, -1.0))[1] == factor
 
@@ -152,6 +153,24 @@ def test_a_scan_that_misses_the_map_falls_back_to_the_motion_model() -> None:
     pose, factor = est._draw(Pose(3.5, 1.0, 0.0), Twist(0.5, 0.0, 0.0), away, (1.0, -2.0, 1.0))
     assert (pose.x, pose.y, pose.theta) == (4.05, 0.9, 0.035)
     assert factor == away.at(pose)[0]
+
+
+def test_both_proposals_weight_on_the_same_scale() -> None:
+    """A likelihood that is almost constant over the lattice: its integral with the motion
+    model is the likelihood itself, whichever proposal is used. The noise is as narrow as the
+    lattice allows, so that the sum over it covers the whole motion model."""
+    tiles, scan = _wall()
+    noise = {"sigma_xy": 0.02, "sigma_theta": 0.02, "lattice_xy": 0.02, "lattice_theta": 0.02,
+             "sigma_hit": 1.0}
+    likelihood = ScanLikelihood(tiles, tuple(scan), 1.0)
+    before, u = Pose(3.5, 1.0, 0.0), Twist(0.5, 0.0, 0.0)
+    factors = [
+        GMapping(_params(improved_proposal=improved, **noise))._draw(
+            before, u, likelihood, (0.0, 0.0, 0.0))[1]
+        for improved in (True, False)
+    ]
+    # Two standard deviations on each side leave out a few percent per axis.
+    assert factors[0] == pytest.approx(factors[1], abs=0.05)
 
 
 def test_without_odometry_noise_the_error_is_below_half_a_cell() -> None:
@@ -166,9 +185,9 @@ def test_loop_is_pinned_and_beats_dead_reckoning() -> None:
     out = io.StringIO()
     result = est.run(episode, TraceRecorder(out))
     metrics = evaluate(result, episode)
-    assert metrics["ate_rmse"] == 0.1882464767888536
-    assert metrics["map_iou"] == 0.2974910394265233
-    assert metrics["rpe_rmse"] == 0.06037807440370221
+    assert metrics["ate_rmse"] == 0.13412528179990035
+    assert metrics["map_iou"] == 0.3277777777777778
+    assert metrics["rpe_rmse"] == 0.061358091303007976
     path = [episode.steps[0].gt]
     for step in episode.steps[1:]:
         assert step.odom is not None

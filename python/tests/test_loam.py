@@ -35,8 +35,8 @@ from slam.maps.loader import load_scenario
 TRUE = se3_exp((0.05, -0.04, 0.03), (0.01, -0.02, 0.03))
 # (ATE, RPE) over the first four seconds of the hall.
 PINNED = {
-    "loam": (0.018472906490079564, 0.010528008039684423),
-    "lego_loam": (0.09363353791856835, 0.03906681086090367),
+    "loam": (0.033967632051640446, 0.010767892123136006),
+    "lego_loam": (0.07974453122071015, 0.039881222196392715),
 }
 SOLVER = Solver((0.1, 0.1), 50.0, 0.0, 1e-10, 40)
 
@@ -162,6 +162,20 @@ def test_the_joint_solution_uses_the_share_of_the_sweep() -> None:
     share = (1.0 + offsets[0] / period, 1.0 + offsets[1] / period)
     got = align(STILL, place, lambda _, line: lines if line else flats, share, SOLVER)
     assert _apart(got.pose, TRUE) < 1e-8
+
+
+def test_the_share_does_not_change_the_threshold() -> None:
+    """The step of a joint solution is larger, but H is divided by the weights that entered it.
+    A direction that is determined with whole shares is also determined with half of them."""
+    edges, planes, lines, flats = _corners()
+    once = replace(SOLVER, max_iterations=1)
+    whole, half = (
+        align(STILL, lambda t: (moved(t, edges), moved(t, planes)),
+              lambda _, line: lines if line else flats,
+              (np.full(30, s), np.full(60, s)), once)
+        for s in (1.0, 0.5)
+    )
+    assert np.allclose(half.information, whole.information, rtol=1e-14, atol=1e-14)
 
 
 def test_no_usable_pairs_leave_the_pose() -> None:

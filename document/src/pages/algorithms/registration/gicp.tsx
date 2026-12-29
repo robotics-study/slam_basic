@@ -491,7 +491,7 @@ const GicpPage = () => {
                         The pose keeps its initial value in the remaining directions. For consecutive scans this value is the
                         motion of the previous pair, so the robot is assumed to keep its velocity along the corridor. If
                         odometry or an IMU is available, its prediction is used instead. The page{" "}
-                        <PageLink slug="ndt"/> bounds a direction by a fixed eigenvalue in the same situation, and Gelfand et
+                        <PageLink slug="ndt"/> adds a multiple of the identity to the matrix in such a case, and Gelfand et
                         al. (2003) use the same eigenvectors to choose which points to align.
                     </p>
                     <p>
@@ -506,23 +506,27 @@ const GicpPage = () => {
                     <table>
                         <thead><tr><th><InlineMath math="\lambda_{\min}/\Lambda"/></th><th>corridor, middle</th><th>corridor, near an end</th><th>hall</th></tr></thead>
                         <tbody>
-                            <tr><td>point-to-plane</td><td>0.0039 to 0.0053</td><td>0.015 or more</td><td>0.024 or more</td></tr>
-                            <tr><td>GICP</td><td>0.0007 to 0.0011</td><td>0.0026 or more</td><td>0.0047 or more</td></tr>
+                            <tr><td>point-to-plane</td><td>0.0034 to 0.0067</td><td>0.010 or more</td><td>0.019 or more</td></tr>
+                            <tr><td>GICP</td><td>0.0007 to 0.0015</td><td>0.0020 or more</td><td>0.0046 or more</td></tr>
                         </tbody>
                     </table>
                     <p>
                         Exact normals would give zero for point-to-plane in the middle of the corridor. The value 0.004
                         is the mean square of the x component of the estimated normals, which corresponds to an angle of
                         about 3.6°. The threshold <InlineMath math="\kappa = 0.002"/> separates the two places for GICP. For
-                        point-to-plane it lies below the values of both places, detects nothing, and the estimate diverges.
-                        Point-to-plane needs <InlineMath math="\kappa = 0.01"/>. The eigenvalues mix meters and radians, so a
+                        point-to-plane it lies below the values of both places and detects nothing. The value{" "}
+                        <InlineMath math="\kappa = 0.01"/> lies between the two places and is still too small. While the robot
+                        leaves the range of an end wall, few points of the wall are left, and the last motions computed from
+                        them are wrong. The threshold removes the direction only after these motions, and the wrong velocity,
+                        here −0.12 m per scan, is kept through the corridor. With{" "}
+                        <InlineMath math="\kappa = 0.02"/> the direction is removed earlier. The eigenvalues mix meters and radians, so a
                         threshold also depends on the unit of length and on the point about which the rotation is measured.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         나머지 방향에서는 pose가 초기값을 유지한다. 연속한 스캔에서 초기값은 직전 쌍의 움직임이므로, 로봇이 복도 방향의 속도를 유지한다고 가정하는 셈이다. odometry나 IMU가 있으면 그 예측을 쓴다.{" "}
-                        <PageLink slug="ndt"/>에서는 같은 상황에서 eigenvalue의 하한을 정한다. Gelfand et al.(2003)은 같은 eigenvector로 어느 점을 정렬에 쓸지 고른다.
+                        <PageLink slug="ndt"/>에서는 이런 경우 행렬에 단위행렬의 배수를 더한다. Gelfand et al.(2003)은 같은 eigenvector로 어느 점을 정렬에 쓸지 고른다.
                     </p>
                     <p>
                         <InlineMath math="\lambda_{\min}"/>으로 알 수 있는 것은 residual마다 다르다. point-to-point의 병진 블록은 어떤 장면에서도 <InlineMath math="\sum_i w_i I/\sigma^2 = \Lambda I"/>다.
@@ -533,14 +537,15 @@ const GicpPage = () => {
                     <table>
                         <thead><tr><th><InlineMath math="\lambda_{\min}/\Lambda"/></th><th>복도 가운데</th><th>복도 끝 근처</th><th>홀</th></tr></thead>
                         <tbody>
-                            <tr><td>point-to-plane</td><td>0.0039–0.0053</td><td>0.015 이상</td><td>0.024 이상</td></tr>
-                            <tr><td>GICP</td><td>0.0007–0.0011</td><td>0.0026 이상</td><td>0.0047 이상</td></tr>
+                            <tr><td>point-to-plane</td><td>0.0034–0.0067</td><td>0.010 이상</td><td>0.019 이상</td></tr>
+                            <tr><td>GICP</td><td>0.0007–0.0015</td><td>0.0020 이상</td><td>0.0046 이상</td></tr>
                         </tbody>
                     </table>
                     <p>
                         normal이 정확하면 복도 가운데에서 point-to-plane의 값은 0이다. 0.004는 추정한 normal의 x 성분을 제곱해 평균한 값이고 각도로는 약 3.6°다. GICP에서는{" "}
-                        <InlineMath math="\kappa = 0.002"/>가 두 장소를 구분한다. point-to-plane에서는 이 값이 두 장소의 값보다 모두 작아 아무 방향도 걸러 내지 못하고 추정이 발산한다.{" "}
-                        <InlineMath math="\kappa = 0.01"/>을 써야 한다. eigenvalue에는 m와 rad가 섞여 있으므로, threshold는 길이의 단위와 회전의 중심에 따라서도 달라진다.
+                        <InlineMath math="\kappa = 0.002"/>가 두 장소를 구분한다. point-to-plane에서는 이 값이 두 장소의 값보다 모두 작아 아무 방향도 걸러 내지 못한다.{" "}
+                        <InlineMath math="\kappa = 0.01"/>은 두 장소의 값 사이에 있지만 역시 작다. 로봇이 끝 벽에서 멀어지면 벽의 점이 몇 개만 남고, 그 점으로 구한 마지막 움직임은 틀린다. threshold는 그 뒤에야 이 방향을 빼므로
+                        잘못된 속도(여기서는 스캔당 −0.12 m)가 복도를 지나는 내내 유지된다. <InlineMath math="\kappa = 0.02"/>면 이 방향을 더 일찍 뺀다. eigenvalue에는 m와 rad가 섞여 있으므로, threshold는 길이의 단위와 회전의 중심에 따라서도 달라진다.
                     </p>
                 </>}
             />
@@ -664,7 +669,7 @@ const GicpPage = () => {
                         <li>
                             <strong>Termination.</strong> The cost changes whenever a pair changes, so it need not decrease
                             for point-to-plane and GICP. The monotone convergence proved for point-to-point does not carry
-                            over. In the hall 27 of 231 scan pairs alternate between two sets of pairs whose costs differ by
+                            over. In the hall 27 of 235 scan pairs alternate between two sets of pairs whose costs differ by
                             less than 1%, and the iteration limit ends them.
                         </li>
                         <li>
@@ -705,7 +710,7 @@ const GicpPage = () => {
                             포함해 브라우저에서 약 25 ms가 걸린다. source 점은 넷 중 하나만 쓴다.
                         </li>
                         <li>
-                            <strong>종료.</strong> point-to-plane과 GICP에서는 짝이 바뀔 때 비용이 커질 수도 있다. point-to-point에서 증명한 단조 수렴은 여기서 성립하지 않는다. 홀에서는 231쌍 가운데 27쌍이 비용이
+                            <strong>종료.</strong> point-to-plane과 GICP에서는 짝이 바뀔 때 비용이 커질 수도 있다. point-to-point에서 증명한 단조 수렴은 여기서 성립하지 않는다. 홀에서는 235쌍 가운데 27쌍이 비용이
                             1%도 다르지 않은 두 짝짓기를 번갈아 오가다가 반복 횟수의 상한에서 끝난다.
                         </li>
                         <li>
@@ -760,16 +765,17 @@ const GicpPage = () => {
                     <table>
                         <thead><tr><th>Residual</th><th>hall, per pair</th><th>hall, position</th><th>corridor, per pair</th><th>corridor, position</th></tr></thead>
                         <tbody>
-                            <tr><td>point-to-point</td><td>5.1 cm, 0.97°</td><td>3.65 m</td><td>12.9 cm</td><td>4.57 m</td></tr>
-                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.01"/></td><td>2.4 cm, 0.60°</td><td>1.16 m</td><td>20.2 cm</td><td>19.2 m</td></tr>
-                            <tr><td>GICP, <InlineMath math="\kappa = 0.002"/></td><td>0.9 cm, 0.41°</td><td>1.22 m</td><td>2.5 cm</td><td>2.14 m</td></tr>
-                            <tr><td>GICP, <InlineMath math="\kappa = 0"/></td><td>0.9 cm, 0.41°</td><td>1.22 m</td><td>22.2 cm</td><td>11.5 m</td></tr>
+                            <tr><td>point-to-point</td><td>5.1 cm, 0.97°</td><td>3.60 m</td><td>12.8 cm</td><td>4.58 m</td></tr>
+                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.01"/></td><td>2.4 cm, 0.59°</td><td>1.12 m</td><td>20.2 cm</td><td>19.2 m</td></tr>
+                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.02"/></td><td>2.4 cm, 0.58°</td><td>1.12 m</td><td>5.9 cm</td><td>3.43 m</td></tr>
+                            <tr><td>GICP, <InlineMath math="\kappa = 0.002"/></td><td>0.9 cm, 0.41°</td><td>1.19 m</td><td>2.5 cm</td><td>2.14 m</td></tr>
+                            <tr><td>GICP, <InlineMath math="\kappa = 0"/></td><td>0.9 cm, 0.41°</td><td>1.19 m</td><td>22.1 cm</td><td>11.5 m</td></tr>
                         </tbody>
                     </table>
                     <p>
                         In the hall the position error of point-to-plane and GICP is dominated by a fast turn, in which the
                         scans are distorted by the motion (<PageLink slug="motion_distortion"/>). In the first
-                        3 s of the run the error is 1.07 m for point-to-point, 0.13 m for point-to-plane and 0.06 m for GICP. In the
+                        3 s of the run the error is 1.05 m for point-to-point, 0.12 m for point-to-plane and 0.05 m for GICP. In the
                         corridor the point-to-point scan stays close to the previous one instead of following the robot. GICP
                         with the threshold relies on the constant velocity there. Without the threshold the undetermined
                         step accumulates to 11.5 m.
@@ -782,15 +788,16 @@ const GicpPage = () => {
                     <table>
                         <thead><tr><th>Residual</th><th>홀, 한 쌍</th><th>홀, 위치</th><th>복도, 한 쌍</th><th>복도, 위치</th></tr></thead>
                         <tbody>
-                            <tr><td>point-to-point</td><td>5.1 cm, 0.97°</td><td>3.65 m</td><td>12.9 cm</td><td>4.57 m</td></tr>
-                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.01"/></td><td>2.4 cm, 0.60°</td><td>1.16 m</td><td>20.2 cm</td><td>19.2 m</td></tr>
-                            <tr><td>GICP, <InlineMath math="\kappa = 0.002"/></td><td>0.9 cm, 0.41°</td><td>1.22 m</td><td>2.5 cm</td><td>2.14 m</td></tr>
-                            <tr><td>GICP, <InlineMath math="\kappa = 0"/></td><td>0.9 cm, 0.41°</td><td>1.22 m</td><td>22.2 cm</td><td>11.5 m</td></tr>
+                            <tr><td>point-to-point</td><td>5.1 cm, 0.97°</td><td>3.60 m</td><td>12.8 cm</td><td>4.58 m</td></tr>
+                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.01"/></td><td>2.4 cm, 0.59°</td><td>1.12 m</td><td>20.2 cm</td><td>19.2 m</td></tr>
+                            <tr><td>point-to-plane, <InlineMath math="\kappa = 0.02"/></td><td>2.4 cm, 0.58°</td><td>1.12 m</td><td>5.9 cm</td><td>3.43 m</td></tr>
+                            <tr><td>GICP, <InlineMath math="\kappa = 0.002"/></td><td>0.9 cm, 0.41°</td><td>1.19 m</td><td>2.5 cm</td><td>2.14 m</td></tr>
+                            <tr><td>GICP, <InlineMath math="\kappa = 0"/></td><td>0.9 cm, 0.41°</td><td>1.19 m</td><td>22.1 cm</td><td>11.5 m</td></tr>
                         </tbody>
                     </table>
                     <p>
                         홀에서 point-to-plane과 GICP의 위치 오차는 대부분 빠르게 회전하는 구간에서 생긴다. 이때는 스캔이 움직임 때문에 일그러진다(<PageLink slug="motion_distortion"/>). 실행의 처음
-                        3 s 동안 오차는 point-to-point 1.07 m, point-to-plane 0.13 m, GICP 0.06 m다. 복도에서 point-to-point로 맞춘 스캔은 로봇을 따라가지 않고 직전 스캔 가까이에 머문다.
+                        3 s 동안 오차는 point-to-point 1.05 m, point-to-plane 0.12 m, GICP 0.05 m다. 복도에서 point-to-point로 맞춘 스캔은 로봇을 따라가지 않고 직전 스캔 가까이에 머문다.
                         threshold를 쓰는 GICP는 이 구간에서 등속도에 의존한다. threshold가 없으면 정해지지 않는 방향의 갱신이 쌓여 오차가 11.5 m가 된다.
                     </p>
                 </>}

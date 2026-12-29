@@ -30,7 +30,8 @@ the map.
   common landmarks to average, so the map of the particle with the largest weight (ties: the
   smallest index) is reported and no landmark error is scored.
 
-DRAW ORDER (part of the contract). The stream is Rng(seed), separate from the simulator's.
+DRAW ORDER (part of the contract). The stream is a substream of the scenario seed,
+independent of the simulator's noise.
   t = 0  no draw: the start pose is known, all particles start there.
   t ≥ 1  for i = 0..M−1: gaussian ε_x, gaussian ε_y, gaussian ε_θ (two uniforms each);
          afterward ONE uniform, only if this step resamples.
@@ -47,7 +48,7 @@ from ..core.estimator import Capability, Estimator
 from ..core.geometry import pose_compose, robot_to_world, wrap
 from ..core.params import ParamSet
 from ..core.particles import effective_sample_size, pose_statistics, systematic
-from ..core.rng import Rng
+from ..core.rng import Stream, substream
 from ..core.trace import TraceRecorder
 from ..core.types import (
     Detection,
@@ -136,7 +137,7 @@ class FastSlam1(Estimator):
         self._r_bearing = sigma_bearing * sigma_bearing
         # _corrected drops the factor 1/(2π) of the density, so the threshold does too.
         self._log_new = math.log(2.0 * math.pi * params.get_float("new_landmark_likelihood"))
-        self._rng = Rng(params.get_int("seed"))
+        self._rng = substream(params.get_int("seed"), Stream.ESTIMATOR)
         self._inv_m = 1.0 / float(self._m)
         start = Pose(
             params.get_float("x0"),

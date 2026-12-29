@@ -7,12 +7,10 @@ pose_compose on the OLD pose — until n ≥ n_chi(k) AND n ≥ n_min, or the ca
 readout is the particle_filter page's (weighted mean, circular heading, wrapped spread).
 
 The scenario run pins the whole run on corridor03_drift: t = 0 draws the
-FULL prior budget (800 particles, all distinct — no resampling has happened yet; both
-east- and west-facing twins survive); at t = 1 the first KLD step samples from that
-weighted cloud until its bin count k justifies stopping (k = 41 → ceil(n_chi) = 319);
-once the west blob dies k collapses to 2 and every later step draws exactly
-ceil(n_chi(2)) = 33 samples — sample count IS uncertainty, and the U-turn re-widens it
-(k spikes to 4/5/3 as the cluster crosses bins and the ±π seam). Everything below is
+FULL prior budget (4000 particles, all distinct — no resampling has happened yet); at
+t = 1 the first KLD step samples from that weighted cloud until its bin count k justifies
+stopping (k = 50 → ceil(n_chi) = 750); once one heading group is left k falls to 2 or 3,
+and it rises to at most 6 in the open room and during the U-turn. Everything below is
 deterministic: seed 42 pins these numbers bit-for-bit in both languages.
 """
 
@@ -24,7 +22,7 @@ from itertools import pairwise
 from conftest import SCENARIO_DIR, config, grid_from
 
 from slam.core.params import ParamDecl, ParamError, ParamSet
-from slam.core.rng import Rng
+from slam.core.rng import Stream, substream
 from slam.core.sim import build_episode
 from slam.core.stats import inv_norm_cdf
 from slam.core.trace import TraceRecorder
@@ -67,11 +65,11 @@ def _params(n_min: int = 2, max_particles: int = 8, seed: int = 7,
 def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("mcl"))
     assert params.algorithm == "mcl" and params.section == "filtering"
-    assert params.get_int("seed") == 42 and params.get_int("max_particles") == 800
+    assert params.get_int("seed") == 42 and params.get_int("max_particles") == 4000
     assert params.get_int("n_min") == 10
     # The prior-cell defaults are the scenario start cell center, exact binary floats.
     assert params.get_float("x0") == 4.25 and params.get_float("y0") == 1.75
-    assert params.get_float("epsilon") == 0.1 and params.get_float("delta") == 0.01
+    assert params.get_float("epsilon") == 0.05 and params.get_float("delta") == 0.01
     assert params.get_float("bin_xy") == 0.5
     # bin_theta is exactly radians(10°) — the paper's 10° heading bin as a binary float.
     assert params.get_float("bin_theta") == math.radians(10) == 0.17453292519943295
@@ -114,7 +112,7 @@ def test_init_draws_ascending_and_uniform() -> None:
     est.episode = Episode(steps=(), landmarks=None, grid=grid_from(MINI))
     est._init_particles()
 
-    rng = Rng(7)
+    rng = substream(7, Stream.ESTIMATOR)
     xs, ys, ths = [], [], []
     for _ in range(3):  # cell (0,1): col0 = 1 and h − 1 − row0 = 2 − 1 − 0 = 1
         xs.append(0.0 + (1.0 + rng.uniform01()) * 1.0)
@@ -139,7 +137,7 @@ def test_kld_update_draws_one_at_a_time_until_the_cap() -> None:
     est._theta = [p.theta for p in old]
     est._w = [0.25, 0.75]
 
-    rng = Rng(11)
+    rng = substream(11, Stream.ESTIMATOR)
     expect: list[Pose] = []
     for _ in range(3):
         u1 = rng.uniform01()
@@ -178,7 +176,7 @@ def test_kld_update_stops_at_n_min_when_one_bin_is_enough() -> None:
     est._initialized = True
     est._x, est._y, est._theta, est._w = [1.75], [3.75], [0.125], [1.0]
 
-    rng = Rng(5)
+    rng = substream(5, Stream.ESTIMATOR)
     expect: list[Pose] = []
     for _ in range(2):  # n_old = 1 → the walk always lands on ancestor 0
         rng.uniform01()  # consumed and discarded — fixed draw order
@@ -249,12 +247,12 @@ def test_readout_mean_circular_and_spread() -> None:
 def test_run_on_scenario_sample_count_is_uncertainty() -> None:
     """The whole run (the demo's exact inputs — the scenario seed and
     sensor injected through set(), epsilon/delta at their config defaults): t = 0 draws
-    the FULL budget (800 particles, ALL distinct — nothing has resampled yet; both
-    twins survive: 427 of them face east) and t = 1 is the first KLD step. From there
+    the FULL budget (4000 particles, ALL distinct — nothing has resampled yet) and
+    t = 1 is the first KLD step. From there
     every step's sample count IS the bound: n(t) == ceil(n_chi(k(t))) exactly, where
-    k(t) is the distinct-bin count recomputed here from the emitted cloud — 33 while
-    the belief sits in two bins, spiking to 47/57/67 when the U-turn drags the cluster
-    across bins and the ±π seam. The readout tracks ground truth to centimetres."""
+    k(t) is the distinct-bin count recomputed here from the emitted cloud — 66 while
+    the belief sits in two bins, up to 152 when it spreads over six. The readout tracks
+    ground truth to centimetres."""
     sc = load_scenario(SCENARIO_DIR / "corridor03_drift.yaml")
     episode = build_episode(
         sc.grid, list(sc.waypoints), sc.step_meters, sc.sensor, None,
@@ -278,11 +276,11 @@ def test_run_on_scenario_sample_count_is_uncertainty() -> None:
     clouds = [e for e in events if e["event"] == "particles_updated"]
     n_t = [len(e["particles"]) for e in clouds]
     # t = 0: the fixed prior budget, ALL distinct (no resampling has happened yet),
-    # and BOTH headings survive the point-symmetric start cell (427 of 800 face east).
-    assert n_t[0] == 800
-    assert len({(p[0], p[1], p[2]) for p in clouds[0]["particles"]}) == 800
+    # with weight on several headings.
+    assert n_t[0] == 4000
+    assert len({(p[0], p[1], p[2]) for p in clouds[0]["particles"]}) == 4000
     east = sum(1 for p in clouds[0]["particles"] if math.cos(p[2]) > 0)
-    assert east == 427
+    assert east == 2013
     pes = [e for e in events if e["event"] == "pose_estimated"]
     assert pes[0]["cov"][2] > 1.0  # heading std dev is radian-wide, not pretend-sharp
 
@@ -293,19 +291,21 @@ def test_run_on_scenario_sample_count_is_uncertainty() -> None:
     for t in range(1, 37):
         k = len({(math.floor(p[0] / 0.5), math.floor(p[1] / 0.5),
                   math.floor(p[2] / math.radians(10))) for p in clouds[t]["particles"]})
-        assert n_t[t] == math.ceil(kld_bound(k, 0.1, z_q))
+        assert n_t[t] == math.ceil(kld_bound(k, 0.05, z_q))
 
-    # The pinned sequence: full budget at t = 0; the first KLD step samples until k = 41
-    # bins justify 319; once the west blob dies k = 2 → 33; the U-turn re-widens (k
-    # spikes as the cluster crosses bins and the ±π seam) then settles back to 33.
-    assert n_t == ([800, 319] + [33] * 13 + [57, 33, 67, 47] + [33] * 18)
+    # The pinned sequence: full budget at t = 0; the first KLD step samples until k = 50
+    # bins justify 750; with one heading group left k is 2 or 3 (66 or 93 samples); the
+    # open room and the U-turn raise k to at most 6 (152) before it falls again.
+    assert n_t == [4000, 750, 93, 93, 66, 93, 66, 66, 66, 66, 114, 93, 66, 66, 93, 134, 134,
+                   114, 114, 114, 152, 114, 152, 114, 66, 93, 66, 93,
+                   66, 66, 66, 93, 66, 66, 66, 66, 66]
 
     total = 0.0
     for est_pose, step in zip(result.poses, episode.steps, strict=True):
         dx, dy = est_pose.x - step.gt.x, est_pose.y - step.gt.y
         total += dx * dx + dy * dy
     ate = math.sqrt(total / len(result.poses))
-    assert 0.01 < ate < 0.1  # measured ≈ 0.0516 — the σ/√k floor, not a bug
+    assert 0.01 < ate < 0.1  # measured ≈ 0.0716 — the σ/√k floor, not a bug
     final, gt_final = result.poses[-1], episode.steps[-1].gt
     assert abs(final.x - gt_final.x) < 0.06 and abs(final.y - gt_final.y) < 0.06
     d_theta = final.theta - gt_final.theta

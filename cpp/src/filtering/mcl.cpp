@@ -49,7 +49,7 @@ Mcl::Mcl(slam::core::ParamSet params)
       sigma_xy_(params_.get_float("sigma_xy")),
       sigma_theta_(params_.get_float("sigma_theta")),
       range_max_(params_.get_float("range_max")),
-      rng_(params_.get_int("seed")) {  // the demo injected the scenario's seed here
+      rng_(slam::core::substream(params_.get_int("seed"), slam::core::Stream::ESTIMATOR)) {  // the demo injected the scenario's seed here
   // The bound's quantile is a constant of the config — computed ONCE, here.
   z_q_ = slam::core::inv_norm_cdf(1.0 - delta_);
 }

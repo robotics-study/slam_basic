@@ -10,10 +10,10 @@ resampling triggers strictly below ESS = 1/Σw² < N/2 — w = [1, 0] has ESS ex
 ONE uniform draw scaled into [0, 1/N).
 
 The scenario run pins the whole run on corridor03_drift: at t = 0 the
-point-symmetric start cell keeps BOTH east- and west-facing particles alive (42
-distinct ancestors, radian-wide heading spread); the first eastward move kills the
-west blob — by t = 1 a SINGLE ancestor survives, the covariance collapses to float
-noise, and from there the readout tracks ground truth to centimetres. The whole run
+first scan fits several headings, so particles of several heading groups stay alive (129
+distinct ancestors, radian-wide heading spread); after the first eastward move only the
+group near 0 fits, five ancestors survive, and from there the readout tracks ground truth
+to centimetres. The whole run
 is deterministic: seed 42 pins these numbers bit-for-bit in both languages.
 """
 
@@ -25,7 +25,7 @@ from conftest import SCENARIO_DIR, config, grid_from
 
 from slam.core.geometry import wrap
 from slam.core.params import ParamDecl, ParamError, ParamSet
-from slam.core.rng import Rng
+from slam.core.rng import Stream, substream
 from slam.core.sim import build_episode, raycast
 from slam.core.trace import TraceRecorder
 from slam.core.types import Episode, Pose, Step, Twist
@@ -60,7 +60,7 @@ def _params(n: int = 3, seed: int = 7, sigma_xy: float = 0.25,
 def test_config_defaults_and_range_validation() -> None:
     params = ParamSet.from_yaml(config("particle_filter"))
     assert params.algorithm == "particle_filter" and params.section == "filtering"
-    assert params.get_int("seed") == 42 and params.get_int("n_particles") == 500
+    assert params.get_int("seed") == 42 and params.get_int("n_particles") == 2000
     # The prior-cell defaults are the scenario start cell center, exact binary floats.
     assert params.get_float("x0") == 4.25 and params.get_float("y0") == 1.75
     assert params.get_float("range_max") == 2.5 and params.get_float("sigma_range") == 0.3
@@ -82,7 +82,7 @@ def test_init_draws_ascending_and_uniform() -> None:
     est.episode = Episode(steps=(), landmarks=None, grid=grid_from(MINI))
     est._init_particles()
 
-    rng = Rng(7)
+    rng = substream(7, Stream.ESTIMATOR)
     xs, ys, ths = [], [], []
     for _ in range(3):  # cell (0,1): col0 = 1 and h − 1 − row0 = 2 − 1 − 0 = 1
         xs.append(0.0 + (1.0 + rng.uniform01()) * 1.0)
@@ -103,7 +103,7 @@ def test_move_composes_twist_with_drawn_noise() -> None:
     est._theta = [p.theta for p in old]
     est._w = [0.5, 0.5]
 
-    rng = Rng(11)
+    rng = substream(11, Stream.ESTIMATOR)
     expect: list[Pose] = []
     for i in range(2):
         ex = rng.gaussian(0.0, 0.25)
@@ -174,7 +174,8 @@ def test_resample_trigger_and_walk() -> None:
     est_a._resample_if_effective()
     assert (est_a._x, est_a._y, est_a._theta) == ([1.0, 2.0], [3.0, 4.0], [0.5, -0.5])
     assert est_a._w == [1.0, 0.0]  # bit-for-bit untouched
-    assert est_a._rng.uniform01() == Rng(5).uniform01()  # the stream never advanced
+    # The stream never advanced.
+    assert est_a._rng.uniform01() == substream(5, Stream.ESTIMATOR).uniform01()
 
     # Trigger: ESS = 1/(0.2² + 0.8²) ≈ 1.47 < 1.5. The walk's strict `>` and the
     # post-copy u += 1/N are replayed here with a second identical Rng.
@@ -184,7 +185,7 @@ def test_resample_trigger_and_walk() -> None:
     w_old = [0.2, 0.8, 0.0]
     est_b._x, est_b._y, est_b._theta, est_b._w = xs_old, ys_old, ths_old, list(w_old)
 
-    rng = Rng(5)
+    rng = substream(5, Stream.ESTIMATOR)
     u = rng.uniform01() * (1.0 / 3.0)
     xs, ys, ths = [], [], []
     c, i = w_old[0], 0
@@ -249,10 +250,10 @@ def test_readout_mean_circular_and_spread() -> None:
 def test_run_on_scenario_converges_from_the_blob() -> None:
     """The whole run (the demo's exact inputs — the scenario seed and
     sensor injected through set(), sigma_xy/sigma_theta left at the config defaults):
-    t = 0 the uniform cloud keeps BOTH blobs alive (42 distinct ancestors after the
-    first resample) and the readout is their blob-mean heading, NOT ground truth;
-    the first eastward move kills the west blob — by t = 1 a SINGLE ancestor survives
-    and from there the estimate tracks ground truth to centimetres. Everything below
+    t = 0 the uniform cloud keeps several heading groups alive (129 distinct ancestors after
+    the first resample) and the readout is their mean heading, NOT ground truth; after the
+    first eastward move only the group near 0 is left (five ancestors) and from there the
+    estimate tracks ground truth to centimetres. Everything below
     is deterministic: seed 42 pins these numbers bit-for-bit in both languages."""
     sc = load_scenario(SCENARIO_DIR / "corridor03_drift.yaml")
     episode = build_episode(
@@ -274,29 +275,28 @@ def test_run_on_scenario_converges_from_the_blob() -> None:
     names = [e["event"] for e in events]
     assert names == ["step_observed", "pose_estimated", "particles_updated"] * 37
 
-    # t = 0: resampling fired (weights exactly uniform 1/500 again) and 42 distinct
-    # ancestors survived — BOTH headings alive: the point-symmetric start cell lets
-    # east-facing AND west-facing particles fit the first scan, so the heading spread
-    # stays radian-wide while position is already cell-tight.
+    # t = 0: resampling fired (weights exactly uniform 1/2000 again) and 129 distinct
+    # ancestors survived. The first scan fits several headings, so the heading spread stays
+    # radian-wide while the position is already cell-tight.
     clouds = [e for e in events if e["event"] == "particles_updated"]
-    assert all(p[3] == 1.0 / 500.0 for p in clouds[0]["particles"])
-    assert len({(p[0], p[1], p[2]) for p in clouds[0]["particles"]}) == 42
+    assert all(p[3] == 1.0 / 2000.0 for p in clouds[0]["particles"])
+    assert len({(p[0], p[1], p[2]) for p in clouds[0]["particles"]}) == 129
     east = sum(1 for p in clouds[0]["particles"] if math.cos(p[2]) > 0)
-    assert 0 < east < 500  # both directions survive — a real multi-hypothesis cloud
+    assert 0 < east < 2000  # several headings survive
     pes = [e for e in events if e["event"] == "pose_estimated"]
     assert pes[0]["cov"][2] > 1.0  # heading std dev is radian-wide, not pretend-sharp
 
-    # t = 1: the first eastward move kills the west blob — ONE ancestor survives and
-    # the covariance collapses to float noise; from there the readout tracks.
-    assert len({(p[0], p[1], p[2]) for p in clouds[1]["particles"]}) == 1
-    assert all(c < 1e-9 for c in pes[1]["cov"])
+    # t = 1: only headings near 0 explain the scan after the first eastward move, and
+    # five ancestors survive; from there the readout tracks.
+    assert len({(p[0], p[1], p[2]) for p in clouds[1]["particles"]}) == 5
+    assert pes[1]["cov"][2] < 0.05
 
     total = 0.0
     for est_pose, step in zip(result.poses, episode.steps, strict=True):
         dx, dy = est_pose.x - step.gt.x, est_pose.y - step.gt.y
         total += dx * dx + dy * dy
     ate = math.sqrt(total / len(result.poses))
-    assert 0.01 < ate < 0.1  # measured ≈ 0.0569 — the σ/√k floor, not a bug
+    assert 0.01 < ate < 0.1  # measured ≈ 0.0480 — the σ/√k floor, not a bug
     final, gt_final = result.poses[-1], episode.steps[-1].gt
     assert abs(final.x - gt_final.x) < 0.06 and abs(final.y - gt_final.y) < 0.06
     assert abs(wrap(final.theta - gt_final.theta)) < 0.06

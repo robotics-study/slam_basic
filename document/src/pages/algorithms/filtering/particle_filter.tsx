@@ -736,8 +736,8 @@ const ParticleFilterPage = () => {
             <T
                 en={<>
                     <p>
-                        The demo confirms this. With resampling switched off in a copy of the code, ESS is 8.9 of 500
-                        after the first scan and 1.0 from the next step on, and the ATE rises from 0.057 m to 0.245 m.
+                        The demo confirms this. With resampling switched off in a copy of the code, ESS is 29.0 of 2000
+                        after the first scan and at most 1.2 from the next step on, and the ATE rises from 0.048 m to 0.368 m.
                         With resampling the threshold <InlineMath math="N/2"/> is undercut at every one of the 37
                         steps, because each scan is informative, so in this scenario the filter resamples every time.
                     </p>
@@ -756,8 +756,8 @@ const ParticleFilterPage = () => {
                 </>}
                 ko={<>
                     <p>
-                        demo에서도 이를 확인할 수 있다. 코드의 사본에서 resampling을 끄면 ESS가 첫 스캔 뒤에 500개 중 8.9이고 다음 스텝부터는 1.0이다. ATE는
-                        0.057 m에서 0.245 m로 커진다. resampling을 켜면 37 스텝 모두에서 ESS가 <InlineMath math="N/2"/> 아래로 떨어진다. 스캔마다
+                        demo에서도 이를 확인할 수 있다. 코드의 사본에서 resampling을 끄면 ESS가 첫 스캔 뒤에 2000개 중 29.0이고 다음 스텝부터는 1.2를 넘지 않는다. ATE는
+                        0.048 m에서 0.368 m로 커진다. resampling을 켜면 37 스텝 모두에서 ESS가 <InlineMath math="N/2"/> 아래로 떨어진다. 스캔마다
                         정보가 많기 때문이며, 이 시나리오에서 필터는 매번 resampling한다.
                     </p>
                     <p>
@@ -867,8 +867,9 @@ const ParticleFilterPage = () => {
             <T
                 en={<>
                     <p>
-                        This scenario uses <InlineMath math="\sigma_r = 0.3"/>, six times the beam noise of the histogram
-                        filter and grid mapping pages. The large value is deliberate. When{" "}
+                        The simulated ranges of this scenario have a noise of 0.3 m, six times the value of the histogram filter
+                        and grid mapping pages, and the filter uses the same value, <InlineMath math="\sigma_r = 0.3"/>. The
+                        large value is deliberate. When{" "}
                         <InlineMath math="\sigma_r"/> is small, a particle survives a scan only if its predicted ranges agree
                         with the observed ones to within a few centimeters on every beam. Samples drawn uniformly over
                         (cell × full heading) rarely land that close to the truth. The filter then follows whichever particle happened to be closest, and the result changes with the seed. With coarse sampling, one needs
@@ -879,20 +880,26 @@ const ParticleFilterPage = () => {
                         A broad likelihood has a cost. It gives similar scores to all particles near the truth, so the
                         position error does not go much below the order of{" "}
                         <InlineMath math="\sigma_r/\sqrt{k}"/> for <InlineMath math="k"/> informative beams (the demo's ATE is
-                        about 0.057 m). Directions the forward fan does not constrain also stay spread out. At{" "}
-                        <InlineMath math="t=0"/> the demo keeps particles facing both east and west (42 distinct particles after
-                        resampling, heading std ≈ 1.36 rad). The first <em>eastward move</em> eliminates the west-facing ones.
-                        Only one distinct particle is left after that resampling step, so the reported covariance drops to
-                        rounding error. The motion noise <InlineMath math="\sigma_{xy}"/> and{" "}
-                        <InlineMath math="\sigma_\theta"/> then spreads the particles again and tracking continues. Changing{" "}
-                        <code>n_particles</code> hardly affects the metrics, because the likelihood limits the accuracy here
-                        and not <InlineMath math="N"/>.
+                        about 0.048 m). Directions the forward fan does not constrain also stay spread out. At{" "}
+                        <InlineMath math="t=0"/> the first scan fits headings near 0°, ±60°, ±120° and 180°, and particles of
+                        all these groups remain (129 distinct particles after resampling, heading std ≈ 1.59 rad). After the
+                        first <em>eastward move</em> only headings near 0° explain the scan. That resampling step leaves five
+                        distinct particles. The motion noise <InlineMath math="\sigma_{xy}"/> and{" "}
+                        <InlineMath math="\sigma_\theta"/> then spreads the particles again and tracking continues.
+                    </p>
+                    <p>
+                        The number of particles decides whether the filter survives this first move. If no particle near
+                        the true pose is left, the cluster follows a wrong heading and does not return. Over 500 seeds, the
+                        ATE exceeded 0.5 m in 307 runs with 150 particles, 147 runs with 500, 59 runs with 1000 and 10 runs
+                        with 2000. With 4000 particles it did not happen. In the runs that succeed,{" "}
+                        <InlineMath math="N"/> matters little: the median ATE is 0.061 m with 500 particles and 0.052 m with
+                        4000, because the likelihood limits the accuracy.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        이 시나리오는 <InlineMath math="\sigma_r = 0.3"/>을 쓴다. histogram filter와 grid mapping 페이지의 빔
-                        노이즈보다 여섯 배 크다. 일부러 크게 잡은 값이다. <InlineMath math="\sigma_r"/>이 작으면 모든 빔에서
+                        이 시나리오는 거리 노이즈를 0.3 m로 두고, 필터도 같은 값 <InlineMath math="\sigma_r = 0.3"/>을 쓴다. histogram
+                        filter와 grid mapping 페이지의 빔 노이즈보다 여섯 배 크다. 일부러 크게 잡은 값이다. <InlineMath math="\sigma_r"/>이 작으면 모든 빔에서
                         예측 거리가 관측과 몇 cm 안으로 맞는 particle만 살아남는다. (셀 × 전체 heading)에서 균일하게 뽑은 sample이
                         참값에 그만큼 가까이 놓이는 일은 드물다. 그러면 필터는 우연히 가장 가까웠던 particle만 따라가고, 결과가
                         시드에 따라 달라진다. sample이 드물게 놓이면 likelihood를 넓게 잡거나, particle을 늘리거나, 더 좋은 proposal distribution을 써야 한다. 다른 measurement
@@ -901,13 +908,19 @@ const ParticleFilterPage = () => {
                     <p>
                         likelihood를 넓게 잡으면 손해도 있다. 참값 근처의 particle들이 모두 비슷한 점수를 받으므로, 유효한 빔이{" "}
                         <InlineMath math="k"/>개일 때 위치 오차는 대략 <InlineMath math="\sigma_r/\sqrt{k}"/> 수준보다 크게
-                        줄지 않는다(demo의 ATE는 약 0.057 m). 전방 부채꼴 스캔으로 정해지지 않는 방향의 퍼짐도 남는다. demo의{" "}
-                        <InlineMath math="t=0"/>에는 동쪽을 보는 particle과 서쪽을 보는 particle이 함께 남아 있다(resampling 후 서로
-                        다른 particle 42개, heading 표준편차 ≈ 1.36 rad). 첫 <em>동쪽 이동</em>에서 서쪽을 보는 particle이 제거된다.
-                        이때 resampling 후 남는 서로 다른 particle이 하나뿐이어서 covariance는 반올림 오차 수준으로 떨어진다. 그 뒤로는
-                        motion noise <InlineMath math="\sigma_{xy}"/>, <InlineMath math="\sigma_\theta"/>가 particle을 다시
-                        퍼뜨리며 tracking이 이어진다. <code>n_particles</code>를 바꿔도 지표는 거의 변하지 않는다. 여기서 정확도를
-                        제한하는 것은 <InlineMath math="N"/>이 아니라 likelihood이기 때문이다.
+                        줄지 않는다(demo의 ATE는 약 0.048 m). 전방 부채꼴 스캔으로 정해지지 않는 방향의 퍼짐도 남는다. demo의{" "}
+                        <InlineMath math="t=0"/>에서 첫 스캔은 0°, ±60°, ±120°, 180° 근처의 heading에 모두 들어맞고, 이 무리들의
+                        particle이 함께 남는다(resampling 후 서로 다른 particle 129개, heading 표준편차 ≈ 1.59 rad). 첫{" "}
+                        <em>동쪽 이동</em> 뒤의 스캔은 0° 근처의 heading으로만 설명된다. 이때 resampling 후 남는 서로 다른 particle은
+                        다섯 개다. 그 뒤로는 motion noise <InlineMath math="\sigma_{xy}"/>,{" "}
+                        <InlineMath math="\sigma_\theta"/>가 particle을 다시 퍼뜨리며 tracking이 이어진다.
+                    </p>
+                    <p>
+                        이 첫 이동을 넘기는지는 particle 수가 정한다. true pose 근처에 남은 particle이 없으면 particle들이 틀린 heading을
+                        따라가고 다시 돌아오지 못한다. 시드 500개로 실행했을 때 ATE가 0.5 m를 넘은 실행은 particle이 150개일 때 307번,
+                        500개일 때 147번, 1000개일 때 59번, 2000개일 때 10번이었고, 4000개일 때는 없었다. 성공한 실행끼리는{" "}
+                        <InlineMath math="N"/>에 따른 차이가 작다. ATE의 중앙값은 500개에서 0.061 m, 4000개에서 0.052 m다. 정확도를
+                        제한하는 것이 likelihood이기 때문이다.
                     </p>
                 </>}
             />
@@ -1038,42 +1051,44 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                         The sandbox below runs the estimator in your browser. Drag cells to draw or erase walls. The scans
                         change and the estimator runs again from step 0. The dots are particles, colored by{" "}
                         <InlineMath math="w \cdot N"/>: heavy ones are dark blue and light ones fade out. The teal line is
-                        the estimated trajectory. The surroundings of the start cell are point-symmetric, so at{" "}
-                        <InlineMath math="t=0"/> particles in both directions survive (42 distinct particles, heading std ≈
-                        1.36 rad). The first eastward move eliminates the west-facing group, and the rest of the run is
-                        tracking with <code>ate_rmse</code> ≈ 0.057. The <code>rpe_rmse</code> is ≈ 0.075.
-                        Its largest rotation error, 0.15 rad, occurs in the first step, because the mean over both groups at{" "}
-                        <InlineMath math="t=0"/> differs from the true heading by 0.12 rad.
+                        the estimated trajectory. The first scan does not determine the heading, so at{" "}
+                        <InlineMath math="t=0"/> particles of several heading groups survive (129 distinct particles, heading
+                        std ≈ 1.59 rad). The first eastward move eliminates all groups but the one near 0°, and the rest of
+                        the run is tracking with <code>ate_rmse</code> ≈ 0.048. The <code>rpe_rmse</code> is ≈ 0.090.
+                        Its largest rotation error, 0.35 rad, occurs in the first step, because the mean over the groups at{" "}
+                        <InlineMath math="t=0"/> differs from the true heading by 0.35 rad.
                     </p>
                     <p>
-                        The chip changes <code>n_particles</code>. The metrics hardly differ between 150 and 500, for the
-                        reason given in the section on σ.
+                        The chip changes <code>n_particles</code>. With 500 particles this seed fails: after the first move all
+                        particles have a heading near 180°, and the estimate moves away from the robot. With 150 the filter
+                        keeps the correct group here, which is chance, as the counts in the section on σ show.
                     </p>
                 </>}
                 ko={<>
                     <p>
                         아래 sandbox는 이 추정기를 브라우저에서 실행한다. 셀을 드래그해 벽을 그리거나 지우면 스캔이 바뀌고
                         추정이 스텝 0부터 다시 돈다. 점은 particle이고 색은 <InlineMath math="w \cdot N"/>을 나타낸다. Weight가
-                        크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 출발 셀 주변이 점대칭이라{" "}
-                        <InlineMath math="t=0"/>에는 두 방향의 particle이 모두 살아남는다(서로 다른 particle 42개, heading 표준편차 ≈
-                        1.36 rad). 첫 동쪽 이동에서 서쪽을 보는 무리가 제거되고, 이후로는 tracking이 이어진다(
-                        <code>ate_rmse</code> ≈ 0.057). <code>rpe_rmse</code>는 약 0.075다. 회전 오차는 첫 스텝에서
-                        0.15 rad로 가장 크다. <InlineMath math="t=0"/>에는 두 무리를 함께 평균한 heading이 실제와 0.12 rad만큼 다르기 때문이다.
+                        크면 진한 파랑이고 작으면 흐려진다. 청록색 선은 추정 trajectory다. 첫 스캔만으로는 heading이 정해지지 않아{" "}
+                        <InlineMath math="t=0"/>에는 heading이 다른 여러 무리의 particle이 살아남는다(서로 다른 particle 129개, heading
+                        표준편차 ≈ 1.59 rad). 첫 동쪽 이동에서 0° 근처를 뺀 무리가 모두 제거되고, 이후로는 tracking이 이어진다(
+                        <code>ate_rmse</code> ≈ 0.048). <code>rpe_rmse</code>는 약 0.090이다. 회전 오차는 첫 스텝에서
+                        0.35 rad로 가장 크다. <InlineMath math="t=0"/>에는 여러 무리를 함께 평균한 heading이 실제와 0.35 rad만큼 다르기 때문이다.
                     </p>
                     <p>
-                        칩으로 <code>n_particles</code>를 바꿀 수 있다. σ를 다룬 절에서 설명한 이유로 150과 500의 지표는 거의
-                        같다.
+                        칩으로 <code>n_particles</code>를 바꿀 수 있다. 이 시드에서는 500개일 때 실패한다. 첫 이동 뒤에 모든 particle의
+                        heading이 180° 근처가 되고, 추정이 로봇에서 멀어진다. 150개일 때는 올바른 무리가 남지만, σ를 다룬 절의 횟수가
+                        보여 주듯 우연이다.
                     </p>
                 </>}
             />
             <SandboxScene
                 presets={[{name: "corridor03_drift"}]}
                 run={runParticleFilter}
-                params={{n_particles: 500, x0: 4.25, y0: 1.75, range_max: 2.5, sigma_range: 0.3, sigma_xy: 0.05, sigma_theta: 0.05, seed: 42}}
-                chips={[{key: "n_particles", values: [150, 500]}]}
+                params={{n_particles: 2000, x0: 4.25, y0: 1.75, range_max: 2.5, sigma_range: 0.3, sigma_xy: 0.05, sigma_theta: 0.05, seed: 42}}
+                chips={[{key: "n_particles", values: [150, 500, 2000]}]}
                 label={t(
-                    "Particle filter: dots are particles colored by w·N. The west-facing group disappears at the first move.",
-                    "particle filter: 점은 particle, 색은 w·N을 나타낸다. 첫 이동에서 서쪽을 보는 무리가 사라진다.",
+                    "Particle filter: dots are particles colored by w·N. Only the heading group near 0° remains after the first move.",
+                    "particle filter: 점은 particle, 색은 w·N을 나타낸다. 첫 이동 뒤에는 heading이 0° 근처인 무리만 남는다.",
                 )}
             />
 
@@ -1082,13 +1097,13 @@ estimate: x̂ ← Σ w·x; ŷ ← Σ w·y; θ̂ ← atan2(Σ w·sin θ, Σ w·co
                 en={<p>
                     These are the repository's Python and C++ sources. Both draw random numbers in the same order from the
                     same generator, so the same seed gives the same particles. The sandbox above runs a TypeScript version of
-                    the same algorithm. The seed comes from the scenario. The simulator and the filter use the same value but
-                    separate random streams.
+                    the same algorithm. The seed comes from the scenario. The filter draws from a substream of it
+                    that is independent of the simulated noise.
                 </p>}
                 ko={<p>
                     저장소의 Python·C++ 소스다. 두 구현은 같은 난수 생성기에서 같은 순서로 난수를 뽑으므로, 시드가 같으면 particle도
-                    같다. 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 시드는 시나리오에서 가져온다. 시뮬레이터와
-                    필터는 시드 값만 공유하고 난수 스트림은 따로 쓴다.
+                    같다. 위 sandbox는 같은 알고리즘을 TypeScript로 옮긴 것이다. 시드는 시나리오에서 가져온다. 필터는 그 시드의
+                    부분 스트림을 쓰며, 이 스트림은 시뮬레이션의 노이즈와 독립이다.
                 </p>}
             />
             <CodeTabs
