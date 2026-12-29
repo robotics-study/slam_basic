@@ -8,7 +8,7 @@ import {GridMap} from "../grid"
 import {poseCompose, robotToWorld, wrap} from "../geometry"
 import {EstimateResult, evaluate} from "../metrics"
 import {effectiveSampleSize, poseStatistics, systematic} from "../particles"
-import {Rng} from "../rng"
+import {STREAM, substream} from "../rng"
 import {episodeOf} from "../sim"
 import {ScenarioJson} from "../trace/load"
 import {Detection, LandmarkObs, ParamValue, Pose, TraceEvent, Twist} from "../trace/types"
@@ -75,7 +75,7 @@ export function runFastSlam1(grid: GridMap, scenario: ScenarioJson, params: Reco
     const rr = sigmaRange * sigmaRange, rb = sigmaBearing * sigmaBearing
     // corrected()가 밀도의 상수 1/(2π)를 빼고 계산하므로 문턱도 같은 상수를 뺀다.
     const logNew = Math.log(2.0 * Math.PI * Number(params["new_landmark_likelihood"]))
-    const rng = new Rng(Number(params["seed"]))
+    const rng = substream(Number(params["seed"]), STREAM.ESTIMATOR)
     const invM = 1.0 / m
 
     const episode = episodeOf(grid, scenario)

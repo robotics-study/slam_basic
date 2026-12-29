@@ -9,9 +9,9 @@ scenario.
 
 Unlike a planning repo, an estimator here may itself be stochastic (particle
 resampling): such algorithms declare their own `seed` int parameter and the demo
-passes the scenario's seed value into it (`ParamSet.set`) — the simulator's noise
-stream and the algorithm's internal stream then start from the same number but stay
-independent streams (see spec/data_formats.md).
+passes the scenario's seed value into it (`ParamSet.set`) — the algorithm draws
+from a substream of it that is independent of the simulated noise (see
+spec/data_formats.md).
 """
 
 from __future__ import annotations

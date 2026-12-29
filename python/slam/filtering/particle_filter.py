@@ -58,7 +58,7 @@ from ..core.estimator import Capability, Estimator
 from ..core.geometry import pose_compose
 from ..core.params import ParamSet
 from ..core.particles import effective_sample_size, pose_statistics, systematic
-from ..core.rng import Rng
+from ..core.rng import Stream, substream
 from ..core.sim import raycast
 from ..core.trace import TraceRecorder
 from ..core.types import EstimateResult, Point, Pose, Step, Twist
@@ -77,7 +77,7 @@ class ParticleFilter(Estimator):
         self._y0 = params.get_float("y0")
         self._range_max = params.get_float("range_max")
         seed = params.get_int("seed")  # the demo injected the scenario's seed here
-        self._rng = Rng(seed)
+        self._rng = substream(seed, Stream.ESTIMATOR)
         self._inv_n = 1.0 / float(self._n)
         self._x: list[float] = []
         self._y: list[float] = []

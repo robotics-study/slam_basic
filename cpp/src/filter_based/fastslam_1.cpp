@@ -82,7 +82,7 @@ FastSlam1::FastSlam1(slam::core::ParamSet params)
       r_range_(params_.get_float("sigma_range") * params_.get_float("sigma_range")),
       r_bearing_(params_.get_float("sigma_bearing") * params_.get_float("sigma_bearing")),
       log_new_(std::log(2.0 * kPi * params_.get_float("new_landmark_likelihood"))),
-      rng_(params_.get_int("seed")),
+      rng_(slam::core::substream(params_.get_int("seed"), slam::core::Stream::ESTIMATOR)),
       inv_m_(1.0 / static_cast<double>(m_)) {
   const Pose start{params_.get_float("x0"), params_.get_float("y0"),
                    params_.get_float("theta_deg") * (kPi / 180.0)};  // math.radians

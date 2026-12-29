@@ -7,12 +7,10 @@
 // particle_filter page's (weighted mean, circular heading, wrapped spread).
 //
 // The scenario run pins the whole run on corridor03_drift: t = 0
-// draws the FULL prior budget (800 particles, all distinct — no resampling has
-// happened yet; both east- and west-facing twins survive); at t = 1 the first KLD
-// step samples until k = 41 bins justify 319; once the west blob dies k collapses
-// to 2 and every later step draws exactly ceil(n_chi(2)) = 33 samples — sample
-// count IS uncertainty, and the U-turn re-widens it (k spikes as the cluster
-// crosses bins and the ±π seam). Everything below is deterministic: seed 42 pins
+// draws the FULL prior budget (4000 particles, all distinct — no resampling
+// has happened yet); at t = 1 the first KLD step samples until k = 50 bins justify 750;
+// once one heading group is left k falls to 2 or 3, and it rises to at most 6 in the open
+// room and during the U-turn. Everything below is deterministic: seed 42 pins
 // these numbers bit-for-bit in both languages.
 
 #include <cmath>
@@ -189,12 +187,12 @@ TEST(Mcl, ConfigDefaultsAndRangeValidation) {
   EXPECT_EQ(params.algorithm(), "mcl");
   EXPECT_EQ(params.section(), "filtering");
   EXPECT_EQ(params.get_int("seed"), 42);
-  EXPECT_EQ(params.get_int("max_particles"), 800);
+  EXPECT_EQ(params.get_int("max_particles"), 4000);
   EXPECT_EQ(params.get_int("n_min"), 10);
   // The prior-cell defaults are the scenario start cell center, exact binary floats.
   EXPECT_DOUBLE_EQ(params.get_float("x0"), 4.25);
   EXPECT_DOUBLE_EQ(params.get_float("y0"), 1.75);
-  EXPECT_DOUBLE_EQ(params.get_float("epsilon"), 0.1);
+  EXPECT_DOUBLE_EQ(params.get_float("epsilon"), 0.05);
   EXPECT_DOUBLE_EQ(params.get_float("delta"), 0.01);
   EXPECT_DOUBLE_EQ(params.get_float("bin_xy"), 0.5);
   // bin_theta is exactly radians(10°) — the paper's 10° heading bin as a binary float.
@@ -243,7 +241,7 @@ TEST(Mcl, InitDrawsAscendingAndUniform) {
   est.set_episode(episode);
   est.init_particles();
 
-  Rng rng(7);
+  Rng rng = slam::core::substream(7, slam::core::Stream::ESTIMATOR);
   std::vector<double> xs, ys, ths;
   for (int i = 0; i < 3; ++i) {  // cell (0,1): col0 = 1 and h − 1 − row0 = 2 − 1 − 0 = 1
     xs.push_back(0.0 + (1.0 + rng.uniform01()) * 1.0);
@@ -276,7 +274,7 @@ TEST(Mcl, KldUpdateDrawsOneAtATimeUntilTheCap) {
   }
   est.w() = {0.25, 0.75};
 
-  Rng rng(11);
+  Rng rng = slam::core::substream(11, slam::core::Stream::ESTIMATOR);
   std::vector<Pose> expect;
   for (int i = 0; i < 3; ++i) {
     double u1 = rng.uniform01();
@@ -320,7 +318,7 @@ TEST(Mcl, KldUpdateStopsAtNMinWhenOneBinIsEnough) {
   est.theta() = {0.125};
   est.w() = {1.0};
 
-  Rng rng(5);
+  Rng rng = slam::core::substream(5, slam::core::Stream::ESTIMATOR);
   std::vector<Pose> expect;
   for (int i = 0; i < 2; ++i) {  // n_old = 1 → the walk always lands on ancestor 0
     rng.uniform01();            // consumed and discarded — fixed draw order
@@ -418,12 +416,11 @@ TEST(Mcl, ReadoutMeanCircularAndSpread) {
 TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
   // The whole run (the demo's exact inputs — the scenario seed and
   // sensor injected through set(), epsilon/delta at their config defaults): t = 0
-  // draws the FULL budget (800 particles, ALL distinct — nothing has resampled yet;
-  // both twins survive: 427 of them face east) and t = 1 is the first KLD step.
+  // draws the FULL budget (4000 particles, ALL distinct — nothing has resampled
+  // yet) and t = 1 is the first KLD step.
   // From there every step's sample count IS the bound: n(t) == ceil(n_chi(k(t)))
   // exactly, where k(t) is the distinct-bin count recomputed here from the emitted
-  // cloud — 33 while the belief sits in two bins, spiking when the U-turn drags the
-  // cluster across bins and the ±π seam. The readout tracks ground truth to
+  // cloud — 66 while the belief sits in two bins, up to 152 when it spreads over six. The readout tracks ground truth to
   // centimetres. Seed 42 pins these numbers bit-for-bit in both languages.
   slam::maps::Scenario sc = slam::maps::load_scenario(
       slam::test::repo_path("maps/scenarios/corridor03_drift.yaml"));
@@ -467,19 +464,18 @@ TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
   ASSERT_EQ(clouds.size(), 37u);
 
   // t = 0: the fixed prior budget, ALL distinct (no resampling has happened yet),
-  // and BOTH headings survive the point-symmetric start cell (427 of 800 face east
-  // — cos here is the same scalar libSystem cos CPython calls, on bit-identical θ).
+  // with weight on several headings (cos here is the same scalar libSystem cos CPython calls, on bit-identical θ).
   std::vector<int> n_t;
   for (const auto& cloud : clouds) n_t.push_back(static_cast<int>(cloud.size()));
-  EXPECT_EQ(n_t[0], 800);
+  EXPECT_EQ(n_t[0], 4000);
   std::set<std::array<double, 3>> distinct0;
   int east = 0;
   for (const std::array<double, 4>& p : clouds[0]) {
     distinct0.insert({p[0], p[1], p[2]});
     if (std::cos(p[2]) > 0.0) ++east;
   }
-  EXPECT_EQ(distinct0.size(), 800u);
-  EXPECT_EQ(east, 427);
+  EXPECT_EQ(distinct0.size(), 4000u);
+  EXPECT_EQ(east, 2013);
   EXPECT_GT(covs[0][2], 1.0);  // heading std dev is radian-wide, not pretend-sharp
 
   // Every t ≥ 1: the sample count equals ceil(n_chi(k)) EXACTLY — k recomputed here
@@ -495,16 +491,15 @@ TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
     }
     const int k = static_cast<int>(seen.size());
     EXPECT_EQ(n_t[static_cast<size_t>(t)],
-              static_cast<int>(std::ceil(kld_bound(k, 0.1, z_q))));
+              static_cast<int>(std::ceil(kld_bound(k, 0.05, z_q))));
   }
 
-  // The pinned sequence: full budget at t = 0; the first KLD step samples until k = 41
-  // bins justify 319; once the west blob dies k = 2 → 33; the U-turn re-widens (k
-  // spikes as the cluster crosses bins and the ±π seam) then settles back to 33.
-  std::vector<int> pinned{800, 319};
-  for (int i = 0; i < 13; ++i) pinned.push_back(33);
-  pinned.insert(pinned.end(), {57, 33, 67, 47});
-  for (int i = 0; i < 18; ++i) pinned.push_back(33);
+  // The pinned sequence: full budget at t = 0; the first KLD step samples until k = 50
+  // bins justify 750; with one heading group left k is 2 or 3 (66 or 93 samples); the
+  // open room and the U-turn raise k to at most 6 (152) before it falls again.
+  const std::vector<int> pinned{4000, 750, 93,  93,  66, 93,  66,  66,  66, 66, 114, 93, 66,
+                                66,   93,  134, 134, 114, 114, 114, 152, 114, 152, 114, 66, 93,
+                                66,   93,  66,  66, 66, 93,  66,  66,  66, 66, 66};
   EXPECT_EQ(n_t, pinned);
 
   double total = 0.0;
@@ -515,7 +510,7 @@ TEST(Mcl, RunOnScenarioSampleCountIsUncertainty) {
   }
   const double ate = std::sqrt(total / static_cast<double>(result.poses.size()));
   EXPECT_GT(ate, 0.01);
-  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0516 — the σ/√k floor, not a bug
+  EXPECT_LT(ate, 0.1);  // measured ≈ 0.0716 — the σ/√k floor, not a bug
   const Pose& final_pose = result.poses[result.poses.size() - 1];
   const Pose gt_final = episode.steps[episode.steps.size() - 1].gt;
   EXPECT_LT(std::abs(final_pose.x - gt_final.x), 0.06);

@@ -38,7 +38,7 @@ from ..core.least_squares import cholesky
 from ..core.occupancy import cells_along
 from ..core.params import ParamSet
 from ..core.particles import effective_sample_size, pose_statistics, systematic
-from ..core.rng import Rng
+from ..core.rng import Stream, substream
 from ..core.trace import TraceRecorder
 from ..core.types import Cell, EstimateResult, LogOddsGrid, Point, Pose, ScanGrid, Step, Twist
 
@@ -219,7 +219,7 @@ class GMapping(Estimator):
         self._log_volume = math.log(volume / (tau * math.sqrt(tau) * spread))
         p_hit = params.get_float("p_hit")
         self._logit = math.log(p_hit / (1.0 - p_hit))
-        self._rng = Rng(params.get_int("seed"))
+        self._rng = substream(params.get_int("seed"), Stream.ESTIMATOR)
         start = Pose(
             params.get_float("x0"),
             params.get_float("y0"),

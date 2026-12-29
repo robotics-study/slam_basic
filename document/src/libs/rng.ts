@@ -8,7 +8,7 @@ const GOLDEN = 0x9E3779B97F4A7C15n
 
 // 시나리오 seed의 하위 스트림 번호(spec 표). 관측과 odometry 노이즈는 주 스트림에 있고, 나중에 추가된 입력은
 // 각자 하위 스트림을 가진다. 한 입력의 설정을 바꿔도 다른 입력의 노이즈는 그대로다.
-export const STREAM = {LOOP_TRUE: 1, LOOP_ALIAS: 2, LOOP_RANDOM: 3, WORLD: 4, DESCRIPTOR: 5, CAMERA: 6, IMU: 7, LIDAR: 8} as const
+export const STREAM = {LOOP_TRUE: 1, LOOP_ALIAS: 2, LOOP_RANDOM: 3, WORLD: 4, DESCRIPTOR: 5, CAMERA: 6, IMU: 7, LIDAR: 8, ESTIMATOR: 9} as const
 export type Stream = typeof STREAM[keyof typeof STREAM]
 
 export class Rng {

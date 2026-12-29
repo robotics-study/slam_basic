@@ -292,8 +292,8 @@ const GMappingPage = () => {
                     <p>
                         In 100 runs with 10 particles about 40 of 71 steps resampled. The weights become uneven sooner than the paper
                         intends, because the likelihood multiplies all beams as if they were independent and is therefore
-                        too sharp. On this short loop the threshold had little effect. The average position error was 0.160 m
-                        with <InlineMath math="M/2"/>, 0.164 m when resampling in every step and 0.154 m when never resampling. Without
+                        too sharp. On this short loop the threshold had little effect. The average position error was 0.158 m
+                        with <InlineMath math="M/2"/>, 0.174 m when resampling in every step and 0.147 m when never resampling. Without
                         resampling the weights collapse onto one particle eventually, which matters on longer runs.
                     </p>
                 </>}
@@ -306,8 +306,8 @@ const GMappingPage = () => {
                     </p>
                     <p>
                         particle 10개로 100번 실행했을 때 71스텝 가운데 약 40스텝에서 resampling했다. likelihood가 모든 빔을 독립으로 보고 곱하므로 실제보다 날카롭고, 그래서 weight가 논문에서
-                        의도한 것보다 빨리 고르지 않게 된다. 이 짧은 loop에서는 문턱의 영향이 작았다. 평균 위치 오차는 <InlineMath math="M/2"/>일 때 0.160 m, 스텝마다 resampling할 때
-                        0.164 m, 한 번도 하지 않을 때 0.154 m였다. resampling하지 않으면 결국 weight가 particle 하나에 몰리며, 긴 주행에서는 이것이 문제가 된다.
+                        의도한 것보다 빨리 고르지 않게 된다. 이 짧은 loop에서는 문턱의 영향이 작았다. 평균 위치 오차는 <InlineMath math="M/2"/>일 때 0.158 m, 스텝마다 resampling할 때
+                        0.174 m, 한 번도 하지 않을 때 0.147 m였다. resampling하지 않으면 결국 weight가 particle 하나에 몰리며, 긴 주행에서는 이것이 문제가 된다.
                     </p>
                 </>}
             />
@@ -358,11 +358,11 @@ const GMappingPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    <tr><td>1</td><td>0.182</td><td>0.3</td><td>1.73</td><td>0.02</td></tr>
-                    <tr><td>5</td><td>0.173</td><td>1.4</td><td>0.562</td><td>0.1</td></tr>
-                    <tr><td>10</td><td>0.158</td><td>3</td><td>0.345</td><td>0.2</td></tr>
-                    <tr><td>50</td><td>0.153</td><td>16</td><td>0.202</td><td>1.2</td></tr>
-                    <tr><td>200</td><td>–</td><td>–</td><td>0.190</td><td>4.6</td></tr>
+                    <tr><td>1</td><td>0.184</td><td>0.3</td><td>1.76</td><td>0.02</td></tr>
+                    <tr><td>5</td><td>0.165</td><td>1.4</td><td>0.533</td><td>0.1</td></tr>
+                    <tr><td>10</td><td>0.158</td><td>3</td><td>0.381</td><td>0.2</td></tr>
+                    <tr><td>50</td><td>0.145</td><td>16</td><td>0.220</td><td>1.2</td></tr>
+                    <tr><td>200</td><td>–</td><td>–</td><td>0.194</td><td>4.6</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -473,14 +473,14 @@ const GMappingPage = () => {
                     lines are the trajectories of all particles. They merge into one line where the particles have a common ancestor.
                     Set <code>improved_proposal</code> to false to draw from the motion model. The trajectory then moves
                     sideways from step to step, parts of the walls appear twice, and the position error of this run grows from
-                    0.19 m to 0.25 m. A single run says little about the number of particles. With this noise sequence one
-                    particle reaches 0.11 m, although it is worse than ten on average, as the table above shows.
+                    0.13 m to 0.19 m. A single run says little about the number of particles. With this noise sequence 5 and 10
+                    particles give almost the same error (0.134 m and 0.132 m), and 20 give 0.096 m.
                 </p>}
                 ko={<p>
                     로봇이 지도 없이 출발해 레이저로 지도를 만든다. 보라색 셀이 가장 좋은 particle의 지도이고, 가는 선이 모든 particle의 trajectory다. 조상이 같은 구간에서는 선이 하나로 합쳐진다.
                     <code>improved_proposal</code>을 false로 바꾸면 motion model에서 뽑는다. 그러면 trajectory가 스텝마다 옆으로 흔들리고 벽의 일부가 두 겹으로 나타나며,
-                    이 실행의 위치 오차는 0.19 m에서 0.25 m로 커진다. 한 번의 실행으로는 particle 수의 효과를 판단하기 어렵다. 이 노이즈에서는 particle 하나로도 오차가
-                    0.11 m이지만, 위의 표에서 보듯 평균 오차는 10개일 때보다 크다.
+                    이 실행의 위치 오차는 0.13 m에서 0.19 m로 커진다. 한 번의 실행으로는 particle 수의 효과를 판단하기 어렵다. 이 노이즈에서는 particle이 5개일 때와
+                    10개일 때의 오차가 거의 같고(0.134 m, 0.132 m), 20개일 때는 0.096 m다.
                 </p>}
             />
             <SandboxScene

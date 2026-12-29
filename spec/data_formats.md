@@ -155,9 +155,8 @@ beam — 빔 0부터 beams−1 까지 순서대로 `gaussian(0, sigma_range)`; l
 명령 u_t 이고, 그 노이즈는 직전 스텝 처리 때 뽑혔다.
 
 particle filter의 particle 샘플링 드로는 알고리즘 내부(알고리즘 코드 소관)다. 무작위성이 필요한 알고리즘은
-configs 에 자기 `seed` 파라미터(int)를 선언하고, demo 가 시나리오의 `seed` 값을 그 파라미터로 그대로
-넘긴다 — 시뮬레이터의 노이즈 스트림과 알고리즘 내부 스트림은 같은 seed 값에서 시작하는 **별개의**
-스트림이다 (각자가 자기 Rng 를 자기 첫 드로부터 소비한다).
+configs 에 자기 `seed` 파라미터(int)를 선언하고, demo 가 시나리오의 `seed` 값을 그 파라미터로
+넘긴다. 알고리즘은 `substream(seed, ESTIMATOR)`에서 뽑으므로 시뮬레이션의 노이즈와 겹치지 않는다.
 
 센서 파라미터도 같은 주입 계약으로 전달된다: 알고리즘이 `beams`(int), `fov_deg`, `range_max`,
 `sigma_range`, `sigma_bearing`, `p_detect`, `false_rate`(float) 중 이름을 선언하면 demo는 시나리오 센서 블록의 해당 값을 그
@@ -532,6 +531,9 @@ substream(seed, k): Rng(Rng(Rng(seed).next() XOR k).next())
 | 6 | `CAMERA` | 카메라 관측의 모든 드로 |
 | 7 | `IMU` | IMU sample의 노이즈와 bias |
 | 8 | `LIDAR` | LiDAR 거리의 노이즈 |
+| 9 | `ESTIMATOR` | particle을 쓰는 알고리즘의 모든 드로 |
+
+Visual SLAM의 RANSAC은 match의 부분집합을 고르기만 하므로 주 스트림과 같은 `Rng(seed)`를 쓴다.
 
 `cos` 만 쓰고 `sin` 분기는 버린다 — 드로 수가 고정이고 재사용 캐시가 없어 언어 간 어긋남이 없다.
 정수는 uint64 overflow 보정을 포함한 동일 연산, float 는 float64(double).

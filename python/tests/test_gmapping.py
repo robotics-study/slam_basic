@@ -185,9 +185,9 @@ def test_loop_is_pinned_and_beats_dead_reckoning() -> None:
     out = io.StringIO()
     result = est.run(episode, TraceRecorder(out))
     metrics = evaluate(result, episode)
-    assert metrics["ate_rmse"] == 0.1882464767888536
-    assert metrics["map_iou"] == 0.2974910394265233
-    assert metrics["rpe_rmse"] == 0.06037807440370221
+    assert metrics["ate_rmse"] == 0.13412528179990035
+    assert metrics["map_iou"] == 0.3277777777777778
+    assert metrics["rpe_rmse"] == 0.061358091303007976
     path = [episode.steps[0].gt]
     for step in episode.steps[1:]:
         assert step.odom is not None

@@ -10,7 +10,7 @@ import {cholesky} from "../leastSquares"
 import {EstimateResult, evaluate} from "../metrics"
 import {cellsAlong} from "../occupancy"
 import {effectiveSampleSize, poseStatistics, systematic} from "../particles"
-import {Rng} from "../rng"
+import {STREAM, substream} from "../rng"
 import {episodeOf} from "../sim"
 import {ScenarioJson} from "../trace/load"
 import {ParamValue, Point, Pose, TraceEvent, Twist} from "../trace/types"
@@ -149,7 +149,7 @@ export function runGMapping(grid: GridMap, scenario: ScenarioJson, params: Recor
     const tau = 2.0 * Math.PI
     const logVolume = Math.log(spacing[0] * spacing[1] * spacing[2] / (tau * Math.sqrt(tau) * (sigmaXy * sigmaXy * sigmaTheta)))
     const logit = Math.log(value("p_hit") / (1.0 - value("p_hit")))
-    const rng = new Rng(value("seed"))
+    const rng = substream(value("seed"), STREAM.ESTIMATOR)
 
     const episode = episodeOf(grid, scenario)
     const start: Pose = [value("x0"), value("y0"), value("theta_deg") * (Math.PI / 180.0)]

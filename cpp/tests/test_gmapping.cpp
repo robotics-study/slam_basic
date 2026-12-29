@@ -182,9 +182,9 @@ TEST(GMapping, LoopIsPinnedToThePythonValues) {
   std::ostringstream out;
   TraceRecorder recorder(out);
   auto metrics = evaluate(est.run(ep, &recorder), ep);
-  EXPECT_EQ(metrics["ate_rmse"], 0.1882464767888536);
-  EXPECT_EQ(metrics["map_iou"], 0.2974910394265233);
-  EXPECT_EQ(metrics["rpe_rmse"], 0.06037807440370221);
+  EXPECT_EQ(metrics["ate_rmse"], 0.13412528179990035);
+  EXPECT_EQ(metrics["map_iou"], 0.3277777777777778);
+  EXPECT_EQ(metrics["rpe_rmse"], 0.061358091303007976);
   const auto [referenced, stored] = est.tile_counts();
   EXPECT_LT(stored, 0.6 * referenced);
   EXPECT_NE(out.str().find("\"ancestors\""), std::string::npos);

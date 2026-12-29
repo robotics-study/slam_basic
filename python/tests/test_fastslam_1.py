@@ -24,7 +24,7 @@ from slam.core.geometry import pose_compose, robot_to_world
 from slam.core.metrics import evaluate
 from slam.core.params import ParamError, ParamSet, ParamValue
 from slam.core.particles import pose_statistics
-from slam.core.rng import Rng
+from slam.core.rng import Stream, substream
 from slam.core.sim import build_episode
 from slam.core.trace import TraceRecorder
 from slam.core.types import Detection, Episode, LandmarkObs, Pose, Step, Twist
@@ -107,7 +107,7 @@ def _nodes(node: object) -> set[int]:
 def test_tree_agrees_with_a_list_and_stays_balanced() -> None:
     tree = LandmarkTree()
     plain: list[LandmarkGaussian] = []
-    rng = Rng(3)
+    rng = substream(3, Stream.ESTIMATOR)
     for k in range(200):
         if not plain or rng.uniform01() < 0.4:
             tree = tree.appended(_leaf(float(k)))
@@ -275,7 +275,7 @@ def test_draw_order_is_x_y_theta_per_particle() -> None:
     assert est._particles == [Pose(0.875, 4.625, 0.0)] * 3  # t = 0 draws nothing
     u = Twist(0.4, 0.1, 0.2)
     est.update(_step(1, (), u), None)
-    rng = Rng(7)
+    rng = substream(7, Stream.ESTIMATOR)
     for p in est._particles:
         ex, ey, et = rng.gaussian(0, 0.05), rng.gaussian(0, 0.05), rng.gaussian(0, 0.035)
         assert p == pose_compose(
@@ -325,7 +325,7 @@ def test_many_particles_approach_the_ekf_marginals() -> None:
 def test_single_particle_is_dead_reckoning_with_one_noise_sample() -> None:
     episode = _episode()
     result = FastSlam1(_params(n_particles=1)).run(episode, None)
-    rng = Rng(42)
+    rng = substream(42, Stream.ESTIMATOR)
     pose = Pose(0.875, 4.625, 0.0)
     for step, got in zip(episode.steps, result.poses, strict=True):
         if step.odom is not None:
@@ -392,7 +392,7 @@ def test_unknown_ids_report_the_map_of_the_best_particle() -> None:
     assert [[e["id"], e["x"], e["y"]] for e in last_map] == maps[best]  # type: ignore
     metrics = evaluate(est.finalize(None), episode)
     assert "landmark_rmse" not in metrics  # slots are not ground-truth ids
-    assert metrics["ate_rmse"] == pytest.approx(0.1872866875374579, abs=1e-12)
+    assert metrics["ate_rmse"] == pytest.approx(0.11335055197662114, abs=1e-12)
 
 
 # --- scenario runs -----------------------------------------------------------------
@@ -420,8 +420,8 @@ def test_events_and_ancestry() -> None:
 @pytest.mark.parametrize(
     ("name", "ate", "rpe", "lm"),
     [
-        ("office01_landmarks", 0.052128879302610044, 0.04880075061071374, 0.08395918608022573),
-        ("loop01_ring", 0.45737868847153684, 0.08197771901264271, 0.4505497059963379),
+        ("office01_landmarks", 0.107963933672663, 0.05718206841523717, 0.11996018052586054),
+        ("loop01_ring", 0.18861080691335352, 0.07757079715996967, 0.09824217487050971),
     ],
 )
 def test_scenario_metrics_are_pinned(name: str, ate: float, rpe: float, lm: float) -> None:

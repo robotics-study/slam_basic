@@ -189,7 +189,7 @@ GMapping::GMapping(slam::core::ParamSet params)
       halvings_(params_.get_int("search_halvings")),
       spacing_{params_.get_float("lattice_xy"), params_.get_float("lattice_xy"),
                params_.get_float("lattice_theta")},
-      rng_(static_cast<uint64_t>(params_.get_int("seed"))) {
+      rng_(slam::core::substream(params_.get_int("seed"), slam::core::Stream::ESTIMATOR)) {
   const double p_hit = params_.get_float("p_hit");
   logit_ = std::log(p_hit / (1.0 - p_hit));
   // The lattice sums the motion model without its normalizer. The volume of a lattice cell

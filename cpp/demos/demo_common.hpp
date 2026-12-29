@@ -20,9 +20,9 @@
 // emit — run_started (scenario path / seed / sensor snapshot) and run_finished
 // (metrics against ground truth) — are emitted here; everything between them comes
 // from the estimator through the base Estimator::run template. A stochastic
-// algorithm's `seed` param receives the scenario seed verbatim — sim noise and
-// algorithm-internal streams then share the seed value but stay independent
-// streams (spec/data_formats.md). Sensor params follow the same injection contract:
+// algorithm's `seed` param receives the scenario seed, and the algorithm draws from the
+// substream ESTIMATOR of it, which is independent of the simulated noise
+// (spec/data_formats.md). Sensor params follow the same injection contract:
 // a declared beams/fov_deg/range_max/sigma_range/sigma_bearing/p_detect/false_rate param
 // is filled from the scenario's sensor block, and declaring a field the scenario lacks is
 // an error.

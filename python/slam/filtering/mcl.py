@@ -51,7 +51,7 @@ from ..core.estimator import Capability, Estimator
 from ..core.geometry import pose_compose
 from ..core.params import ParamSet
 from ..core.particles import pose_statistics
-from ..core.rng import Rng
+from ..core.rng import Stream, substream
 from ..core.sim import raycast
 from ..core.stats import inv_norm_cdf
 from ..core.trace import TraceRecorder
@@ -90,7 +90,7 @@ class Mcl(Estimator):
         self._sigma_theta = params.get_float("sigma_theta")
         self._range_max = params.get_float("range_max")
         seed = params.get_int("seed")  # the demo injected the scenario's seed here
-        self._rng = Rng(seed)
+        self._rng = substream(seed, Stream.ESTIMATOR)
         # The bound's quantile is a constant of the config — computed ONCE, here.
         self._z_q = inv_norm_cdf(1.0 - delta)
         self._x: list[float] = []

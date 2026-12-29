@@ -22,6 +22,7 @@ enum class Stream : uint64_t {
   CAMERA = 6,
   IMU = 7,
   LIDAR = 8,
+  ESTIMATOR = 9,
 };
 
 // splitmix64 — the bit-identical cross-language PRNG (spec/data_formats.md). Every
