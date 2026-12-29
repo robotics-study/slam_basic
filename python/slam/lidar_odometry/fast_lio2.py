@@ -19,8 +19,6 @@ C++ mirror: slam/lidar_odometry/fast_lio2.hpp.
 
 from __future__ import annotations
 
-import numpy as np
-
 from ..core.alignment import Floats, moved
 from ..core.deskew import deskew
 from ..core.estimator import Capability, Estimator

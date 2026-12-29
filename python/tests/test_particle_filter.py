@@ -174,7 +174,8 @@ def test_resample_trigger_and_walk() -> None:
     est_a._resample_if_effective()
     assert (est_a._x, est_a._y, est_a._theta) == ([1.0, 2.0], [3.0, 4.0], [0.5, -0.5])
     assert est_a._w == [1.0, 0.0]  # bit-for-bit untouched
-    assert est_a._rng.uniform01() == substream(5, Stream.ESTIMATOR).uniform01()  # the stream never advanced
+    # The stream never advanced.
+    assert est_a._rng.uniform01() == substream(5, Stream.ESTIMATOR).uniform01()
 
     # Trigger: ESS = 1/(0.2² + 0.8²) ≈ 1.47 < 1.5. The walk's strict `>` and the
     # post-copy u += 1/N are replayed here with a second identical Rng.

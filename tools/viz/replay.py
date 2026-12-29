@@ -456,11 +456,11 @@ def draw(ax: Axes, scene: Scene, cutoff: float) -> None:
     if visible_diffs:
         acc: dict[tuple[int, int], float] = {}
         for diff in visible_diffs:
-            for (r, c, l) in diff.cells:
-                acc[(int(r), int(c))] = l
+            for (r, c, value) in diff.cells:
+                acc[(int(r), int(c))] = value
         arr = np.full((h, w), np.nan)
-        for ((r, c), l) in acc.items():
-            arr[r, c] = 1.0 / (1.0 + math.exp(-l))
+        for ((r, c), value) in acc.items():
+            arr[r, c] = 1.0 / (1.0 + math.exp(-value))
         heat = LinearSegmentedColormap.from_list("slam_map", ["#f8fafc", "#7c3aed"])
         ax.imshow(np.flipud(arr), cmap=heat, origin="lower", extent=(0, w, 0, h),
                   vmin=0.0, vmax=1.0, interpolation="nearest", alpha=0.55, zorder=2)

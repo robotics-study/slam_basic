@@ -7,11 +7,11 @@ pose_compose on the OLD pose — until n ≥ n_chi(k) AND n ≥ n_min, or the ca
 readout is the particle_filter page's (weighted mean, circular heading, wrapped spread).
 
 The scenario run pins the whole run on corridor03_drift: t = 0 draws the
-FULL prior budget (4000 particles, all distinct — no resampling has happened yet); at t = 1 the first KLD step samples from that
-weighted cloud until its bin count k justifies stopping (k = 50 → ceil(n_chi) = 750);
-once one heading group is left k falls to 2 or 3, and it rises to at most 6 in the open
-room and during the U-turn. Everything below is
-deterministic: seed 42 pins these numbers bit-for-bit in both languages.
+FULL prior budget (4000 particles, all distinct — no resampling has happened yet); at
+t = 1 the first KLD step samples from that weighted cloud until its bin count k justifies
+stopping (k = 50 → ceil(n_chi) = 750); once one heading group is left k falls to 2 or 3, and it rises to at most 6 in the open
+room and during the U-turn. Everything below is deterministic: seed 42 pins
+these numbers bit-for-bit in both languages.
 """
 
 import io
@@ -247,10 +247,12 @@ def test_readout_mean_circular_and_spread() -> None:
 def test_run_on_scenario_sample_count_is_uncertainty() -> None:
     """The whole run (the demo's exact inputs — the scenario seed and
     sensor injected through set(), epsilon/delta at their config defaults): t = 0 draws
-    the FULL budget (4000 particles, ALL distinct — nothing has resampled yet) and t = 1 is the first KLD step. From there
+    the FULL budget (4000 particles, ALL distinct — nothing has resampled yet) and
+    t = 1 is the first KLD step. From there
     every step's sample count IS the bound: n(t) == ceil(n_chi(k(t))) exactly, where
     k(t) is the distinct-bin count recomputed here from the emitted cloud — 66 while
-    the belief sits in two bins, up to 152 when it spreads over six. The readout tracks ground truth to centimetres."""
+    the belief sits in two bins, up to 152 when it spreads over six. The readout tracks
+    ground truth to centimetres."""
     sc = load_scenario(SCENARIO_DIR / "corridor03_drift.yaml")
     episode = build_episode(
         sc.grid, list(sc.waypoints), sc.step_meters, sc.sensor, None,
@@ -294,8 +296,9 @@ def test_run_on_scenario_sample_count_is_uncertainty() -> None:
     # The pinned sequence: full budget at t = 0; the first KLD step samples until k = 50
     # bins justify 750; with one heading group left k is 2 or 3 (66 or 93 samples); the
     # open room and the U-turn raise k to at most 6 (152) before it falls again.
-    assert n_t == [4000, 750, 93, 93, 66, 93, 66, 66, 66, 66, 114, 93, 66, 66, 93, 134, 134, 114, 114, 114,
-                   152, 114, 152, 114, 66, 93, 66, 93, 66, 66, 66, 93, 66, 66, 66, 66, 66]
+    assert n_t == [4000, 750, 93, 93, 66, 93, 66, 66, 66, 66, 114, 93, 66, 66, 93, 134, 134,
+                   114, 114, 114, 152, 114, 152, 114, 66, 93, 66, 93,
+                   66, 66, 66, 93, 66, 66, 66, 66, 66]
 
     total = 0.0
     for est_pose, step in zip(result.poses, episode.steps, strict=True):

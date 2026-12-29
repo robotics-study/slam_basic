@@ -23,8 +23,8 @@ the point NOISE. A core seed opens a new cluster with the next id and expands: a
 list walked by index pointer. Every reached point that belongs to no cluster yet joins,
 including points labeled NOISE earlier, which become border points. Only a reached point
 whose OWN neighborhood also reaches min_pts (a core point) extends the frontier — border
-points join without expanding. Cluster id = seed order = ascending index of each cluster's first core point,
-so ids are identical across languages.
+points join without expanding. Cluster id = seed order = ascending index of each cluster's
+first core point, so ids are identical across languages.
 
 WHY ACCUMULATED RE-CLUSTERING (not per-scan): the accumulated point list grows in fixed
 order (step-major, beam-minor), and clustering re-runs over ALL of it every step. A blob

@@ -50,7 +50,7 @@ def _check_default(decl: ParamDecl) -> ParamValue:
             raise ParamError(f"param error: '{decl.name}' default must be int, got {value!r}")
         return _check_range(decl, float(value), value)
     if decl.type == "float":
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
+        if isinstance(value, bool) or not isinstance(value, int | float):
             raise ParamError(f"param error: '{decl.name}' default must be float, got {value!r}")
         fvalue = float(value)
         return _check_range(decl, fvalue, fvalue)
@@ -167,7 +167,7 @@ class ParamSet:
 
     def get_float(self, name: str) -> float:
         value = self._typed(name, "float")
-        assert isinstance(value, (int, float))
+        assert isinstance(value, int | float)
         return float(value)
 
     def get_bool(self, name: str) -> bool:
@@ -197,7 +197,7 @@ class ParamSet:
         # bool is an int subclass — reject type mismatches exactly like _check_default.
         if (decl.type == "int" and (isinstance(value, bool) or not isinstance(value, int))) or (
             decl.type == "float"
-            and (isinstance(value, bool) or not isinstance(value, (int, float)))
+            and (isinstance(value, bool) or not isinstance(value, int | float))
         ) or (decl.type == "bool" and not isinstance(value, bool)) or (
             decl.type in ("string", "enum") and not isinstance(value, str)
         ):

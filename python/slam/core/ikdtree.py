@@ -18,7 +18,6 @@ import math
 from collections.abc import Iterable
 
 import numpy as np
-
 from numpy.typing import NDArray
 
 from .kdtree import Floats, Ints, keep_nearest
