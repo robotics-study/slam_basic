@@ -20,7 +20,7 @@ SLAM 알고리즘 구현체와 demo 모음. 열한 섹션(문제 정의와 공�
 | `place_recognition` | appearance_based | 지나갔던 장소를 영상으로 알아본다. binary descriptor의 bag of words(Gálvez-López & Tardós, T-RO 2012)와 FAB-MAP(Cummins & Newman, IJRR 2008) |
 | `visual_slam` | visual_odometry, orb_slam | 카메라로 trajectory와 점 지도를 추정한다. visual odometry(Nistér et al., CVPR 2004)와 ORB-SLAM(Mur-Artal et al., T-RO 2015)의 축소 구현 |
 | `inertial` | imu_model, error_state_kf, imu_preintegration | IMU의 측정 모델과 strapdown integration, error-state Kalman filter와 iterated Kalman filter, 두 pose 사이의 sample을 residual 하나로 묶는 IMU preintegration(Forster et al., T-RO 2017) |
-| `lidar_odometry` | motion_distortion, loam, fast_lio, fast_lio2 ⏳ | 회전하는 3D LiDAR의 sweep으로 움직임과 지도를 추정한다. motion distortion의 보정, edge와 plane feature를 정렬하는 LOAM(Zhang & Singh, RSS 2014), iterated Kalman filter로 IMU를 tightly coupled 방식으로 융합하는 FAST-LIO(Xu & Zhang, RA-L 2021), feature extraction 없이 raw point를 incremental k-d tree 지도에 registration하는 FAST-LIO2(Xu et al. T-RO 2022) |
+| `lidar_odometry` | motion_distortion, loam, fast_lio, fast_lio2 | 회전하는 3D LiDAR의 sweep으로 움직임과 지도를 추정한다. motion distortion의 보정, edge와 plane feature를 정렬하는 LOAM(Zhang & Singh, RSS 2014), iterated Kalman filter로 IMU를 tightly coupled 방식으로 융합하는 FAST-LIO(Xu & Zhang, RA-L 2021), feature extraction 없이 raw point를 incremental k-d tree 지도에 registration하는 FAST-LIO2(Xu et al. T-RO 2022) |
 
 모든 알고리즘은 추상 클래스 기반으로 다음 세 가지가 자동으로 성립해야 한다:
 1. **Performance estimate** — 공통 metric(ATE RMSE, mapping 계열은 map IoU와 landmark 오차)을 benchmark runner가 수집.
