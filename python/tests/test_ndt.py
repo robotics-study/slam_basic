@@ -1,33 +1,25 @@
-"""ndt tests — Normal Distributions Transform scan matching, pinned bit-for-bit.
+"""ndt tests: overlapping grids, degenerate cells, one isotropic cluster, and the pinned run.
 
-The unit tests pin what the scenario run rests on: an empty side or a degenerate
-cluster (fewer than 3 points, or scatter determinant exactly 0.0) carries no field
-and returns the identity twist exactly; and a single four-point cluster shifted by
-−0.25 does NOT return dx = +0.25. The solver does bring the source centroid onto the
-cluster mean, but the cluster is isotropic, so the score is the same for every rotation
-about that centroid and one cluster cannot fix the heading. The run ends at a rotated
-solution (dx = 0.4000…, dθ = 0.0936…) that scores the same as the pure +0.25 shift.
-
-The scenario run pins the whole run on room02_diagonal: t = 0 emits
-the DECLARED start pose exactly (1.75, 1.75, 0) — registration measures relative
-motion only — and every later step composes one recovered twist. The estimator never
-reads Step.odom: rebuilding the episode with σ_xy = 5.0 changes not one bit of the
-result. ATE/RPE are pinned to exact doubles (seed 42 pins them in both languages).
+The scenario run is pinned to exact doubles, which the C++ test of the same name shares. The
+estimator never reads Step.odom: rebuilding the episode with a large odometry noise changes not
+one bit of the result.
 """
 
 import io
 import json
 import math
 
+import numpy as np
+import pytest
 from conftest import SCENARIO_DIR, config
 
-from slam.core.geometry import pose_minus
+from slam.core.geometry import pose_compose, pose_minus
 from slam.core.params import ParamError, ParamSet
 from slam.core.sim import build_episode
 from slam.core.trace import TraceRecorder
 from slam.core.types import Pose, Step, Twist
 from slam.maps.loader import load_scenario
-from slam.registration.ndt import Ndt, ndt_step
+from slam.registration.ndt import Ndt, build_ndt, ndt_score, ndt_step
 
 
 def test_config_defaults_and_range_validation() -> None:
@@ -50,42 +42,55 @@ def test_config_defaults_and_range_validation() -> None:
 
 
 def test_degenerate_inputs_are_identity() -> None:
-    """Empty source or target returns the identity twist exactly — no information, no
-    motion. A cluster of fewer than 3 points carries NO distribution (n < 3 is a
-    skip), and three collinear points have scatter determinant EXACTLY 0.0 — also a
-    skip; with no cell left holding a field the score is constant, g = 0 exactly, and
-    the Cramer step is 0/det = 0 at every iteration."""
+    """An empty source or target returns the identity twist exactly, and so does a target
+    without a cell of at least three distinct points: the score is constant there."""
     id_ = Twist(dx=0.0, dy=0.0, dtheta=0.0)
     assert ndt_step((), ((1.0, 1.0),), 1.0, 1e-6, 1e-9, 64) == id_
     assert ndt_step(((5.0, 5.0),), (), 1.0, 1e-6, 1e-9, 64) == id_
-    # n < 3: a single point can carry no distribution — the score is constant.
     assert ndt_step(((5.0, 5.0),), ((2.0, 1.0),), 1.0, 1e-6, 1e-9, 64) == id_
-    # Collinear target: sxx = 0 exactly (all x equal), so det = sxx·syy − sxy² is
-    # exactly 0.0 — the cell carries no distribution and the solve stays identity.
-    got = ndt_step(((2.0, 1.0), (2.0, 1.5), (2.0, 2.0)), ((3.0, 1.0), (3.0, 1.5), (3.0, 2.0)),
-                   1.0, 1e-6, 1e-9, 64)
-    assert got == id_
+    assert all(not dists for _, _, dists in build_ndt(((2.0, 1.0),) * 3, 1.0))
 
 
-def test_one_cluster_is_a_capture_basin_not_an_exact_shift() -> None:
-    """One cluster does not determine the rotation. The target is four points with
-    μ = (2.5, 1.5), sxx = syy = 0.125 and sxy = 0, so the scatter is isotropic; the
-    source is the same cross shifted −0.25 in x. The four Gaussians overlap and the
-    score is highest when the source centroid sits on μ. Rotating about that centroid
-    changes no distance, so it does not change the score either. The first iteration
-    overshoots to dx = 0.3933…, later ones add a rotation, and the solver stops at
-    dx = 0.4000…, dy = −0.2037…, dθ = 0.0936…. That twist maps the source centroid
-    (2.25, 1.5) onto μ, as the pure +0.25 shift does."""
-    tgt = ((2.25, 1.5), (2.75, 1.5), (2.5, 1.25), (2.5, 1.75))
-    src = ((2.0, 1.5), (2.5, 1.5), (2.25, 1.25), (2.25, 1.75))
-    got = ndt_step(src, tgt, 1.0, 1e-6, 1e-9, 64)
-    assert got.dx == 0.4000430730746629
-    assert got.dy == -0.20372559558711778
-    assert got.dtheta == 0.09359947373033549
-    once = ndt_step(src, tgt, 1.0, 1e-6, 1e-9, 1)
-    assert once.dx == 0.3933349995237937
-    assert once.dy == 1.5137416256439681e-07
-    assert once.dtheta == -6.718066401189245e-08
+def test_the_grids_overlap_by_half_a_cell() -> None:
+    """Three points around the corner of four cells of the first grid. Only the grid shifted in
+    both directions holds them in one cell."""
+    around = ((0.9, 0.9), (1.1, 0.9), (1.0, 1.1))
+    grids = build_ndt(around, 1.0)
+    assert [(sx, sy) for sx, sy, _ in grids] == [(0.0, 0.0), (0.5, 0.0), (0.0, 0.5), (0.5, 0.5)]
+    assert [len(dists) for _, _, dists in grids] == [0, 0, 0, 1]
+    assert ndt_score(((1.0, 0.95),), grids, 1.0, 0.0, 0.0, 0.0) > 0.9
+    assert ndt_score(((5.0, 5.0),), grids, 1.0, 0.0, 0.0, 0.0) == 0.0
+
+
+@pytest.mark.parametrize("slope", [0.0, 1.0, -0.5])
+def test_points_on_a_line_get_the_smallest_width(slope: float) -> None:
+    """The scatter of points on a line is singular. Its smaller eigenvalue is raised to 0.001 of
+    the larger one, and the direction of the line stays an eigenvector."""
+    line = tuple((x, 1.5 + slope * (x - 0.5)) for x in (0.2, 0.5, 0.8))
+    (_, _, dists), *_ = build_ndt(line, 4.0)
+    (_, _, sxx, sxy, syy, det), = dists.values()
+    small, large = np.linalg.eigvalsh([[sxx, sxy], [sxy, syy]])
+    assert math.isclose(large, 0.18 * (1.0 + slope * slope), rel_tol=1e-12)
+    assert math.isclose(small, 0.001 * large, rel_tol=1e-9)
+    assert math.isclose(det, small * large, rel_tol=1e-9)
+    assert math.isclose(sxy + slope * syy, large * slope, abs_tol=1e-12)
+
+
+def test_one_round_cluster_does_not_fix_the_heading() -> None:
+    """Four points with an isotropic scatter lie in one cell of every grid; the source is the
+    same cross shifted by -0.25 in x. The score is highest when the centers coincide. A rotation
+    about the center changes no distance, so the solver ends at an arbitrary rotation."""
+    tgt = ((0.75, 1.0), (1.25, 1.0), (1.0, 0.75), (1.0, 1.25))
+    src = tuple((x - 0.25, y) for x, y in tgt)
+    got = ndt_step(src, tgt, 4.0, 1e-6, 1e-9, 64)
+    assert got == Twist(0.4992097640419827, -0.14529871193899166, 0.23129438431996552)
+    center = pose_compose(Pose(got.dx, got.dy, got.dtheta), Twist(0.75, 1.0, 0.0))
+    assert math.isclose(center.x, 1.0, abs_tol=1e-7) and math.isclose(center.y, 1.0, abs_tol=1e-7)
+    grids = build_ndt(tgt, 4.0)
+    assert math.isclose(ndt_score(src, grids, 4.0, got.dx, got.dy, got.dtheta),
+                        ndt_score(src, grids, 4.0, 0.25, 0.0, 0.0), rel_tol=1e-12)
+    once = ndt_step(src, tgt, 4.0, 1e-6, 1e-9, 1)
+    assert once == Twist(0.3933350965711688, 2.522904895419384e-08, -3.3494029464157076e-08)
 
 
 def test_update_emits_gauge_then_poses_without_cov() -> None:
@@ -137,10 +142,10 @@ def test_run_on_scenario_is_registration_not_odometry() -> None:
     # Every composed pose pinned to the exact double (the twists ride inside them).
     pins = [
         (1.75, 1.75, 0.0),
-        (1.9938614253006162, 1.7485465123669501, 0.0019442557789731546),
-        (2.2148091162733996, 1.8312591245115464, -0.05973331507934694),
-        (2.450363965729009, 1.789030019919816, -0.041422709877410674),
-        (2.707779875481148, 1.7391449950498663, -0.010721669321791652),
+        (1.99090098004729, 1.7370258536363223, 0.006335029346418913),
+        (2.2752171699808086, 1.7735684756510952, -0.01759260348437234),
+        (2.5309462865746277, 1.7751116127010225, -0.018190080612316903),
+        (2.7943020575090705, 1.7810415915391076, -0.03128009975603651),
     ]
     for k in range(5):
         assert [pes[k]["pose"][i] for i in range(3)] == list(pins[k])
@@ -150,14 +155,14 @@ def test_run_on_scenario_is_registration_not_odometry() -> None:
         dx, dy = est_pose.x - step.gt.x, est_pose.y - step.gt.y
         total += dx * dx + dy * dy
     ate = math.sqrt(total / len(result.poses))
-    assert ate == 0.05247606452360631  # pinned — the staircase demo's exact ATE
+    assert ate == 0.03451671419572298  # pinned — the staircase demo's exact ATE
     total_r = 0.0
     for t in range(1, len(result.poses)):
         e_hat = pose_minus(result.poses[t - 1], result.poses[t])
         e_gt = pose_minus(episode.steps[t - 1].gt, episode.steps[t].gt)
         dx, dy, dt = e_hat.dx - e_gt.dx, e_hat.dy - e_gt.dy, e_hat.dtheta - e_gt.dtheta
         total_r += dx * dx + dy * dy + dt * dt
-    assert math.sqrt(total_r / (len(result.poses) - 1)) == 0.06183302900652463
+    assert math.sqrt(total_r / (len(result.poses) - 1)) == 0.030795203259802114
 
     # The estimator never reads Step.odom: a σ that would swamp any odometry model
     # changes NOTHING here, bit for bit.

@@ -1,14 +1,4 @@
-// ndt contract tests — the C++ mirror of python/tests/test_ndt.py. The same contracts
-// and bit-identical expectations: an empty side or a degenerate cluster (n < 3, scatter
-// determinant exactly 0.0) carries no field and returns the identity twist exactly; one
-// four-point cluster shifted by −0.25 does NOT return dx = +0.25. The solver brings the
-// source centroid onto the cluster mean, but the cluster is isotropic, so the score is
-// the same for every rotation about that centroid and the run ends at a rotated
-// solution (dx = 0.4000…, dθ = 0.0936…). The scenario run pins the whole run
-// on room02_diagonal: t = 0 emits the DECLARED start pose exactly (1.75,
-// 1.75, 0) and every later step composes one recovered twist; Step.odom NEVER matters —
-// rebuilding the episode with sigma_xy = 5.0 changes not one bit of the result. ATE/RPE
-// pinned to exact doubles.
+// The C++ mirror of python/tests/test_ndt.py, with the same pinned doubles.
 
 #include <cmath>
 #include <array>
@@ -36,7 +26,11 @@ using slam::core::Pose;
 using slam::core::Step;
 using slam::core::TraceRecorder;
 using slam::core::Twist;
+using slam::registration::build_ndt;
 using slam::registration::Ndt;
+using slam::registration::ndt_score;
+using slam::registration::ndt_step;
+using slam::registration::NdtGrid;
 
 namespace {
 
@@ -107,56 +101,54 @@ TEST(Ndt, ConfigDefaultsAndRangeValidation) {
 }
 
 TEST(Ndt, DegenerateInputsAreIdentity) {
-  // Empty source or target returns the identity twist exactly — no information, no
-  // motion. n < 3 carries NO distribution and collinear points have scatter det
-  // EXACTLY 0.0 — with no cell holding a field the score is constant, g = 0 exactly,
-  // and the Cramer step is 0/det = 0 at every iteration.
-  Twist id{0.0, 0.0, 0.0};
-  Twist empty_source = slam::registration::ndt_step({}, {Point{1.0, 1.0}}, 1.0, 1e-6, 1e-9, 64);
-  EXPECT_EQ(empty_source.dx, id.dx);
-  EXPECT_EQ(empty_source.dy, id.dy);
-  EXPECT_EQ(empty_source.dtheta, id.dtheta);
-  Twist empty_target = slam::registration::ndt_step({Point{5.0, 5.0}}, {}, 1.0, 1e-6, 1e-9, 64);
-  EXPECT_EQ(empty_target.dx, id.dx);
-  EXPECT_EQ(empty_target.dy, id.dy);
-  EXPECT_EQ(empty_target.dtheta, id.dtheta);
-  // n < 3: a single point can carry no distribution — the score is constant.
-  Twist few = slam::registration::ndt_step({Point{5.0, 5.0}}, {Point{2.0, 1.0}}, 1.0, 1e-6, 1e-9,
-                                           64);
-  EXPECT_EQ(few.dx, id.dx);
-  EXPECT_EQ(few.dy, id.dy);
-  EXPECT_EQ(few.dtheta, id.dtheta);
-  // Collinear target: sxx = 0 exactly (all x equal), so det is exactly 0.0 — the
-  // cell carries no distribution and the solve stays identity.
-  Twist collinear = slam::registration::ndt_step({Point{2.0, 1.0}, Point{2.0, 1.5}, Point{2.0, 2.0}},
-                                                 {Point{3.0, 1.0}, Point{3.0, 1.5}, Point{3.0, 2.0}},
-                                                 1.0, 1e-6, 1e-9, 64);
-  EXPECT_EQ(collinear.dx, id.dx);
-  EXPECT_EQ(collinear.dy, id.dy);
-  EXPECT_EQ(collinear.dtheta, id.dtheta);
+  // Without a cell of at least three distinct points the score is constant.
+  const auto still = [](const Twist& t) { return t.dx == 0.0 && t.dy == 0.0 && t.dtheta == 0.0; };
+  EXPECT_TRUE(still(ndt_step({}, {Point{1.0, 1.0}}, 1.0, 1e-6, 1e-9, 64)));
+  EXPECT_TRUE(still(ndt_step({Point{5.0, 5.0}}, {}, 1.0, 1e-6, 1e-9, 64)));
+  EXPECT_TRUE(still(ndt_step({Point{5.0, 5.0}}, {Point{2.0, 1.0}}, 1.0, 1e-6, 1e-9, 64)));
+  for (const NdtGrid& grid : build_ndt(std::vector<Point>(3, Point{2.0, 1.0}), 1.0)) {
+    EXPECT_TRUE(grid.cells.empty());
+  }
 }
 
-TEST(Ndt, OneClusterIsACaptureBasinNotAnExactShift) {
-  // One cluster does not determine the rotation. The target is four points with
-  // μ = (2.5, 1.5), sxx = syy = 0.125 and sxy = 0, so the scatter is isotropic; the
-  // source is the same cross shifted −0.25 in x. The four Gaussians overlap and the
-  // score is highest when the source centroid sits on μ. Rotating about that centroid
-  // changes no distance, so it does not change the score either. The first iteration
-  // overshoots to dx = 0.3933…, later ones add a rotation, and the solver stops at
-  // dx = 0.4000…, dy = −0.2037…, dθ = 0.0936…. That twist maps the source centroid
-  // (2.25, 1.5) onto μ, as the pure +0.25 shift does.
-  const std::vector<Point> tgt{Point{2.25, 1.5}, Point{2.75, 1.5}, Point{2.5, 1.25},
-                               Point{2.5, 1.75}};
-  const std::vector<Point> src{Point{2.0, 1.5}, Point{2.5, 1.5}, Point{2.25, 1.25},
-                               Point{2.25, 1.75}};
-  Twist got = slam::registration::ndt_step(src, tgt, 1.0, 1e-6, 1e-9, 64);
-  EXPECT_EQ(got.dx, 0.4000430730746629);
-  EXPECT_EQ(got.dy, -0.20372559558711778);
-  EXPECT_EQ(got.dtheta, 0.09359947373033549);
-  Twist once = slam::registration::ndt_step(src, tgt, 1.0, 1e-6, 1e-9, 1);
-  EXPECT_EQ(once.dx, 0.3933349995237937);
-  EXPECT_EQ(once.dy, 1.5137416256439681e-07);
-  EXPECT_EQ(once.dtheta, -6.718066401189245e-08);
+TEST(Ndt, TheGridsOverlapByHalfACell) {
+  // Three points around the corner of four cells of the first grid. Only the grid shifted in
+  // both directions holds them in one cell.
+  const std::vector<NdtGrid> grids =
+      build_ndt({Point{0.9, 0.9}, Point{1.1, 0.9}, Point{1.0, 1.1}}, 1.0);
+  ASSERT_EQ(grids.size(), 4u);
+  for (std::size_t k = 0; k < 4; ++k) EXPECT_EQ(grids[k].cells.size(), k == 3 ? 1u : 0u);
+  EXPECT_GT(ndt_score({Point{1.0, 0.95}}, grids, 1.0, 0.0, 0.0, 0.0), 0.9);
+  EXPECT_EQ(ndt_score({Point{5.0, 5.0}}, grids, 1.0, 0.0, 0.0, 0.0), 0.0);
+}
+
+TEST(Ndt, PointsOnALineGetTheSmallestWidth) {
+  // The scatter is [[0.18, 0.18], [0.18, 0.18]] with the eigenvalues 0.36 and 0. The bound adds
+  // 0.00036 along the normal (1, -1).
+  const auto grids = build_ndt({Point{0.2, 1.2}, Point{0.5, 1.5}, Point{0.8, 1.8}}, 4.0);
+  ASSERT_EQ(grids[0].cells.size(), 1u);
+  const auto& cell = grids[0].cells.begin()->second;
+  EXPECT_NEAR(cell[2], 0.18018, 1e-12);
+  EXPECT_NEAR(cell[3], 0.17982, 1e-12);
+  EXPECT_NEAR(cell[4], 0.18018, 1e-12);
+  EXPECT_NEAR(cell[5], 0.36 * 0.00036, 1e-12);
+}
+
+TEST(Ndt, OneRoundClusterDoesNotFixTheHeading) {
+  // Four points with an isotropic scatter, and the same cross shifted by -0.25 in x. A rotation
+  // about the center changes no distance, so the solver ends at an arbitrary rotation.
+  const std::vector<Point> tgt{Point{0.75, 1.0}, Point{1.25, 1.0}, Point{1.0, 0.75},
+                               Point{1.0, 1.25}};
+  const std::vector<Point> src{Point{0.5, 1.0}, Point{1.0, 1.0}, Point{0.75, 0.75},
+                               Point{0.75, 1.25}};
+  const Twist got = ndt_step(src, tgt, 4.0, 1e-6, 1e-9, 64);
+  EXPECT_EQ(got.dx, 0.4992097640419827);
+  EXPECT_EQ(got.dy, -0.14529871193899166);
+  EXPECT_EQ(got.dtheta, 0.23129438431996552);
+  const Twist once = ndt_step(src, tgt, 4.0, 1e-6, 1e-9, 1);
+  EXPECT_EQ(once.dx, 0.3933350965711688);
+  EXPECT_EQ(once.dy, 2.522904895419384e-08);
+  EXPECT_EQ(once.dtheta, -3.3494029464157076e-08);
 }
 
 TEST(Ndt, UpdateEmitsGaugeThenPosesWithoutCov) {
@@ -241,10 +233,10 @@ TEST(Ndt, RunOnScenarioIsRegistrationNotOdometry) {
   // Every composed pose pinned to the exact double (the twists ride inside them).
   const std::array<std::array<double, 3>, 5> pins{
       {{1.75, 1.75, 0.0},
-       {1.9938614253006162, 1.7485465123669501, 0.0019442557789731546},
-       {2.2148091162733996, 1.8312591245115464, -0.05973331507934694},
-       {2.450363965729009, 1.789030019919816, -0.041422709877410674},
-       {2.707779875481148, 1.7391449950498663, -0.010721669321791652}}};
+       {1.99090098004729, 1.7370258536363223, 0.006335029346418913},
+       {2.2752171699808086, 1.7735684756510952, -0.01759260348437234},
+       {2.5309462865746277, 1.7751116127010225, -0.018190080612316903},
+       {2.7943020575090705, 1.7810415915391076, -0.03128009975603651}}};
   for (size_t k = 0; k < 5; ++k) {
     std::array<double, 3> p = parse_triple(lines[2 * k + 1], "\"pose\":");
     EXPECT_EQ(p[0], pins[k][0]);
@@ -260,7 +252,7 @@ TEST(Ndt, RunOnScenarioIsRegistrationNotOdometry) {
     total += dx * dx + dy * dy;
   }
   const double ate = std::sqrt(total / static_cast<double>(result.poses.size()));
-  EXPECT_EQ(ate, 0.05247606452360631);
+  EXPECT_EQ(ate, 0.03451671419572298);
 
   // RPE: per-step pose_minus errors (componentwise — dθ is NOT wrapped), pinned.
   double total_r = 0.0;
@@ -273,7 +265,7 @@ TEST(Ndt, RunOnScenarioIsRegistrationNotOdometry) {
     total_r += dx * dx + dy * dy + dt * dt;
   }
   EXPECT_EQ(std::sqrt(total_r / static_cast<double>(result.poses.size() - 1)),
-            0.06183302900652463);
+            0.030795203259802114);
 
   // The estimator never reads Step.odom: a σ that would swamp any odometry model
   // changes NOTHING here, bit for bit.

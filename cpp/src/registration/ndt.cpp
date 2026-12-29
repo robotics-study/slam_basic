@@ -6,14 +6,8 @@
 #include "slam/core/geometry.hpp"
 #include "slam/core/libm.hpp"
 
-// Bit-identical mirror of the Python module. cos/sin PAIRS on one argument (the
-// current estimate's heading) route through core/libm.hpp (see there for why); exp
-// binds directly to libSystem's scalar _exp — probe-verified bit-identical to
-// CPython's math.exp across 40k inputs spanning the score's exponent domain
-// (including the denormal underflow tail), because no pair fold exists for it, just
-// like atan2/log. floor is a hardware instruction and exact by construction. Every
-// float op rounds exactly where the Python line does: individual multiply/add/subtract,
-// no fusion (-ffp-contract=off).
+// Mirrors the Python module operation by operation. cos and sin go through core/libm.hpp (see
+// there); exp, sqrt and floor give the same bits as CPython.
 
 namespace slam::registration {
 
@@ -25,24 +19,34 @@ using slam::core::Step;
 using slam::core::TraceRecorder;
 using slam::core::Twist;
 
-std::map<std::pair<int, int>, CellDist> build_ndt(const std::vector<Point>& points,
-                                                  double cell_size) {
-  // Bucket in scan order (insertion order in Python; here a keyed map — per-bucket
-  // sums are independent, so bucket ORDER cannot change a single bit), then fit one
-  // distribution per cell with ascending sums — plain += accumulation, which is what
-  // the Python side runs too: it deliberately avoids the builtin sum(), because from
-  // CPython 3.12 (gh-100425) that is Neumaier COMPENSATED summation, a different
-  // arithmetic expression that lands ulps off these left-to-right sums.
+namespace {
+
+// Smallest ratio of the two eigenvalues of S.
+constexpr double kMinRatio = 0.001;
+
+// S = [xx, xy, yy] with its smaller eigenvalue raised to kMinRatio of the larger one.
+std::array<double, 3> bounded(double sxx, double sxy, double syy) {
+  const double middle = (sxx + syy) / 2.0;
+  const double half = (sxx - syy) / 2.0;
+  const double radius = std::sqrt(half * half + sxy * sxy);
+  const double large = middle + radius, small = middle - radius;
+  if (small >= kMinRatio * large) return {sxx, sxy, syy};
+  // (large I - S) / (large - small) projects onto the eigenvector of the smaller eigenvalue.
+  const double add = (kMinRatio * large - small) / (large - small);
+  return {sxx + add * (large - sxx), sxy - add * sxy, syy + add * (large - syy)};
+}
+
+std::pair<int, int> cell_of(double x, double y, const NdtGrid& grid, double cell_size) {
+  return {static_cast<int>(std::floor((x + grid.shift_x) / cell_size)),
+          static_cast<int>(std::floor((y + grid.shift_y) / cell_size))};
+}
+
+void fill(NdtGrid& grid, const std::vector<Point>& points, double cell_size) {
   std::map<std::pair<int, int>, std::vector<Point>> buckets;
-  for (const Point& p : points) {
-    buckets[{static_cast<int>(std::floor(p.x / cell_size)),
-             static_cast<int>(std::floor(p.y / cell_size))}]
-        .push_back(p);
-  }
-  std::map<std::pair<int, int>, CellDist> dists;
+  for (const Point& p : points) buckets[cell_of(p.x, p.y, grid, cell_size)].push_back(p);
   for (const auto& [key, pts] : buckets) {
     const double n = static_cast<double>(pts.size());
-    if (pts.size() < 3) continue;  // a 2-point cluster cannot span the plane
+    if (pts.size() < 3) continue;
     double mx = 0.0, my = 0.0;
     for (const Point& p : pts) {
       mx += p.x;
@@ -58,38 +62,43 @@ std::map<std::pair<int, int>, CellDist> build_ndt(const std::vector<Point>& poin
       syy += dy * dy;
       sxy += dx * dy;
     }
-    const double det = sxx * syy - sxy * sxy;
-    if (det == 0.0) continue;  // strictly degenerate — not a measurement of that axis
-    dists[key] = CellDist{mx, my, sxx, sxy, syy, det};
+    if (sxx + syy == 0.0) continue;  // all points coincide
+    const auto [xx, xy, yy] = bounded(sxx, sxy, syy);
+    grid.cells[key] = CellDist{mx, my, xx, xy, yy, xx * yy - xy * xy};
   }
-  return dists;
 }
 
-double ndt_score(const std::vector<Point>& source,
-                 const std::map<std::pair<int, int>, CellDist>& dists, double cell_size,
-                 double ax, double ay, double ang) {
-  // score(a): raw sum of Gaussians in scan order; a point landing in a cell with
-  // no distribution contributes exactly 0. m = q^T S^-1 q evaluated as (dxq*u1 +
-  // dyq*u2)/2 with u = S^-1 q — the same expression the gradient differentiates.
+}  // namespace
+
+std::vector<NdtGrid> build_ndt(const std::vector<Point>& points, double cell_size) {
+  const double half = cell_size / 2.0;
+  std::vector<NdtGrid> grids{{0.0, 0.0, {}}, {half, 0.0, {}}, {0.0, half, {}}, {half, half, {}}};
+  for (NdtGrid& grid : grids) fill(grid, points, cell_size);
+  return grids;
+}
+
+double ndt_score(const std::vector<Point>& source, const std::vector<NdtGrid>& grids,
+                 double cell_size, double ax, double ay, double ang) {
   double s = 0.0;
   const double c = slam::core::libm_cos(ang);  // cos first — fixed order
   const double sn = slam::core::libm_sin(ang);
   for (const Point& q : source) {  // ascending scan order — fixed
     const double x = c * q.x - sn * q.y + ax;
     const double y = sn * q.x + c * q.y + ay;
-    const auto it = dists.find({static_cast<int>(std::floor(x / cell_size)),
-                                static_cast<int>(std::floor(y / cell_size))});
-    if (it == dists.end()) continue;  // no distribution here — contributes exactly 0
-    const CellDist& d = it->second;
-    const double mx = d[0], my = d[1], sxx = d[2], sxy = d[3], syy = d[4], det = d[5];
-    const double ixx = syy / det;  // S^-1 = adj(S)/det(S), raw scatter
-    const double iyy = sxx / det;
-    const double ixy = -sxy / det;
-    const double dxq = x - mx;
-    const double dyq = y - my;
-    const double u1 = ixx * dxq + ixy * dyq;
-    const double u2 = ixy * dxq + iyy * dyq;
-    s += std::exp(-(dxq * u1 + dyq * u2) / 2.0);
+    for (const NdtGrid& grid : grids) {
+      const auto it = grid.cells.find(cell_of(x, y, grid, cell_size));
+      if (it == grid.cells.end()) continue;
+      const CellDist& d = it->second;
+      const double mx = d[0], my = d[1], sxx = d[2], sxy = d[3], syy = d[4], det = d[5];
+      const double ixx = syy / det;
+      const double iyy = sxx / det;
+      const double ixy = -sxy / det;
+      const double dxq = x - mx;
+      const double dyq = y - my;
+      const double u1 = ixx * dxq + ixy * dyq;
+      const double u2 = ixy * dxq + iyy * dyq;
+      s += std::exp(-(dxq * u1 + dyq * u2) / 2.0);
+    }
   }
   return s;
 }
@@ -98,7 +107,7 @@ slam::core::Twist ndt_step(const std::vector<Point>& source, const std::vector<P
                            double cell_size, double lam0, double eps, int max_iters) {
   // Empty on either side: no field or nothing to score — the identity twist exactly.
   if (source.empty() || target.empty()) return Twist{0.0, 0.0, 0.0};
-  const auto dists = build_ndt(target, cell_size);
+  const auto grids = build_ndt(target, cell_size);
   double ax = 0.0, ay = 0.0, ang = 0.0;
   for (int it = 0; it < max_iters; ++it) {
     std::array<double, 3> g{0.0, 0.0, 0.0};
@@ -108,38 +117,39 @@ slam::core::Twist ndt_step(const std::vector<Point>& source, const std::vector<P
     for (const Point& q : source) {  // ascending scan order — fixed
       const double x = ca * q.x - sa * q.y + ax;
       const double y = sa * q.x + ca * q.y + ay;
-      const auto found = dists.find({static_cast<int>(std::floor(x / cell_size)),
-                                     static_cast<int>(std::floor(y / cell_size))});
-      if (found == dists.end()) continue;
-      const CellDist& d = found->second;
-      const double mx = d[0], my = d[1], sxx = d[2], sxy = d[3], syy = d[4], det = d[5];
-      const double ixx = syy / det;  // S^-1 = adj(S)/det(S), raw scatter
-      const double iyy = sxx / det;
-      const double ixy = -sxy / det;
-      const double dxq = x - mx;
-      const double dyq = y - my;
-      const double u1 = ixx * dxq + ixy * dyq;
-      const double u2 = ixy * dxq + iyy * dyq;
-      const double e = std::exp(-(dxq * u1 + dyq * u2) / 2.0);
-      const double j3x = -sa * q.x - ca * q.y;
-      const double j3y = ca * q.x - sa * q.y;
-      const double qddx = -(ca * q.x - sa * q.y);
-      const double qddy = -(sa * q.x + ca * q.y);
-      const double u3 = j3x * u1 + j3y * u2;
-      const double w11 = ixx, w12 = ixy, w22 = iyy;
-      const double w13 = ixx * j3x + ixy * j3y;
-      const double w23 = ixy * j3x + iyy * j3y;
-      const double w33 = (qddx * u1 + qddy * u2) +
-                         (j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y));
-      g[0] += e * u1;
-      g[1] += e * u2;
-      g[2] += e * u3;
-      h[0][0] += e * (-u1 * u1 + w11);
-      h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12);
-      h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13);
-      h[1][1] += e * (-u2 * u2 + w22);
-      h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23);
-      h[2][2] += e * (-u3 * u3 + w33);
+      for (const NdtGrid& grid : grids) {
+        const auto found = grid.cells.find(cell_of(x, y, grid, cell_size));
+        if (found == grid.cells.end()) continue;
+        const CellDist& d = found->second;
+        const double mx = d[0], my = d[1], sxx = d[2], sxy = d[3], syy = d[4], det = d[5];
+        const double ixx = syy / det;
+        const double iyy = sxx / det;
+        const double ixy = -sxy / det;
+        const double dxq = x - mx;
+        const double dyq = y - my;
+        const double u1 = ixx * dxq + ixy * dyq;
+        const double u2 = ixy * dxq + iyy * dyq;
+        const double e = std::exp(-(dxq * u1 + dyq * u2) / 2.0);
+        const double j3x = -sa * q.x - ca * q.y;
+        const double j3y = ca * q.x - sa * q.y;
+        const double qddx = -(ca * q.x - sa * q.y);
+        const double qddy = -(sa * q.x + ca * q.y);
+        const double u3 = j3x * u1 + j3y * u2;
+        const double w11 = ixx, w12 = ixy, w22 = iyy;
+        const double w13 = ixx * j3x + ixy * j3y;
+        const double w23 = ixy * j3x + iyy * j3y;
+        const double w33 = (qddx * u1 + qddy * u2) +
+                           (j3x * (ixx * j3x + ixy * j3y) + j3y * (ixy * j3x + iyy * j3y));
+        g[0] += e * u1;
+        g[1] += e * u2;
+        g[2] += e * u3;
+        h[0][0] += e * (-u1 * u1 + w11);
+        h[0][1] = h[1][0] = h[0][1] + e * (-u1 * u2 + w12);
+        h[0][2] = h[2][0] = h[0][2] + e * (-u1 * u3 + w13);
+        h[1][1] += e * (-u2 * u2 + w22);
+        h[1][2] = h[2][1] = h[1][2] + e * (-u2 * u3 + w23);
+        h[2][2] += e * (-u3 * u3 + w33);
+      }
     }
     // λ doubles from lam0 while any Sylvester leading principal minor of H + λI is ≤ 0
     // (terminates: every entry of H is finite).
@@ -171,10 +181,10 @@ slam::core::Twist ndt_step(const std::vector<Point>& source, const std::vector<P
                          a_mat[0][2] * (a_mat[1][0] * a_mat[2][1] - a_mat[1][1] * a_mat[2][0]);
       step[k] = num / det;
     }
-    const double s_cur = ndt_score(source, dists, cell_size, ax, ay, ang);
+    const double s_cur = ndt_score(source, grids, cell_size, ax, ay, ang);
     double d0 = step[0], d1 = step[1], d2 = step[2];
     while (true) {  // strict improvement or fixed point — halving is exact in binary
-      if (ndt_score(source, dists, cell_size, ax + d0, ay + d1, ang + d2) > s_cur) break;
+      if (ndt_score(source, grids, cell_size, ax + d0, ay + d1, ang + d2) > s_cur) break;
       if (std::fmax(std::fabs(d0), std::fmax(std::fabs(d1), std::fabs(d2))) <= eps) {
         return Twist{ax, ay, ang};  // fixed point: no halving level improves
       }

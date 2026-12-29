@@ -491,7 +491,7 @@ const GicpPage = () => {
                         The pose keeps its initial value in the remaining directions. For consecutive scans this value is the
                         motion of the previous pair, so the robot is assumed to keep its velocity along the corridor. If
                         odometry or an IMU is available, its prediction is used instead. The page{" "}
-                        <PageLink slug="ndt"/> bounds a direction by a fixed eigenvalue in the same situation, and Gelfand et
+                        <PageLink slug="ndt"/> adds a multiple of the identity to the matrix in such a case, and Gelfand et
                         al. (2003) use the same eigenvectors to choose which points to align.
                     </p>
                     <p>
@@ -526,7 +526,7 @@ const GicpPage = () => {
                 ko={<>
                     <p>
                         나머지 방향에서는 pose가 초기값을 유지한다. 연속한 스캔에서 초기값은 직전 쌍의 움직임이므로, 로봇이 복도 방향의 속도를 유지한다고 가정하는 셈이다. odometry나 IMU가 있으면 그 예측을 쓴다.{" "}
-                        <PageLink slug="ndt"/>에서는 같은 상황에서 eigenvalue의 하한을 정한다. Gelfand et al.(2003)은 같은 eigenvector로 어느 점을 정렬에 쓸지 고른다.
+                        <PageLink slug="ndt"/>에서는 이런 경우 행렬에 단위행렬의 배수를 더한다. Gelfand et al.(2003)은 같은 eigenvector로 어느 점을 정렬에 쓸지 고른다.
                     </p>
                     <p>
                         <InlineMath math="\lambda_{\min}"/>으로 알 수 있는 것은 residual마다 다르다. point-to-point의 병진 블록은 어떤 장면에서도 <InlineMath math="\sum_i w_i I/\sigma^2 = \Lambda I"/>다.

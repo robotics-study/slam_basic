@@ -10,47 +10,32 @@
 #include "slam/core/estimator.hpp"
 #include "slam/core/types.hpp"
 
-// ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) run as pairwise
-// scan matching: the registration section's second member — where
-// ICP matched point to point, NDT never matches anything. The reference scan is
-// compiled into a per-cell set of normal distributions and the arriving scan is SCORED
-// against those distributions directly; no point correspondence is computed. The C++
-// mirror of python/slam/registration/ndt.py, operation for operation.
-//
-// THE FIELD: target points bucket into cells keyed by (floor(x/cell), floor(y/cell)) in
-// scan order; a cell with fewer than 3 points carries no distribution at all, and one
-// whose scatter determinant is EXACTLY 0.0 carries none either. Every remaining cell
-// stores mu = (1/n) sum x_j and the RAW scatter S = sum (x_j − mu)(x_j − mu)^T —
-// deliberately not divided by n. The paper uses S/n; the raw scatter makes each
-// Gaussian sqrt(n) times wider, which measured better on this scenario. The score sums
-// exp(−m/2) per source point with m = q^T S^-1 q, q = R(phi)x + t − mu, a = (t, phi).
-//
-// THE SOLVE: f = −score; g_j = sum E·u_j and H_jk = sum E(−u_j u_k + W_jk) accumulate
-// in scan order; the step solves (H + λI)Δ = −g by cofactor expansion along row 0, λ
-// doubling from lam0 while any Sylvester leading principal minor is ≤ 0; Δ is accepted
-// only on STRICT score improvement, halving (exact in binary) until it improves or
-// max|Δ| ≤ eps forces a fixed point. Empty input on either side returns the identity
-// twist — no information, no motion.
+// ndt — Normal Distributions Transform (Biber & Strasser, IROS 2003) as pairwise scan matching,
+// the C++ mirror of python/slam/registration/ndt.py, operation for operation. The reference scan
+// is summarized by one normal distribution per cell of four overlapping grids, and the arriving
+// scan is scored against them without pairing points. The model and the damped Newton solver
+// are described in the Python module.
 
 namespace slam::registration {
 
-// One cell's distribution: (mu_x, mu_y, Sxx, Sxy, Syy, det S) — mean normalized by n,
-// scatter RAW; a cell is absent from the map when it holds fewer than 3 points or its
-// scatter determinant is exactly 0.0. Keyed by (floor(x/cell), floor(y/cell)); lookup
-// order never matters (every lookup is keyed), only the SCAN-order sums are fixed.
+// One cell's distribution: (mu_x, mu_y, Sxx, Sxy, Syy, det S). The smaller eigenvalue of the
+// scatter S is at least 0.001 of the larger one.
 using CellDist = std::array<double, 6>;
 
-// Bucket `points` (scan order) and fit one distribution per cell — ascending sums in
-// insertion order, exactly like the Python dict iteration it mirrors.
-std::map<std::pair<int, int>, CellDist> build_ndt(const std::vector<slam::core::Point>& points,
-                                                  double cell_size);
+// One of the four overlapping grids, keyed by (floor((x + shift_x)/cell), floor((y + shift_y)/cell)).
+struct NdtGrid {
+  double shift_x, shift_y;
+  std::map<std::pair<int, int>, CellDist> cells;
+};
 
-// score(a): raw sum of Gaussians, one per source point, in scan order; a point
-// landing in a cell with no distribution contributes exactly 0. The quadratic form is
-// (dxq*u1 + dyq*u2)/2 with u = S^-1 q — the same expression the gradient differentiates.
-double ndt_score(const std::vector<slam::core::Point>& source,
-                 const std::map<std::pair<int, int>, CellDist>& dists, double cell_size,
-                 double ax, double ay, double ang);
+// The grids shifted by half a cell in x, in y and in both. A cell with fewer than 3 points
+// stores no distribution, and neither does one whose points all coincide.
+std::vector<NdtGrid> build_ndt(const std::vector<slam::core::Point>& points, double cell_size);
+
+// score(a): sum of the Gaussians over the source points and the grids. A point in a cell without
+// a distribution contributes 0.
+double ndt_score(const std::vector<slam::core::Point>& source, const std::vector<NdtGrid>& grids,
+                 double cell_size, double ax, double ay, double ang);
 
 // One NDT solve: the SE(2) element carrying `source` onto the field of `target`. Fixed
 // order (see the module comment): scan-order accumulation, λ-doubling on the Sylvester
