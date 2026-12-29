@@ -1,10 +1,9 @@
 """dbscan tests — density clustering, pinned bit-for-bit.
 
 The unit tests pin what the algorithm IS: a CLOSED ball (a point exactly eps away
-is a neighbor), min_pts counting itself, noise that stays noise (a point visited
-before any cluster reaches it is not taken over by a later cluster, unlike in the
-paper's ExpandCluster), and ids that follow DISCOVERY order (ascending seed index), not
-spatial order.
+is a neighbor), min_pts counting itself, noise points that a later cluster claims as
+border points, and ids that follow DISCOVERY order (ascending seed index), not spatial
+order.
 
 The scenario run pins the whole run on blobs01_line: three single-cell
 blobs become three clusters whose ids are the GT list order, every estimated pose is
@@ -53,35 +52,45 @@ def test_closed_ball_and_self_counting() -> None:
     """A point exactly eps away IS a neighbor (dx² + dy² ≤ eps² — closed ball, no
     sqrt anywhere) and the neighborhood counts its center itself. Four collinear
     points one unit apart at eps = 1.0: p0's neighborhood is {p0, p1} — two points,
-    below min_pts 3 — so p0 is noise; p1 sees {p0, p1, p2} (distance EXACTLY 1.0
-    counts) and seeds the only cluster."""
+    below min_pts 3 — so p0 is labeled noise; p1 sees {p0, p1, p2} (distance EXACTLY 1.0
+    counts), seeds the only cluster and claims p0 as a border point."""
     pts = ((0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0))
-    assert dbscan_cluster(pts, 1.0, 3) == [[(1.0, 0.0), (2.0, 0.0), (3.0, 0.0)]]
+    assert dbscan_cluster(pts, 1.0, 3) == [[(1.0, 0.0), (0.0, 0.0), (2.0, 0.0), (3.0, 0.0)]]
     # One point below the threshold: no core anywhere, so NO cluster at all —
     # empty input and sub-threshold input both yield the empty list.
     assert dbscan_cluster(((0.0, 0.0), (1.0, 0.0)), 1.0, 3) == []
     assert dbscan_cluster((), 1.0, 3) == []
 
 
-def test_noise_is_sticky_by_visit_order() -> None:
-    """Noise labels are final here. (0,0) is visited while its neighborhood holds only
-    2 < 3 points, so it becomes NOISE, and it stays NOISE although it lies exactly eps
-    from (1,0), the core point that seeds the next cluster. The paper's ExpandCluster
-    would add it as a border point. The result therefore depends on the visit order:
-    if (1,0) came before (0,0), the cluster would reach (0,0) first and include it."""
+def test_a_noise_point_becomes_a_border_point() -> None:
+    """(0,0) is visited first and labeled noise, since its neighborhood holds 2 < 3 points.
+    (1,0) is a core point at distance eps and takes it into its cluster. (5,0) is reached by
+    no core point and stays noise."""
     assert dbscan_cluster(((5.0, 0.0), (0.0, 0.0), (1.0, 0.0), (2.0, 0.0)), 1.0, 3) == [
-        [(1.0, 0.0), (2.0, 0.0)]
+        [(1.0, 0.0), (0.0, 0.0), (2.0, 0.0)]
     ]
+
+
+def test_a_shared_border_point_goes_to_the_cluster_found_first() -> None:
+    """The worked example of the page: 2 lies within eps of the core points 1 and 3."""
+    line = tuple((x, 0.0) for x in (0.0, 0.5, 1.0, 2.0, 3.0, 3.5, 4.0, 6.0))
+    ascending = [sorted(x for x, _ in c) for c in dbscan_cluster(line, 1.0, 4)]
+    descending = [sorted(x for x, _ in c) for c in dbscan_cluster(line[::-1], 1.0, 4)]
+    assert ascending == [[0.0, 0.5, 1.0, 2.0], [3.0, 3.5, 4.0]]
+    assert descending == [[2.0, 3.0, 3.5, 4.0], [0.0, 0.5, 1.0]]
 
 
 def test_ids_follow_discovery_order_not_space() -> None:
     """Cluster ids are the ascending index of each cluster's first core point — not
     any spatial order. The RIGHT-hand triple comes first in the input list, so it
-    earns id 0 and the left-hand pair (whose own seed is visited later) earns id 1;
+    earns id 0 and the left-hand triple (whose own seed is visited later) earns id 1;
     each cluster's members keep their append order (seed first)."""
     pts = ((5.0, 0.0), (6.0, 0.0), (7.0, 0.0), (0.0, 0.0), (0.0, 1.0), (0.0, 2.0))
     got = dbscan_cluster(pts, 1.0, 3)
-    assert got == [[(6.0, 0.0), (7.0, 0.0)], [(0.0, 1.0), (0.0, 2.0)]]
+    assert got == [
+        [(6.0, 0.0), (5.0, 0.0), (7.0, 0.0)],
+        [(0.0, 1.0), (0.0, 0.0), (0.0, 2.0)],
+    ]
 
 
 def test_run_on_scenario_landmarks_come_from_points() -> None:
@@ -111,8 +120,8 @@ def test_run_on_scenario_landmarks_come_from_points() -> None:
     assert all([e["id"] for e in le["estimated"]] == [0, 1, 2] for le in les)
     t0 = [(e["x"], e["y"]) for e in les[0]["estimated"]]
     assert t0 == [
-        (4.493887564731294, 1.2896867167788368),   # A — face x ≈ 4.5, center is 4.75
-        (6.005154080104347, 1.795749986472559),     # B — dead-ahead face at x = 6.0
+        (4.496816717912168, 1.255689254704506),   # A — face x ≈ 4.5, center is 4.75
+        (6.002254623596696, 1.7499984355754141),     # B — dead-ahead face at x = 6.0
         (4.50441122289002, 2.2452803504816274),     # C — mirror of A across y = 1.75
     ]
 
@@ -147,7 +156,7 @@ def test_run_consumes_odometry_unlike_registration() -> None:
     metrics = evaluate(result, episode)
     assert metrics["ate_rmse"] == 12.878164352825113
     assert metrics["rpe_rmse"] == 6.941842126318921
-    assert metrics["landmark_rmse"] == 0.2513611765791011
+    assert metrics["landmark_rmse"] == 0.24889625416591638
 
 
 def _scenario():

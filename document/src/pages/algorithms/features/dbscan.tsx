@@ -371,7 +371,10 @@ const DbscanPage = () => {
                         paper visits the points in some order and gives it to the cluster found first: with ascending
                         order the clusters are {'{'}0, 0.5, 1, 2{'}'} and {'{'}3, 3.5, 4{'}'}, with means 0.875 and
                         3.5. With descending order they are {'{'}2, 3, 3.5, 4{'}'} and {'{'}0, 0.5, 1{'}'}, with means
-                        3.125 and 0.5. One border point shifts both landmarks by 0.375 m if the unit is a meter.
+                        3.125 and 0.5. One border point shifts both landmarks by 0.375 m if the unit is a meter. In ascending order 0
+                        and 0.5 are visited before the core point 1 and are first labeled noise. The cluster of 1 then
+                        takes them in as border points. Cluster ids follow the index of the first core point of each
+                        cluster, not its position in space.
                     </p>
                 </>}
                 ko={<>
@@ -380,37 +383,12 @@ const DbscanPage = () => {
                         않다. cluster는 {'{'}0, 0.5, 1, 2{'}'}와 {'{'}2, 3, 3.5, 4{'}'}이고, 점 2는 양쪽 모두의 border point다. 논문의
                         알고리즘은 점을 어떤 순서로 방문하면서 이 점을 먼저 발견한 cluster에 준다. 오름차순이면 {'{'}0, 0.5, 1, 2{'}'}와 {'{'}3, 3.5,
                         4{'}'}이고 평균은 0.875와 3.5다. 내림차순이면 {'{'}2, 3, 3.5, 4{'}'}와 {'{'}0, 0.5, 1{'}'}이고 평균은 3.125와
-                        0.5다. 단위가 미터라면 border point 하나 때문에 두 landmark가 모두 0.375 m씩 움직인다.
+                        0.5다. 단위가 미터라면 border point 하나 때문에 두 landmark가 모두 0.375 m씩 움직인다. 오름차순에서는 0과 0.5를 core point 1보다 먼저 방문하므로 일단
+                        noise로 표시한다. 그 뒤 1의 cluster가 확장되면서 두 점을 border point로 넣는다. cluster id는 공간상의 위치가 아니라 각 cluster에서 처음
+                        방문한 core point의 인덱스 순서를 따른다.
                     </p>
                 </>}
             />
-            <h3>{t("Difference from the Paper", "논문과 다른 점")}</h3>
-            <T
-                en={<>
-                    <p>
-                        This implementation differs from the paper in one respect. In the paper, a point labeled noise
-                        can later be added to a cluster as a border point when a core point reaches it. Here{" "}
-                        <em>a noise label is final</em>. In the example, ascending order visits 0 and 0.5 before the
-                        core point 1 and labels them noise, so the clusters are {'{'}1, 2{'}'} and {'{'}3, 3.5,
-                        4{'}'}. In descending order 4 and 3.5 are lost in the same way, and the clusters are {'{'}3,
-                        2{'}'} and {'{'}1, 0.5, 0{'}'}. The core points and their grouping are the same in both
-                        versions. Only border points visited early are left out, which matters little for a dense scan
-                        and simplifies the code. Cluster ids follow the index of the first core point of each cluster,
-                        not its position in space.
-                    </p>
-                </>}
-                ko={<>
-                    <p>
-                        이 구현은 논문과 한 가지가 다르다. 논문에서는 noise로 표시된 점도 나중에 core point에서 닿으면 border point로 cluster에 들어간다.
-                        여기서는 <em>한번 noise로 표시하면 바꾸지 않는다</em>. 위 예제를 오름차순으로 돌리면 core point 1보다 먼저 방문한 0과 0.5가 noise로
-                        표시되어 cluster가 {'{'}1, 2{'}'}와 {'{'}3, 3.5, 4{'}'}가 된다. 내림차순이면 같은 이유로 4와 3.5가 빠져 {'{'}3,
-                        2{'}'}와 {'{'}1, 0.5, 0{'}'}이 된다. core point와 그 묶음은 두 방식에서 같다. 일찍 방문한 border point만 빠지는 것이며,
-                        스캔이 조밀하면 영향이 작고 코드는 단순해진다. cluster id는 공간상의 위치가 아니라 각 cluster에서 처음 방문한 core point의 인덱스 순서를
-                        따른다.
-                    </p>
-                </>}
-            />
-
             <h2>{t("Choosing ε and min_pts", "ε과 min_pts 정하기")}</h2>
             <T
                 en={<>
@@ -780,20 +758,19 @@ const DbscanPage = () => {
                     <InlineMath math="s_x/s_y"/>도 내보내지 않는다. landmark마다 covariance를 추정하는 일은 filter_based 섹션에서 한다.
                 </p>}
             />
-            <Pseudocode code={`cluster(points, eps, min_pts):                                   # after Ester et al.; noise labels are final here
+            <Pseudocode code={`cluster(points, eps, min_pts):                                   # after Ester et al.
     labels ← UNVISITED for all points
     for i ascending:
         if labels[i] ≠ UNVISITED: continue                         # already a member or noise
         N ← {j : dx² + dy² ≤ eps²}                                 # closed ball; the point counts itself
-        if |N| < min_pts: labels[i] ← NOISE; continue
+        if |N| < min_pts: labels[i] ← NOISE; continue               # may still become a border point
         k ← next id; members ← [p_i]; labels[i] ← k                # id = order of discovery
         j ← 0
         while j < |N|:                                             # N grows during the loop
             q ← N[j]; j ← j + 1
-            if labels[q] ≠ UNVISITED: continue                     # the paper would add a NOISE point here
-            N_q ← neighborhood(q)
-            if |N_q| ≥ min_pts:                                    # only a core point extends the cluster
-                append every still-UNVISITED m ∈ N_q to N, ascending
+            if labels[q] is a cluster id: continue
+            if labels[q] = UNVISITED and |neighborhood(q)| ≥ min_pts:
+                append every m ∈ neighborhood(q) without a cluster id to N   # only a core point extends
             labels[q] ← k; members.append(p_q)                     # core or border point joins
     return clusters                                                # noise points are left out
 
@@ -814,7 +791,7 @@ run(step):
                         center counts toward min_pts.</li>
                     <li><strong>Pose.</strong> It is the start pose composed with odometry, so the result depends on the odometry. Rebuilding the episode
                         with <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/> scatters the accumulated points into 33 clusters instead of three. ATE
-                        becomes 12.878. The landmark_rmse of 0.2514 looks harmless only because it is computed over matching ids.</li>
+                        becomes 12.878. The landmark_rmse of 0.2489 looks harmless only because it is computed over matching ids.</li>
                     <li><strong>Output.</strong> The pose, followed by the landmark list, both without uncertainty.</li>
                 </ol>}
                 ko={<ol>
@@ -824,7 +801,7 @@ run(step):
                         min_pts에 포함해 센다.</li>
                     <li><strong>Pose.</strong> start pose에 odometry를 합성한 값이므로 결과가 odometry에 의존한다. 같은 에피소드를{" "}
                         <InlineMath math="\sigma_{xy} = \sigma_\theta = 5"/>로 다시 만들면 쌓인 점들이 흩어져 cluster가 세 개가 아니라 33개가 되고 ATE는
-                        12.878이 된다. landmark_rmse가 0.2514로 멀쩡해 보이는 것은 id가 일치하는 landmark로만 계산하기 때문이다.</li>
+                        12.878이 된다. landmark_rmse가 0.2489로 멀쩡해 보이는 것은 id가 일치하는 landmark로만 계산하기 때문이다.</li>
                     <li><strong>출력.</strong> pose를 먼저, landmark 목록을 다음에 내보낸다. 둘 다 불확실성은 없다.</li>
                 </ol>}
             />

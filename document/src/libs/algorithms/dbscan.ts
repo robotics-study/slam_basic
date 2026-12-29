@@ -4,7 +4,7 @@
 // 만드는 방법을 보인다. JS 산술은 libm과 ulp 단위로 다를 수 있어서(사이트 문서의 사실)
 // 브라우저 실행은 Python/C++과 비트 단위로 같지 않다 — 패리티 체커의 허용 오차(1e-9) 안에서 같다. 그래서 이 파일은 연산 순서를 그대로 미러한다:
 // 오름차순 인덱스 방문, 닫힌 공(dx²+dy² ≤ eps² — sqrt 없음), 자기 자신을 세는 min_pts,
-// 한번 NOISE면 끝까지 NOISE(논문의 ExpandCluster는 이런 점도 cluster에 넣는다),
+// NOISE로 표시된 점도 core point에서 닿으면 border point로 합류,
 // 발견 순서 = id, append 순서 명시적 += 중심점.
 
 import {GridMap} from "../grid"
@@ -33,7 +33,7 @@ function neighborhood(points: Point[], i: number, epsSq: number): number[] {
 
 // DBSCAN을 점 목록 위 인덱스 순서로 돌린다. cluster는 발견 순서로 반환되고 멤버는
 // append 순서(씨앗 먼저)로 앉는다. NOISE 라벨 점은 어디에도 나타나지 않는다. 씨앗은
-// ExpandCluster보다 먼저 라벨링되고, core인 q는 자신이 아직 UNVISITED이므로 성장 목록에
+// ExpandCluster보다 먼저 라벨링되고, core인 q는 아직 cluster id가 없으므로 성장 목록에
 // 자기를 다시 append 한다 — 다시 만난 중복 항목은 건너뛴다; 둘 다 언어 간 계약의 일부다.
 export function dbscanCluster(points: Point[], eps: number, minPts: number): Point[][] {
     const n = points.length
@@ -44,7 +44,7 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
         if (labels[i] !== UNVISITED) continue // 이미 멤버이거나 이미 노이즈
         const nb = neighborhood(points, i, epsSq)
         if (nb.length < minPts) {
-            labels[i] = NOISE // 방문 시점에 드물면 끝까지 노이즈
+            labels[i] = NOISE // core point가 아니다. 나중에 cluster의 border point가 될 수 있다
             continue
         }
         const k = clusters.length // 발견 순서가 곧 id
@@ -55,11 +55,13 @@ export function dbscanCluster(points: Point[], eps: number, minPts: number): Poi
         while (j < nb.length) { // ExpandCluster: 성장하는 목록, 인덱스 포인터 — 고정
             const q = nb[j]
             j++
-            if (labels[q] !== UNVISITED) continue // 이미 멤버(두 번일 수도)이거나 노이즈
-            const qnb = neighborhood(points, q, epsSq)
-            if (qnb.length >= minPts) { // q가 core → 그 neighborhood가 seed 목록을 확장한다
-                for (const m of qnb) { // 오름차순 append; labels 는 처리 시점에 필터
-                    if (labels[m] === UNVISITED) nb.push(m)
+            if (labels[q] >= 0) continue // 이미 멤버(목록에 두 번 들어 있을 수 있다)
+            if (labels[q] === UNVISITED) { // NOISE인 점은 core가 아님을 이미 안다
+                const qnb = neighborhood(points, q, epsSq)
+                if (qnb.length >= minPts) { // q가 core → 그 neighborhood가 seed 목록을 확장한다
+                    for (const m of qnb) { // 오름차순 append; labels 는 처리 시점에 필터
+                        if (labels[m] < 0) nb.push(m)
+                    }
                 }
             }
             labels[q] = k
