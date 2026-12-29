@@ -14,6 +14,7 @@ import {inVisionWorker} from "../../../libs/visionEngines";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import ImagePlane from "../visual_geometry/ImagePlane";
+import {mountOf} from "../visual_geometry/scene";
 import {IMAGES, INNER, LapsRequest, OUTER, Proposal, Scorer} from "./lapsProblem";
 
 // 복도를 두 바퀴 도는 로봇이 loop closure를 찾는다. 점수의 threshold와 두 확인 절차를 바꾸며 precision과 recall을 본다.
@@ -48,7 +49,7 @@ const LapsDemo = () => {
     const [threshold, setThreshold] = useState(THRESHOLDS.words)
     const [streak, setStreak] = useState(1)
     const [inliers, setInliers] = useState(0)
-    const {box, shown, playing, toggle, seek} = usePlayback(IMAGES - 1, 160)
+    const {box, shown, playing, toggle, seek} = usePlayback(IMAGES - 1, 400)
 
     const proposals = laps?.proposals[scorer]
     const passes = (p: Proposal) => p.image >= 0 && p.streak >= streak && p.inliers >= inliers
@@ -76,7 +77,7 @@ const LapsDemo = () => {
         return {
             ...still,
             path: path.length > 1 && {kind: "lines", pairs: chain(path), width: 0.06, color: palette.particle},
-            robot: {kind: "robot", pose: lift(pose), walked: shown, color: palette.gt},
+            robot: {kind: "robot", pose: lift(pose), walked: shown, color: palette.gt, mast: mountOf(CAMERA)},
             camera: {kind: "lines", pairs: frustum(cameraPose(lift(pose), CAMERA), CAMERA, 0.9), width: 0.03, color: palette.landmark},
             right: arcs(true), wrong: arcs(false),
         }

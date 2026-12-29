@@ -10,7 +10,7 @@ import {useTheme} from "../../../libs/useTheme";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
 import {BundleRun, Cell, Knobs, paramsOf, pose, START} from "./bundleProblem";
-import {useRoom, wallsOf} from "./scene";
+import {mountOf, useRoom, wallsOf} from "./scene";
 
 // 방을 도는 로봇의 카메라 pose와 점을 틀어 놓고 bundle adjustment가 iteration마다 되돌리는 모습을 본다. 아래의 행렬은 같은
 // 문제의 H와, 점을 소거한 뒤 카메라 사이에 남는 S다.
@@ -68,7 +68,7 @@ const BundleDemo = () => {
         const moved = points.map((p, j): [Vec3, Vec3] => [p, run.truth.points[j]])
         return {
             ...wallsOf(room.grid, palette.wall),
-            robot: {kind: "robot", pose: pose(run.truth.poses.length - 1), walked: 0, color: palette.gt},
+            robot: {kind: "robot", pose: pose(run.truth.poses.length - 1), walked: 0, color: palette.gt, mast: mountOf(camera)},
             truth: {kind: "lines", pairs: run.truth.poses.flatMap((p) => frustum(p, camera, 0.3)), width: 0.02, color: palette.gt},
             path: {kind: "lines", pairs: chain(poses.map((p) => p.t)), width: 0.03, color: palette.est},
             estimate: {kind: "lines", pairs: poses.flatMap((p) => frustum(p, camera, 0.3)), width: 0.02, color: palette.est},

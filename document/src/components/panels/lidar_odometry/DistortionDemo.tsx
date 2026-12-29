@@ -11,7 +11,7 @@ import {useTheme} from "../../../libs/useTheme";
 import {useWorkerResult} from "../../../libs/useWorkerResult";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
-import {robotItem, standing} from "../inertial/scene";
+import {lidarMast, robotItem, standing} from "../inertial/scene";
 import {FIRST, SweepRun} from "./sweepProblem";
 import {CEILING, placeItems, useLidar} from "./useLidar";
 
@@ -61,7 +61,7 @@ const DistortionDemo = () => {
                     ? mixHex(palette.est, palette.wrong, Math.min(1, off[i] / SCALES[method]))
                     : mixHex(palette.particle, palette.landmark, 1 - sweep.age[i] / oldest))),
             },
-            robot: robotItem(standing(sweep.pose), sweep.walked, palette.gt),
+            robot: robotItem(standing(sweep.pose), sweep.walked, palette.gt, false, lidarMast(sweep.pose)),
         }
     }, [sweep, method, byError, palette])
 

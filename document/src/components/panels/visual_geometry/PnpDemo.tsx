@@ -14,7 +14,7 @@ import {useTr} from "../../../libs/i18n";
 import {useTheme} from "../../../libs/useTheme";
 import {Choice, Legend, Slider} from "../foundations/controls";
 import ImagePlane, {ImageCurve, ImageMark} from "./ImagePlane";
-import {normalizedOf, Room, sightsOf, useRoom, wallsOf} from "./scene";
+import {mountOf, normalizedOf, Room, sightsOf, useRoom, wallsOf} from "./scene";
 
 // 지도에 있는 3D 점과 그 상의 match로 로봇이 든 카메라의 pose를 구한다. 점 세 개로는 해가 여러 개 나오고 넷째 점이 이를
 // 가려낸다. 점이 많으면 EPnP와, RANSAC 뒤에 reprojection error를 최소화한 결과를 비교한다.
@@ -116,7 +116,7 @@ const PnpDemo = () => {
         const factor = block && cholesky(block)
         return {
             ...wallsOf(room.grid, palette.wall),
-            robot: {kind: "robot", pose: body, walked: Math.round(knobs.x / STEP) * STEP, color: palette.gt},
+            robot: {kind: "robot", pose: body, walked: Math.round(knobs.x / STEP) * STEP, color: palette.gt, mast: mountOf(camera)},
             truth: {kind: "lines", pairs: frustum(truth, camera, 0.5), width: 0.03, color: palette.gt},
             others: minimal && {kind: "lines", pairs: solutions.flatMap((s, k) => k === picked ? [] : frustum(s.pose, camera, 0.4)), width: 0.02, color: palette.mark},
             linear: linear && {kind: "lines", pairs: frustum(linear.pose, camera, 0.45), width: 0.02, color: palette.wrong},

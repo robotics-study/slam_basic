@@ -56,13 +56,33 @@ type RobotItem = Extract<SpaceItem, {kind: "robot"}>
 // 한 번에 이보다 멀리 가거나 뒤로 가면 독자가 시각을 옮긴 것이므로 사이를 걷지 않고 바로 옮긴다 (m).
 const LEAP = 1.2
 // 재생이 pose를 넘기는 간격으로 보는 가장 긴 시간(초). 이보다 오래 멈춰 있었으면 이 시간에 걸쳐 걷는다.
-const LONGEST = 0.3
+const LONGEST = 0.5
+// Go2의 등 높이 (m).
+const BACK = 0.31
+
+// 센서를 단 기둥. 위 끝의 상자가 센서다.
+class Mast {
+    readonly group = new THREE.Group()
+    private pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x64748b}))
+    private sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x334155}))
+
+    constructor() {
+        this.group.add(this.pole, this.sensor)
+    }
+
+    raise([x, y, z]: Vec3) {
+        this.pole.position.set(x, y, (BACK + z) / 2)
+        this.pole.scale.z = Math.max(z - BACK, 1e-3)
+        this.sensor.position.set(x, y, z)
+    }
+}
 
 // mesh를 받는 동안 빈 Group을 세워 두고, 받으면 그때의 item으로 채운다. 재생은 pose를 띄엄띄엄 넘기므로 직전 pose와 새 pose 사이를
 // 걸어서 잇는다.
 class Walker {
     readonly group = new THREE.Group()
     private robot: StrideRobot | null = null
+    private mast: Mast | null = null
     private from: RobotItem
     private since = 0           // 마지막 pose를 받은 뒤 지난 시간(초)
     private span = 0            // 그 pose까지 걷는 시간(초)
@@ -74,6 +94,10 @@ class Walker {
     enter(robot: StrideRobot) {
         this.robot = robot
         this.group.add(robot.group)
+        if (this.item.mast) {
+            this.mast = new Mast()
+            robot.group.add(this.mast.group)
+        }
         this.show(this.item)
         if (this.item.ghost) robot.group.traverse((o) => {
             if (!(o instanceof THREE.Mesh)) return
@@ -112,8 +136,9 @@ class Walker {
     }
 
     private draw() {
-        const {pose, walked} = this.now()
+        const {pose, walked, mast} = this.now()
         this.robot?.stand(pose, walked)
+        if (mast) this.mast?.raise(mast)
     }
 }
 

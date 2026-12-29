@@ -76,8 +76,11 @@ export function estimated(truth: Pose3, estimate: Pose3): Pose3 {
     }
 }
 
-export const robotItem = (pose: Pose3, walked: number, color: string, ghost = false): SpaceItem =>
-    ({kind: "robot", pose, walked, color, ghost})
+export const robotItem = (pose: Pose3, walked: number, color: string, ghost = false, mast?: Vec3): SpaceItem =>
+    ({kind: "robot", pose, walked, color, ghost, mast})
+
+// LiDAR를 단 기둥의 끝. 시나리오에서 IMU의 높이가 truth의 z이고 LiDAR는 그 0.1 m 위에 있다.
+export const lidarMast = (truth: Pose3): Vec3 => [0.05, 0, truth.t[2] + 0.1]
 
 // 바닥에서 height만큼 띄운 화살표. body의 x축을 가리킨다.
 export function headingArrow({r, t}: Pose3, length: number, height: number): Segment[] {

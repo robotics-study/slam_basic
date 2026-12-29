@@ -165,11 +165,12 @@ const SlamField = ({map, width, scene, cutoff, particle, onPaintCell}: SlamField
         // 지도를 아는 추정기에서는 실제 landmark가 곧 입력으로 받은 지도다.
         if (scene.algorithm === "ekf_localization")
             return {truth: {kind: "posts", points: scene.gtLandmarks, radius: 1.8 * thin, height: 0.6, color: palette.landmark}}
-        if (!marks) return {}
+        const truth: Layers[string] = {kind: "posts", points: scene.gtLandmarks, radius: 2.4 * thin, height: 0.4, color: palette.mark, opacity: 0.55}
+        if (!marks) return {truth}
         const spread = marks.estimated.flatMap(({x, y, sx, sy}): Array<[XY, XY]> =>
             sx === undefined || sy === undefined ? [] : [[[x - sx, y], [x + sx, y]], [[x, y - sy], [x, y + sy]]])
         return {
-            truth: {kind: "posts", points: scene.gtLandmarks, radius: 2.4 * thin, height: 0.4, color: palette.mark, opacity: 0.55},
+            truth,
             spread: {kind: "segments", pairs: spread, width: 1.2 * thin, color: palette.landmark},
             found: {
                 kind: "posts", points: marks.estimated.map(({x, y}): XY => [x, y]), radius: 1.3 * thin, height: 0.6,

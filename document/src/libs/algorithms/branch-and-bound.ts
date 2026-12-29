@@ -103,8 +103,10 @@ export function search(submap: Submap, pyramid: ScorePyramid, scan: Point[], gue
     const push = (nodes: NewNode[]) => {
         evaluations += nodes.length
         const scored = nodes.map((n) => ({...n, bound: pyramid.score(n.h, cells[n.a], n.i, n.j), expanded: false}))
-        visited?.push(...scored)
-        stack.push(...scored.sort((p, q) => q.bound - p.bound).reverse()) // 가장 유망한 노드가 맨 위에 온다
+        // 노드가 수만 개일 수 있어 spread로 넘기면 인자 수의 한계를 넘는다.
+        if (visited) for (const node of scored) visited.push(node)
+        // 가장 유망한 노드가 맨 위에 온다.
+        for (const node of scored.sort((p, q) => q.bound - p.bound).reverse()) stack.push(node)
     }
 
     const root = 1 << pyramid.depth

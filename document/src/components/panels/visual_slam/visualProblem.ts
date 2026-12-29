@@ -35,6 +35,9 @@ const ORB = {
     vocabulary_branching: 10, vocabulary_depth: 3, vocabulary_descriptors: 2000, vocabulary_seed: 1,
 }
 
+// reprojection error의 threshold(px). 노이즈가 커지면 맞는 match도 기본값 5 px를 넘으므로 표준편차의 세 배까지 허용한다.
+const thresholdFor = (noise: number): number => Math.max(COMMON.reprojection_threshold, 3 * noise)
+
 export const paramsOf = (algorithm: Algorithm, knobs: Knobs): Record<string, ParamValue> => ({algorithm, ...knobs})
 
 export interface Snapshot {
@@ -77,7 +80,7 @@ export function trackVisual(grid: GridMap, scenario: ScenarioJson, knobs: Record
     if (!bodyCamera) throw new Error("visual_slam needs a camera scenario")
     const [x0, y0, theta] = steps[0].gt
     const params: Record<string, ParamValue> = {
-        ...COMMON, ...ORB, camera_mode: knobs["stereo"] ? "stereo" : "monocular", window: Number(knobs["window"]),
+        ...COMMON, ...ORB, reprojection_threshold: thresholdFor(noise), camera_mode: knobs["stereo"] ? "stereo" : "monocular", window: Number(knobs["window"]),
         first_translation: Number(knobs["first"]), loop_closing: knobs["loops"] === true, full_adjustment: knobs["full"] === true,
         width: camera.width, height: camera.height, fx: camera.fx, fy: camera.fy, cx: camera.cx, cy: camera.cy,
         sigma_pixel: noise, baseline: camera.baseline ?? 0, x0, y0, theta_deg: theta * 180 / Math.PI, seed,

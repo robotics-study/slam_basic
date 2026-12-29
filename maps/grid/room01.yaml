@@ -7,5 +7,5 @@
 # dx = 0 이 나오고, 둘째 칸막이(x 6.25 → 6.75)에서는 82점 중 48점만 짝을 찾아 dx ≈ 0.87 이 나온다.
 type: occupancy_grid
 image: room01.pgm       # 0(검정)=occupied, 255(흰색)=free
-resolution: 0.5         # meters / pixel → world 5.0 x 3.5 m (내부 free space x∈(1,4), y∈(0.5,3))
+resolution: 0.5         # meters / pixel → world 5.0 x 3.5 m (내부 free space x∈(0.5,4), y∈(0.5,3))
 origin: [0.0, 0.0]      # 이미지 좌하단 픽셀의 world pose — θ 는 쓰지 않는다

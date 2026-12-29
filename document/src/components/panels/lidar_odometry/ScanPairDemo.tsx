@@ -11,13 +11,14 @@ import {useTheme} from "../../../libs/useTheme";
 import {useWorkerResult} from "../../../libs/useWorkerResult";
 import LineChart from "../LineChart";
 import {Choice, Legend, Slider, usePlayback} from "../foundations/controls";
-import {robotItem, standing} from "../inertial/scene";
+import {lidarMast, robotItem, standing} from "../inertial/scene";
 import {KINDS, PairRun} from "./scanPair";
 import {CEILING, facesOf, Place, useLidar} from "./useLidar";
 
 // 연속한 두 LiDAR scan을 point-to-point, point-to-plane, GICP로 정렬한다. 시작 pose를 옮기고 iterate를 넘기며 본다.
 
-const EYE: Vec3 = [-7, -11, 11]
+// 복도에서는 앞쪽 벽의 점들이 로봇을 가리지 않도록 더 높은 곳에서 본다.
+const EYE: Record<Place, Vec3> = {hall: [-7, -11, 11], corridor: [-4, -5, 16]}
 const TARGET: Vec3 = [0, 0, 0.3]
 const GROUND = {width: 26, height: 26, resolution: 1, origin: [-13, -13] as [number, number]}
 const RAD = 180 / Math.PI
@@ -91,7 +92,7 @@ const ScanPairDemo = () => {
             free: fit.rank < 6 && size > 0.5 && {
                 kind: "lines", width: 0.08, color: palette.landmark, pairs: [[tip(-3), tip(3)], ...barbs(3), ...barbs(-3)],
             },
-            robot: robotItem(standing(now), 0, palette.pick, true),
+            robot: robotItem(standing(now), 0, palette.pick, true, lidarMast(now)),
         }
     }, [ready, placed, pose, fit, palette])
 
@@ -103,7 +104,7 @@ const ScanPairDemo = () => {
     const dashes: Record<ResidualKind, string | undefined> = {point_to_point: "2 3", point_to_plane: "7 4", gicp: undefined}
     return (
         <div ref={box} className="flex flex-col items-center gap-2 text-xs text-muted w-full my-4" style={{minHeight: 420}}>
-            <Space items={{...walls, ...target, ...moving}} ground={GROUND} from={EYE} target={TARGET} width={620}
+            <Space key={knobs.place} items={{...walls, ...target, ...moving}} ground={GROUND} from={EYE[knobs.place]} target={TARGET} width={620}
                    label={t("two LiDAR scans, one moved by the estimated pose", "LiDAR 스캔 두 개와 추정한 pose로 옮긴 스캔")}/>
             <Legend items={[
                 ["■", palette.wall, t("walls and obstacles", "벽과 장애물")],
