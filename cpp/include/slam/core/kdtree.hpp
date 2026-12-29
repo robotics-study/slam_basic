@@ -20,16 +20,34 @@ struct Neighbor {
   double square = 0.0;  // squared distance
 };
 
-class KdTree {
- public:
-  explicit KdTree(std::vector<Vec3> points = {});
+inline bool closer(const Neighbor& a, const Neighbor& b) {
+  return a.square < b.square || (a.square == b.square && a.index < b.index);
+}
 
-  const std::vector<Vec3>& points() const { return points_; }
+// Add a candidate to the at most `k` neighbors found so far, which are sorted.
+void keep_nearest(std::vector<Neighbor>& best, const Neighbor& found, int k);
+
+// A set of points that answers nearest-neighbor queries.
+class NearestPoints {
+ public:
+  virtual ~NearestPoints() = default;
+
+  virtual const std::vector<Vec3>& points() const = 0;
 
   // The k nearest points within `radius` (inclusive), nearest first; fewer when the radius
   // holds fewer.
-  std::vector<Neighbor> nearest(const Vec3& query, int k = 1,
-                                double radius = std::numeric_limits<double>::infinity()) const;
+  virtual std::vector<Neighbor> nearest(const Vec3& query, int k, double radius) const = 0;
+};
+
+class KdTree final : public NearestPoints {
+ public:
+  explicit KdTree(std::vector<Vec3> points = {});
+
+  const std::vector<Vec3>& points() const override { return points_; }
+
+  std::vector<Neighbor> nearest(
+      const Vec3& query, int k = 1,
+      double radius = std::numeric_limits<double>::infinity()) const override;
 
  private:
   struct Node {

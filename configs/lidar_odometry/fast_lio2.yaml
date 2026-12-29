@@ -1,0 +1,135 @@
+# fast_lio2 — feature를 고르지 않고 raw point를 지도에 registration하는 LiDAR-inertial odometry (Xu et al., FAST-LIO2, T-RO 2022).
+# filter는 fast_lio와 같고 지도는 ikd-Tree(Cai, Xu & Zhang, arXiv 2021)에 둔다. start pose와 start velocity는 시나리오에서 주어지고
+# odometry는 읽지 않는다. LiDAR와 IMU 사이의 extrinsic은 아는 값으로 둔다.
+algorithm: fast_lio2
+section: lidar_odometry
+params:
+  - name: sigma_gyro
+    type: float
+    default: 0.002
+    min: 0.0
+    description: gyroscope의 noise density(rad/s/√Hz). demo가 시나리오의 imu 블록에서 주입한다.
+  - name: sigma_accel
+    type: float
+    default: 0.02
+    min: 0.0
+    description: accelerometer의 noise density(m/s²/√Hz). demo가 주입한다.
+  - name: sigma_gyro_walk
+    type: float
+    default: 0.0001
+    min: 0.0
+    description: gyroscope bias의 random walk density(rad/s²/√Hz). demo가 주입한다.
+  - name: sigma_accel_walk
+    type: float
+    default: 0.001
+    min: 0.0
+    description: accelerometer bias의 random walk density(m/s³/√Hz). demo가 주입한다.
+  - name: gravity
+    type: float
+    default: 9.81
+    min: 0.0
+    description: 중력 가속도의 크기(m/s²). demo가 주입한다. gravity 벡터의 시작 추정은 아래를 향한다.
+  - name: sigma_velocity
+    type: float
+    default: 0.05
+    min: 0.0
+    description: 시작 velocity의 표준편차(m/s).
+  - name: sigma_gyro_bias
+    type: float
+    default: 0.02
+    min: 0.0
+    description: gyroscope bias의 시작 표준편차(rad/s). bias의 시작 추정은 0이다.
+  - name: sigma_accel_bias
+    type: float
+    default: 0.15
+    min: 0.0
+    description: accelerometer bias의 시작 표준편차(m/s²). bias의 시작 추정은 0이다.
+  - name: sigma_gravity
+    type: float
+    default: 0.1
+    min: 0.0
+    description: gravity 벡터의 시작 표준편차(m/s²). 0이면 gravity를 아는 값으로 고정한다.
+  - name: stride
+    type: int
+    default: 3
+    min: 1
+    max: 100
+    description: >-
+      sweep에서 이 개수마다 하나씩 점을 쓴다 (temporal downsampling). 논문의 기본값은 4지만 ring이 16개이면 같은 ring만 남으므로 16과
+      서로소인 값을 쓴다.
+  - name: resolution
+    type: float
+    default: 0.5
+    min: 0.01
+    max: 5.0
+    description: >-
+      지도에서 점을 하나만 남기는 정육면체의 한 변(m). 정육면체마다 중심에 가장 가까운 점이 남는다. 논문의 값은 0.5다.
+  - name: neighbors
+    type: int
+    default: 10
+    min: 3
+    max: 50
+    description: >-
+      평면을 맞추는 지도 점의 수. ring이 16개인 LiDAR의 지도는 성기고 점마다 range noise가 있어, LOAM의 5개로는 normal이 부정확하다.
+  - name: neighbor_radius
+    type: float
+    default: 2.0
+    min: 0.01
+    max: 20.0
+    description: feature에서 평면을 맞추는 지도 점까지 허용하는 거리(m).
+  - name: plane_thickness
+    type: float
+    default: 0.03
+    min: 0.0001
+    max: 1.0
+    description: 맞춘 평면에서 점들이 벗어난 표준편차(m)가 이 값 이상이면 쓰지 않는다. 모서리를 가로질러 맞춘 평면을 뺀다.
+  - name: sigma_plane
+    type: float
+    default: 0.03
+    min: 0.001
+    max: 10.0
+    description: point-to-plane 거리의 표준편차(m). range noise와 맞춘 평면의 오차를 합한 값이다.
+  - name: max_residual
+    type: float
+    default: 0.5
+    min: 0.01
+    max: 10.0
+    description: 평면까지의 거리가 이 값(m) 이상인 점는 쓰지 않는다.
+  - name: iterations
+    type: int
+    default: 10
+    min: 1
+    max: 100
+    description: measurement update 한 번의 최대 iteration 수. 1이면 error-state EKF다.
+  - name: tolerance
+    type: float
+    default: 0.0001
+    min: 0.0
+    description: increment의 모든 성분이 이 값 이하면 iteration을 멈춘다(rad, m, m/s 등 각 성분의 단위).
+  - name: map_side
+    type: float
+    default: 40.0
+    min: 1.0
+    max: 10000.0
+    description: 지도로 남기는 정육면체 영역의 한 변(m). 논문의 기본값은 1000이다. 2 × relaxation × (LiDAR의 최대 거리)보다 커야 한다.
+  - name: relaxation
+    type: float
+    default: 1.2
+    min: 1.0
+    max: 10.0
+    description: detection ball의 반지름을 LiDAR의 최대 거리로 나눈 값(γ). 이 구가 영역의 경계에 닿으면 영역을 옮긴다.
+  - name: balance
+    type: float
+    default: 0.6
+    min: 0.5
+    max: 1.0
+    description: 한쪽 자식의 node 수가 (subtree의 node 수 − 1)의 이 비율 이상이면 subtree를 다시 만든다 (α_bal).
+  - name: deletion
+    type: float
+    default: 0.5
+    min: 0.0
+    max: 1.0
+    description: subtree에서 지워진 node의 비율이 이 값 이상이면 다시 만든다 (α_del).
+scenarios:
+  - hall01_lidar_loop
+  - corridor04_lidar_degenerate

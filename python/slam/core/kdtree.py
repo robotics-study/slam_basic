@@ -13,6 +13,7 @@ queries at once with numpy.
 from __future__ import annotations
 
 import math
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -24,6 +25,29 @@ _LEAF = 16
 # Voxel coordinates are packed into one integer, 17 bits for each axis.
 _VOXEL_OFFSET = 1 << 16
 _VOXEL_SPAN = 1 << 17
+
+
+class NearestPoints(Protocol):
+    """A set of points that answers nearest-neighbor queries."""
+
+    @property
+    def points(self) -> Floats: ...
+
+    def nearest(
+        self, queries: Floats, k: int = 1, radius: float = math.inf
+    ) -> tuple[Ints, Floats]: ...
+
+
+def keep_nearest(
+    index: Ints, square: Floats, who: Ints, found_index: Ints, found_square: Floats
+) -> None:
+    """Merge candidates, one row for every query in `who`, into the neighbors found so far."""
+    k = index.shape[1]
+    all_square = np.concatenate([square[who], found_square], axis=1)
+    all_index = np.concatenate([index[who], found_index], axis=1)
+    best = np.lexsort((all_index, all_square), axis=-1)[:, :k]
+    square[who] = np.take_along_axis(all_square, best, axis=1)
+    index[who] = np.take_along_axis(all_index, best, axis=1)
 
 
 class KdTree:
@@ -103,7 +127,7 @@ class KdTree:
             walking, node = active[near], node[near]
             axis = self._axis[node]
             leaf = axis < 0
-            self._scan_leaf(queries, k, index, square, walking[leaf], self._children[node[leaf], 0])
+            self._scan_leaf(queries, index, square, walking[leaf], self._children[node[leaf], 0])
             walking, node, axis = walking[~leaf], node[~leaf], axis[~leaf]
             gap = queries[walking, axis] - self._split[node]
             low = (gap < 0.0).astype(np.int64)
@@ -116,17 +140,13 @@ class KdTree:
             active = active[height[active] > 0]
 
     def _scan_leaf(
-        self, queries: Floats, k: int, index: Ints, square: Floats, who: Ints, leaf: Ints
+        self, queries: Floats, index: Ints, square: Floats, who: Ints, leaf: Ints
     ) -> None:
         if not len(who):
             return
         d = self._leaf_points[leaf] - queries[who][:, None, :]
         found = d[..., 0] * d[..., 0] + d[..., 1] * d[..., 1] + d[..., 2] * d[..., 2]
-        all_square = np.concatenate([square[who], found], axis=1)
-        all_index = np.concatenate([index[who], self._leaf_index[leaf]], axis=1)
-        best = np.lexsort((all_index, all_square), axis=-1)[:, :k]
-        square[who] = np.take_along_axis(all_square, best, axis=1)
-        index[who] = np.take_along_axis(all_index, best, axis=1)
+        keep_nearest(index, square, who, self._leaf_index[leaf], found)
 
 
 def voxel_filter(points: Floats, size: float) -> Ints:

@@ -48,6 +48,7 @@ export * as alignment from "../src/libs/alignment";
 export * as motionDistortion from "../src/libs/algorithms/motion-distortion";
 export {runLoam} from "../src/libs/algorithms/loam";
 export {runFastLio} from "../src/libs/algorithms/fast-lio";
+export {runFastLio2} from "../src/libs/algorithms/fast-lio2";
 export {runVisualOdometry} from "../src/libs/algorithms/visual-odometry";
 export {runOrbSlam} from "../src/libs/algorithms/orb-slam";
 export * as preintegration from "../src/libs/preintegration";

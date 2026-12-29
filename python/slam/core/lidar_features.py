@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .alignment import Floats, Ints, lengths, outer, shapes
-from .kdtree import KdTree, voxel_filter
+from .kdtree import NearestPoints, voxel_filter
 
 Bools = NDArray[np.bool_]
 
@@ -170,7 +170,7 @@ class Neighborhood:
 DENSE_MAP = Neighborhood()
 
 
-def map_pairs(y: Floats, tree: KdTree, line: bool, near: Neighborhood = DENSE_MAP) -> Pairs:
+def map_pairs(y: Floats, tree: NearestPoints, line: bool, near: Neighborhood = DENSE_MAP) -> Pairs:
     """Lines or planes fitted to the nearest map points."""
     index, _ = tree.nearest(y, near.count, near.radius)
     who = np.flatnonzero(index[:, near.count - 1] >= 0)

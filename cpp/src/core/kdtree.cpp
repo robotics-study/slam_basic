@@ -16,11 +16,13 @@ constexpr int kLeaf = 16;
 constexpr std::int64_t kVoxelOffset = std::int64_t{1} << 16;
 constexpr std::int64_t kVoxelSpan = std::int64_t{1} << 17;
 
-bool closer(const Neighbor& a, const Neighbor& b) {
-  return a.square < b.square || (a.square == b.square && a.index < b.index);
-}
-
 }  // namespace
+
+void keep_nearest(std::vector<Neighbor>& best, const Neighbor& found, int k) {
+  if (static_cast<int>(best.size()) == k && !closer(found, best.back())) return;
+  best.insert(std::upper_bound(best.begin(), best.end(), found, closer), found);
+  if (static_cast<int>(best.size()) > k) best.pop_back();
+}
 
 KdTree::KdTree(std::vector<Vec3> points) : points_(std::move(points)), order_(points_.size()) {
   std::iota(order_.begin(), order_.end(), 0);
@@ -72,10 +74,7 @@ void KdTree::search(int id, const Vec3& q, int k, double limit, std::vector<Neig
       const double y = points_[index][1] - q[1];
       const double z = points_[index][2] - q[2];
       const Neighbor found{index, x * x + y * y + z * z};
-      if (found.square > limit) continue;
-      if (static_cast<int>(best.size()) == k && !closer(found, best.back())) continue;
-      best.insert(std::upper_bound(best.begin(), best.end(), found, closer), found);
-      if (static_cast<int>(best.size()) > k) best.pop_back();
+      if (found.square <= limit) keep_nearest(best, found, k);
     }
     return;
   }

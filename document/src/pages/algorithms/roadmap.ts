@@ -366,6 +366,14 @@ export const ALGO_BLURBS: AlgoBlurb[] = [
             ko: "IMU로 움직임을 예측하고 같은 sample로 sweep의 왜곡을 보정한 뒤, 점 천 개쯤에서 지도의 평면까지의 거리로 상태를 보정한다.",
         },
     },
+    {
+        slug: "fast_lio2",
+        blurb: {
+            en: "Registers raw points instead of features and keeps the map in an ikd-Tree, which inserts and deletes points and " +
+                "rebuilds only the parts that have become unbalanced.",
+            ko: "feature 대신 raw point를 registration하고, 지도를 ikd-Tree에 저장한다. ikd-Tree는 점을 넣고 지우면서 균형을 잃은 부분만 다시 만든다.",
+        },
+    },
 ];
 
 // 대분류 — 홈의 큰 섹션이자 사이드바 disclosure 단위. 계보의 축은 하나다: 추정의 매개체가

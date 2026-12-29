@@ -130,7 +130,7 @@ Features extract(const Cloud& points, const std::vector<int>& ring, int window, 
   return out;
 }
 
-std::vector<Pair> map_pairs(const Cloud& y, const KdTree& tree, bool line,
+std::vector<Pair> map_pairs(const Cloud& y, const NearestPoints& tree, bool line,
                             const Neighborhood& near) {
   std::vector<Pair> out;
   for (std::size_t i = 0; i < y.size(); ++i) {

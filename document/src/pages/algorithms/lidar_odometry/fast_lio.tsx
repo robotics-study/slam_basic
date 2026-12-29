@@ -8,11 +8,13 @@ import PageLink from "../../../components/PageLink";
 import Pseudocode from "../../../components/Pseudocode";
 import FastLioDemo from "../../../components/panels/lidar_odometry/FastLioDemo";
 import pyImpl from "../../../../../python/slam/lidar_odometry/fast_lio.py?raw";
+import pyFilter from "../../../../../python/slam/core/lidar_inertial.py?raw";
 import pyState from "../../../../../python/slam/core/error_state.py?raw";
 import pyDeskew from "../../../../../python/slam/core/deskew.py?raw";
 import pyFeatures from "../../../../../python/slam/core/lidar_features.py?raw";
 import cppHeader from "../../../../../cpp/include/slam/lidar_odometry/fast_lio.hpp?raw";
 import cppImpl from "../../../../../cpp/src/lidar_odometry/fast_lio.cpp?raw";
+import cppFilter from "../../../../../cpp/src/core/lidar_inertial.cpp?raw";
 import cppState from "../../../../../cpp/src/core/error_state.cpp?raw";
 import cppDeskew from "../../../../../cpp/src/core/deskew.cpp?raw";
 import cppFeatures from "../../../../../cpp/src/core/lidar_features.cpp?raw";
@@ -610,11 +612,11 @@ const FastLioPage = () => {
             />
             <T
                 en={<p>
-                    The next step of the same authors, FAST-LIO2 (Xu et al., 2022), registers raw points without extracting features and
-                    keeps the map in an incremental k-d tree, the ikd-Tree. It is not implemented here.
+                    The next system of the same authors, <PageLink slug="fast_lio2"/> (Xu et al., 2022), registers raw points without
+                    extracting features and keeps the map in an incremental k-d tree, the ikd-Tree.
                 </p>}
                 ko={<p>
-                    같은 저자들의 다음 시스템인 FAST-LIO2(Xu et al., 2022)는 feature를 뽑지 않고 raw point를 정렬하며, 지도를 incremental k-d tree인 ikd-Tree에 저장한다. 여기서는 구현하지 않았다.
+                    같은 저자들의 다음 시스템인 <PageLink slug="fast_lio2"/>(Xu et al., 2022)는 feature를 뽑지 않고 raw point를 정렬하며, 지도를 incremental k-d tree인 ikd-Tree에 저장한다.
                 </p>}
             />
 
@@ -686,13 +688,13 @@ const FastLioPage = () => {
                     gray points are the sweep after the motion compensation, placed at the estimated pose, and the large blue points the
                     features on planes. The purple points are the map built so far, darker with height, and the gray surfaces the true
                     walls and obstacles. The transparent robot is the estimate and the solid one the truth. Turn the motion
-                    compensation off and select the turn at 11.8 s to see the walls bend. At the speed ×4 the LiDAR alone is lost
-                    in the turn at 2.9 s. In the corridor the error without the IMU grows along the axis. Points near the ceiling
+                    compensation off and select the turn at 11.9 s to see the walls bend. At the speed ×4 the LiDAR alone is lost
+                    in the turn at 3.0 s. In the corridor the error without the IMU grows along the axis. Points near the ceiling
                     are not drawn.
                 </p>}
                 ko={<p>
                     IMU를 쓴 실행과 쓰지 않은 실행을 background에서 몇 초 동안 계산한 뒤 재생한다. 회색 점은 motion compensation을 거쳐 추정한 pose에 놓은 sweep이고, 큰 파란 점은 평면 위의 feature다. 보라색 점은 지금까지 만든 지도로 높을수록 진하고, 회색 면은 실제 벽과
-                    장애물이다. 비쳐 보이는 로봇이 추정, 불투명한 로봇이 실제다. motion compensation을 끄고 11.8 s의 회전을 보면 벽이 휘어 보인다. 속도 ×4에서 LiDAR만 쓰면 2.9 s의 회전에서 정렬에 실패한다. 복도에서는 IMU가 없을 때 축 방향으로 오차가 커진다. 천장 근처의 점은 그리지 않는다.
+                    장애물이다. 비쳐 보이는 로봇이 추정, 불투명한 로봇이 실제다. motion compensation을 끄고 11.9 s의 회전을 보면 벽이 휘어 보인다. 속도 ×4에서 LiDAR만 쓰면 3.0 s의 회전에서 정렬에 실패한다. 복도에서는 IMU가 없을 때 축 방향으로 오차가 커진다. 천장 근처의 점은 그리지 않는다.
                 </p>}
             />
             <FastLioDemo/>
@@ -700,21 +702,23 @@ const FastLioPage = () => {
             <h2>Implementation</h2>
             <T
                 en={<p>
-                    The module fast_lio contains the residuals and the order of the stages. The propagation and the iterated update are
-                    those of <PageLink slug="error_state_kf"/>, the backward propagation stands beside the other corrections of{" "}
+                    The module fast_lio contains the order of the stages. The residuals and the filter are in lidar_inertial and are shared
+                    with <PageLink slug="fast_lio2"/>. The propagation and the iterated update are those of <PageLink slug="error_state_kf"/>, the backward propagation stands beside the other corrections of{" "}
                     <PageLink slug="motion_distortion"/>, and the features and planes are shared with <PageLink slug="loam"/>.
                 </p>}
                 ko={<p>
-                    fast_lio 모듈에는 residual과 단계의 순서가 들어 있다. propagation과 iterated update는 <PageLink slug="error_state_kf"/>의 것을 쓴다. backward propagation은{" "}
+                    fast_lio 모듈에는 단계의 순서가 들어 있다. residual과 filter는 lidar_inertial에 있고 <PageLink slug="fast_lio2"/>와 함께 쓴다. propagation과 iterated update는 <PageLink slug="error_state_kf"/>의 것을 쓴다. backward propagation은{" "}
                     <PageLink slug="motion_distortion"/>의 다른 보정 방법과 같은 모듈에 있고, feature와 평면은 <PageLink slug="loam"/>과 함께 쓴다.
                 </p>}
             />
             <CodeTabs tabs={[
                 {label: "python", lang: "python", files: [
-                    file("python/slam/lidar_odometry/fast_lio.py", pyImpl), file("python/slam/core/error_state.py", pyState),
+                    file("python/slam/lidar_odometry/fast_lio.py", pyImpl), file("python/slam/core/lidar_inertial.py", pyFilter),
+                    file("python/slam/core/error_state.py", pyState),
                     file("python/slam/core/deskew.py", pyDeskew), file("python/slam/core/lidar_features.py", pyFeatures)]},
                 {label: "c++", lang: "cpp", files: [
                     file("cpp/include/slam/lidar_odometry/fast_lio.hpp", cppHeader), file("cpp/src/lidar_odometry/fast_lio.cpp", cppImpl),
+                    file("cpp/src/core/lidar_inertial.cpp", cppFilter),
                     file("cpp/src/core/error_state.cpp", cppState), file("cpp/src/core/deskew.cpp", cppDeskew),
                     file("cpp/src/core/lidar_features.cpp", cppFeatures)]},
             ]}/>
