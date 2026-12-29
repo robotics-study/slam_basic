@@ -493,49 +493,49 @@ const FastLioPage = () => {
                     <p>
                         The simulated robot goes around the hall hall01_lidar_loop in 23.6 s and turns at up to 207°/s. The same path is
                         also run two and four times as fast. “LiDAR alone” is the same registration with the motion of the previous
-                        sweep as prediction and for the compensation. The table shows the RMS of the 3D position error.
+                        sweep as prediction and for the compensation. The first motion is predicted with the given velocity and angular rate of the
+                        start. The table shows the RMS of the 3D position error, as the median over 11 random seeds.
                     </p>
                     <table>
                         <thead><tr><th>hall</th><th>207°/s</th><th>414°/s</th><th>828°/s</th></tr></thead>
                         <tbody>
-                            <tr><td>LiDAR and IMU</td><td>0.005 m</td><td>0.013 m</td><td>0.012 m</td></tr>
-                            <tr><td>LiDAR alone</td><td>0.060 m</td><td>0.135 m</td><td>13.0 m</td></tr>
-                            <tr><td>LiDAR and IMU, no compensation</td><td>0.92 m</td><td>1.32 m</td><td>2.89 m</td></tr>
-                            <tr><td>LiDAR alone, no compensation</td><td>0.18 m</td><td>0.37 m</td><td>7.1 m</td></tr>
+                            <tr><td>LiDAR and IMU</td><td>0.008 m</td><td>0.012 m</td><td>0.012 m</td></tr>
+                            <tr><td>LiDAR alone</td><td>0.008 m</td><td>0.035 m</td><td>19 m</td></tr>
+                            <tr><td>LiDAR and IMU, no compensation</td><td>0.86 m</td><td>1.3 m</td><td>2.0 m</td></tr>
+                            <tr><td>LiDAR alone, no compensation</td><td>1.3 m</td><td>0.53 m</td><td>5.3 m</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        With the IMU the error hardly depends on the speed. Without it the alignment is lost in the sharpest turn of the
-                        fastest run: the prediction from the previous sweep is wrong by more than the features can correct, and wrong
+                        With the IMU the error hardly depends on the speed. Without it the result is equally accurate at the
+                        lowest speed and three times worse at twice the speed. At the highest speed the alignment is lost in the sharpest turn: the prediction from the previous sweep is wrong by more than the features can correct, and wrong
                         points enter the map.
                     </p>
                     <p>
                         The third row shows that the IMU does not replace the compensation. The filter trusts its accurate prediction
                         and has to explain the distorted distances by other parts of the state. The estimate of the vertical accelerometer
-                        bias ends at 0.40 m/s² instead of about 0.1 m/s², and the position drifts. In the two slower runs the result is worse than
-                        with the LiDAR alone.
+                        bias ends at 0.40 m/s² instead of about 0.1 m/s², and the position drifts. Without the compensation the LiDAR alone is not usable either.
                     </p>
                 </>}
                 ko={<>
                     <p>
-                        시뮬레이션의 로봇은 홀 hall01_lidar_loop를 23.6 s 동안 한 바퀴 돌며 최대 207°/s로 회전한다. 같은 경로를 두 배, 네 배 빠르게 지나는 경우도 실행했다. “LiDAR만”은 직전 sweep의 움직임으로 예측과 보정을 하는, 나머지는 똑같은 정렬이다. 표의
-                        값은 3D 위치 오차의 RMS다.
+                        시뮬레이션의 로봇은 홀 hall01_lidar_loop를 23.6 s 동안 한 바퀴 돌며 최대 207°/s로 회전한다. 같은 경로를 두 배, 네 배 빠르게 지나는 경우도 실행했다. “LiDAR만”은 직전 sweep의 움직임으로 예측과 보정을 하는, 나머지는 똑같은 정렬이다. 첫 움직임은 주어진 출발
+                        속도와 angular rate로 예측한다. 표의 값은 3D 위치 오차의 RMS이고, random seed 11개의 median이다.
                     </p>
                     <table>
                         <thead><tr><th>홀</th><th>207°/s</th><th>414°/s</th><th>828°/s</th></tr></thead>
                         <tbody>
-                            <tr><td>LiDAR와 IMU</td><td>0.005 m</td><td>0.013 m</td><td>0.012 m</td></tr>
-                            <tr><td>LiDAR만</td><td>0.060 m</td><td>0.135 m</td><td>13.0 m</td></tr>
-                            <tr><td>LiDAR와 IMU, 보정 없음</td><td>0.92 m</td><td>1.32 m</td><td>2.89 m</td></tr>
-                            <tr><td>LiDAR만, 보정 없음</td><td>0.18 m</td><td>0.37 m</td><td>7.1 m</td></tr>
+                            <tr><td>LiDAR와 IMU</td><td>0.008 m</td><td>0.012 m</td><td>0.012 m</td></tr>
+                            <tr><td>LiDAR만</td><td>0.008 m</td><td>0.035 m</td><td>19 m</td></tr>
+                            <tr><td>LiDAR와 IMU, 보정 없음</td><td>0.86 m</td><td>1.3 m</td><td>2.0 m</td></tr>
+                            <tr><td>LiDAR만, 보정 없음</td><td>1.3 m</td><td>0.53 m</td><td>5.3 m</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        IMU를 쓰면 속도가 달라져도 오차가 거의 변하지 않는다. IMU가 없으면 가장 빠른 실행의 가장 급한 회전에서 정렬에 실패한다. 직전 sweep으로 한 예측이 feature로 바로잡을 수 없을 만큼 틀리고, 잘못된 점이 지도에 들어간다.
+                        IMU를 쓰면 속도가 달라져도 오차가 거의 변하지 않는다. IMU가 없어도 가장 느린 실행에서는 똑같이 정확하고, 두 배 빠르면 오차가 세 배다. 가장 빠른 실행에서는 급한 회전에서 정렬에 실패한다. 직전 sweep으로 한 예측이 feature로 바로잡을 수 없을 만큼 틀리고, 잘못된 점이 지도에 들어간다.
                     </p>
                     <p>
                         셋째 행을 보면 IMU를 쓰더라도 보정이 필요하다. filter는 정확한 예측을 믿기 때문에 왜곡된 거리를 상태의 다른 성분으로 설명하게 된다. 수직 방향 accelerometer bias의 추정이 약 0.1 m/s²가 아니라 0.40 m/s²로 끝나고 위치에 drift가 생긴다.
-                        느린 두 실행에서는 LiDAR만 쓸 때보다도 나쁘다.
+                        보정하지 않으면 LiDAR만 쓴 결과도 쓸 수 없다.
                     </p>
                 </>}
             />
@@ -546,7 +546,7 @@ const FastLioPage = () => {
                     <p>
                         <strong>Directions without planes.</strong> In the corridor corridor04_lidar_degenerate no plane constrains the motion along
                         the axis for most of the run. The filter keeps the prediction of the IMU there and reaches an RMS error of 0.10 m
-                        on a path of 30 m, against 9.0 m with the LiDAR alone. This result depends on the noise. Over eight other random
+                        on a path of 30 m, against 8.1 m with the LiDAR alone. This result depends on the noise. Over eight other random
                         seeds the error lies between 0.07 m and 1.6 m. The error of the accelerometer bias is integrated twice, so a longer
                         corridor would need a wheel odometry or a camera.
                     </p>
@@ -569,7 +569,7 @@ const FastLioPage = () => {
                 ko={<>
                     <p>
                         <strong>평면이 없는 방향.</strong> 복도 corridor04_lidar_degenerate에서는 대부분의 시간 동안 축 방향의 움직임을 구속하는 평면이 없다. filter는 이 방향에서 IMU의 예측을 유지하며, 30 m를 가는 동안 위치 오차의 RMS가 0.10 m다. LiDAR만
-                        쓰면 9.0 m다. 다만 이 결과는 noise에 따라 달라진다. 다른 random seed 여덟 개로 실행하면 오차가 0.07 m와 1.6 m 사이에 흩어진다. accelerometer bias의 오차가 두 번 적분되므로 더 긴 복도에는 wheel odometry나 카메라가 필요하다.
+                        쓰면 8.1 m다. 다만 이 결과는 noise에 따라 달라진다. 다른 random seed 여덟 개로 실행하면 오차가 0.07 m와 1.6 m 사이에 흩어진다. accelerometer bias의 오차가 두 번 적분되므로 더 긴 복도에는 wheel odometry나 카메라가 필요하다.
                     </p>
                     <p>
                         <strong>지나치게 작은 covariance.</strong> 지도의 점은 모두 앞선 pose의 오차를 안고 들어왔지만 filter는 지도를 정확한 값으로 다룬다. pose의 normalized estimation error squared는 평균 6이어야 하는데, 홀에서 14.6, 복도에서 1970이다.

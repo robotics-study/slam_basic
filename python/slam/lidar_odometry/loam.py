@@ -164,7 +164,8 @@ def _equations(
     ])
     near = 1.0 - scale * squared_errors(e, projector) / (solver.cutoff * solver.cutoff)
     weight = scale * np.where(near > 0.0, near * near, 0.0)
-    h, b = normal_equations(y - np.array(pivot), e / s[:, None], projector, weight * s * s)
+    weight = weight * s * s
+    h, b = normal_equations(y - np.array(pivot), e / s[:, None], projector, weight)
     return h, b, float(np.cumsum(weight)[-1])
 
 

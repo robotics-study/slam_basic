@@ -28,7 +28,7 @@ from slam.maps.loader import Scenario, load_scenario
 # (ATE, RPE) over the first four seconds of the hall.
 PINNED = {
     "imu": (0.0029598002668768672, 0.0017877899009515477),
-    "constant_velocity": (0.01958038861463882, 0.005692160541583204),
+    "constant_velocity": (0.004149206050322295, 0.0028133288876041004),
 }
 
 

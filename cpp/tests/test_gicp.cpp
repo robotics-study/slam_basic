@@ -168,8 +168,8 @@ TEST(Gicp, PublishedDefaultsRangesAndNeeds) {
 TEST(Gicp, TheFirstStepsOfTheHall) {
   const Episode episode = first_steps("hall01_lidar_loop", 31);
   const auto got = metrics_of(params(), episode);
-  EXPECT_EQ(got.at("ate_rmse"), 0.06088912971034659);
-  EXPECT_EQ(got.at("rpe_rmse"), 0.005464770168569687);
+  EXPECT_EQ(got.at("ate_rmse"), 0.036817967389532712);
+  EXPECT_EQ(got.at("rpe_rmse"), 0.0045670805301127378);
 }
 
 TEST(Gicp, TheCorridorKeepsTheMotionAlongItsAxis) {

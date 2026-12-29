@@ -166,11 +166,11 @@ Solution align(const Pose3& start, const Place& place, const FindPairs& pair,
           const Vec3 e = minus(y, p.q);
           const double near = 1.0 - scale * slam::core::squared_error(e, p.projector) /
                                         (solver.cutoff * solver.cutoff);
-          const double weight = scale * (near > 0.0 ? near * near : 0.0);
           // A point measured at the share s of the sweep moves by s xi when the motion changes
           // by xi, so its Jacobian is s J: H takes s^2, b takes s.
           const double s = share[kind][p.who];
-          equations.add(minus(y, start.t), divided(e, s), p.projector, weight * s * s);
+          const double weight = scale * (near > 0.0 ? near * near : 0.0) * s * s;
+          equations.add(minus(y, start.t), divided(e, s), p.projector, weight);
           total += weight;
         }
       }

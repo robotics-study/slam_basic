@@ -453,14 +453,18 @@ const LoamPage = () => {
                     For features spread evenly over the sweep the factor of the joint solution is{" "}
                     <InlineMath math="-1/2"/>, and an error dies out with alternating sign. If a direction is constrained only
                     by features of the first half of the sweep, the factor is <InlineMath math="-2"/> and the error grows. In
-                    the simulated hall the joint solution diverges: the RMS position error of the first 4 s is
-                    5.0 m, and 0.05 m with the motion of the previous sweep. The code therefore deskews with the previous motion by default. This
+                    the simulated hall the RMS position error of the joint solution is 0.08 m in the first 4 s and 5.6 m over the
+                    whole run, against 0.05 m with the motion of the previous sweep (medians over 11 random seeds). The
+                    solution is lost in the fast turn, where the test of the eigenvalues described below removes a direction
+                    and its motion keeps the old value. With a threshold of 0.01 instead of 0.04 the median is 0.18 m
+                    and the largest error 1.3 m. The code therefore deskews with the previous motion by default. This
                     is a result for the sensor and the feature selection used here. Zhang and Singh report accurate
                     trajectories for the joint solution with their sensor.
                 </p>}
                 ko={<p>
                     feature가 sweep 전체에 고르게 있으면 함께 풀 때의 계수는 <InlineMath math="-1/2"/>이고, 오차는 부호를 바꾸며 줄어든다. 어떤 방향이 sweep의 앞 절반에서 측정한 feature로만 정해지면 계수가{" "}
-                    <InlineMath math="-2"/>가 되어 오차가 커진다. 시뮬레이션한 홀에서는 함께 푸는 방법이 발산한다. 처음 4 s 동안의 위치 오차 RMS가 5.0 m이고, 직전 sweep의 움직임을 쓰면 0.05 m다. 그래서 코드의 기본값은 직전 움직임으로
+                    <InlineMath math="-2"/>가 되어 오차가 커진다. 시뮬레이션한 홀에서 함께 풀면 위치 오차의 RMS가 처음 4 s 동안 0.08 m, 전체 실행에서 5.6 m다. 직전 sweep의 움직임을 쓰면 전체에서
+                    0.05 m다(random seed 11개의 median). 빠르게 회전할 때 아래에서 설명하는 eigenvalue 검사가 한 방향을 갱신에서 빼고, 그 방향의 움직임이 예전 값에 머물러 추정이 실패한다. threshold를 0.04에서 0.01로 낮추면 오차의 median은 0.18 m, 최댓값은 1.3 m다. 그래서 코드의 기본값은 직전 움직임으로
                     deskewing하는 것이다. 이는 여기서 쓴 센서와 feature 선택에 대한 결과다. Zhang과 Singh은 자신들의 센서에서 함께 푸는 방법으로 정확한 trajectory를 얻었다고 보고했다.
                 </p>}
             />
@@ -498,20 +502,22 @@ const LoamPage = () => {
                         odometry. A voxel grid keeps one edge point per 0.2 m and one plane point per 0.4 m, so the map grows
                         with the area and not with the time.
                     </p>
-                    <p>The effect in the hall, as the RMS position error over 23.5 s:</p>
+                    <p>The effect in the hall over 23.5 s, as medians over 11 random seeds. The position error is an RMS:</p>
                     <table>
                         <thead><tr><th>Mapping</th><th>position error</th><th>error at the end</th><th>time per sweep</th></tr></thead>
                         <tbody>
-                            <tr><td>every sweep</td><td>0.061 m</td><td>0.010 m</td><td>26 ms</td></tr>
-                            <tr><td>every 5 sweeps</td><td>0.061 m</td><td>0.009 m</td><td>15 ms</td></tr>
-                            <tr><td>every 10 sweeps</td><td>0.076 m</td><td>0.017 m</td><td>13 ms</td></tr>
-                            <tr><td>every 20 sweeps</td><td>0.091 m</td><td>0.043 m</td><td>13 ms</td></tr>
-                            <tr><td>never</td><td>0.542 m</td><td>0.842 m</td><td>12 ms</td></tr>
+                            <tr><td>every sweep</td><td>0.022 m</td><td>0.014 m</td><td>26 ms</td></tr>
+                            <tr><td>every 5 sweeps</td><td>0.035 m</td><td>0.012 m</td><td>15 ms</td></tr>
+                            <tr><td>every 10 sweeps</td><td>0.053 m</td><td>0.026 m</td><td>13 ms</td></tr>
+                            <tr><td>every 20 sweeps</td><td>0.098 m</td><td>0.044 m</td><td>13 ms</td></tr>
+                            <tr><td>never</td><td>0.438 m</td><td>0.631 m</td><td>12 ms</td></tr>
                         </tbody>
                     </table>
                     <p>
                         The times are those of the TypeScript version on a laptop. The robot returns to its start, so the final error
-                        shows the effect of the map. The mapping of LOAM does not recognize a place after a large drift. If the
+                        shows the effect of the map. Between two mapping steps the pose is only as good as the odometry. In the
+                        fast turn the heading is wrong by up to 8.5° when the mapping runs every 10 sweeps, and by up to 1.2°
+                        when it runs every sweep. The mapping of LOAM does not recognize a place after a large drift. If the
                         accumulated error exceeds the search radius of the pairs, the sweep is aligned to wrong points or a
                         second copy of the scene is built, and a loop closure is needed.
                     </p>
@@ -523,19 +529,19 @@ const LoamPage = () => {
                         짝짓는다. <InlineMath math="\lambda_3 < 0.01"/> m²이면 plane feature를, 셋째 eigenvector가 normal인 평면과 짝짓는다. residual, weight, 갱신은 odometry와 같다. voxel
                         grid로 edge 점은 0.2 m마다, plane 점은 0.4 m마다 하나씩만 남긴다. 그래서 지도의 크기는 시간이 아니라 지나간 넓이에 비례한다.
                     </p>
-                    <p>홀에서 23.5 s 동안 잰 위치 오차의 RMS로 효과를 비교하면 다음과 같다.</p>
+                    <p>홀에서 23.5 s 동안 실행해 효과를 비교하면 다음과 같다. 위치 오차는 RMS이고, 값은 모두 random seed 11개의 median이다.</p>
                     <table>
                         <thead><tr><th>Mapping</th><th>위치 오차</th><th>끝에서의 오차</th><th>sweep당 시간</th></tr></thead>
                         <tbody>
-                            <tr><td>sweep마다</td><td>0.061 m</td><td>0.010 m</td><td>26 ms</td></tr>
-                            <tr><td>5개마다</td><td>0.061 m</td><td>0.009 m</td><td>15 ms</td></tr>
-                            <tr><td>10개마다</td><td>0.076 m</td><td>0.017 m</td><td>13 ms</td></tr>
-                            <tr><td>20개마다</td><td>0.091 m</td><td>0.043 m</td><td>13 ms</td></tr>
-                            <tr><td>하지 않음</td><td>0.542 m</td><td>0.842 m</td><td>12 ms</td></tr>
+                            <tr><td>sweep마다</td><td>0.022 m</td><td>0.014 m</td><td>26 ms</td></tr>
+                            <tr><td>5개마다</td><td>0.035 m</td><td>0.012 m</td><td>15 ms</td></tr>
+                            <tr><td>10개마다</td><td>0.053 m</td><td>0.026 m</td><td>13 ms</td></tr>
+                            <tr><td>20개마다</td><td>0.098 m</td><td>0.044 m</td><td>13 ms</td></tr>
+                            <tr><td>하지 않음</td><td>0.438 m</td><td>0.631 m</td><td>12 ms</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        시간은 노트북에서 TypeScript 구현으로 잰 값이다. 로봇이 출발점으로 돌아오므로 끝에서의 오차에 지도의 효과가 드러난다. LOAM의 mapping은 drift가 커진 뒤에 전에 본 장소를 알아보지는 못한다. 쌓인 오차가 짝을 찾는 반경보다 커지면
+                        시간은 노트북에서 TypeScript 구현으로 잰 값이다. 로봇이 출발점으로 돌아오므로 끝에서의 오차에 지도의 효과가 드러난다. mapping과 mapping 사이의 pose는 odometry만큼만 정확하다. 빠르게 회전할 때 heading 오차는 mapping을 sweep 10개마다 하면 최대 8.5°, sweep마다 하면 최대 1.2°다. LOAM의 mapping은 drift가 커진 뒤에 전에 본 장소를 알아보지는 못한다. 쌓인 오차가 짝을 찾는 반경보다 커지면
                         틀린 점에 정렬하거나 같은 장면을 지도에 한 번 더 만든다. 이때는 loop closure가 필요하다.
                     </p>
                 </>}
@@ -581,7 +587,7 @@ const LoamPage = () => {
                         The assumptions matter. The sensor of the hall scenario is carried at a height of 1.3 m and tilts with
                         the walking body by up to 5°. The lowest ring reaches the floor only beyond 4.9 m, and a sweep gives 25
                         plane features instead of 221. The walls, which carry most of the information about x, y and yaw, are
-                        used only at their edges. The position error is 0.27 m instead of 0.076 m, and the run takes a quarter of
+                        used only at their edges. The position error is 0.26 m instead of 0.053 m, and the run takes a quarter of
                         the time.
                     </p>
                 </>}
@@ -596,7 +602,7 @@ const LoamPage = () => {
                     </p>
                     <p>
                         다만 가정이 맞아야 한다. 홀 시나리오의 센서는 1.3 m 높이에 있고 걷는 몸과 함께 최대 5° 기운다. 가장 낮은 ring도 4.9 m보다 먼 바닥에만 닿아 sweep마다 plane feature가 221개가 아니라 25개다. x, y, yaw의 정보를 대부분
-                        가진 벽은 edge로만 쓰인다. 위치 오차는 0.076 m가 아니라 0.27 m이고, 실행 시간은 4분의 1이다.
+                        가진 벽은 edge로만 쓰인다. 위치 오차는 0.053 m가 아니라 0.26 m이고, 실행 시간은 4분의 1이다.
                     </p>
                 </>}
             />
@@ -612,30 +618,33 @@ const LoamPage = () => {
                     </p>
                     <p>
                         Both stages use the eigenvalue test of <PageLink slug="gicp"/> on{" "}
-                        <InlineMath math="H/\textstyle\sum w"/>. In the odometry the smallest eigenvalue lies between 0.012 and
-                        0.031 in the middle of the corridor and above 0.054 in the hall, with the threshold 0.04. In the
-                        mapping it is below 0.007 and above 0.016, with the threshold 0.01. In 181 of 199 sweeps the
+                        <InlineMath math="H/\textstyle\sum w"/>. In the odometry the smallest eigenvalue lies between 0.010 and
+                        0.035 in the middle of the corridor and above 0.054 in the hall, with the threshold 0.04. In the
+                        mapping it is below 0.007 in the corridor and above 0.02 in the hall except in one of 23 steps, with
+                        the threshold 0.01. In 181 of 199 sweeps the
                         odometry updates five directions and keeps the previous velocity along the corridor.
                     </p>
+                    <p>The RMS position error over the run, as the median over 11 random seeds:</p>
                     <table>
                         <thead><tr><th>Corridor, 20 s</th><th>odometry</th><th>with mapping</th></tr></thead>
                         <tbody>
-                            <tr><td>LOAM, weak direction left out</td><td>4.6 m</td><td>5.2 m</td></tr>
-                            <tr><td>LOAM, all directions updated</td><td>15.0 m</td><td>16.5 m</td></tr>
-                            <tr><td>LeGO-LOAM, weak direction left out</td><td>15.9 m</td><td>17.0 m</td></tr>
+                            <tr><td>LOAM, weak direction left out</td><td>3.1 m</td><td>2.7 m</td></tr>
+                            <tr><td>LOAM, all directions updated</td><td>15.4 m</td><td>16.8 m</td></tr>
+                            <tr><td>LeGO-LOAM, weak direction left out</td><td>15.9 m</td><td>16.9 m</td></tr>
                         </tbody>
                     </table>
                     <p>
                         The test limits the error and does not remove it. The velocity along the corridor is never measured, so its
-                        error is integrated until an end wall supplies features. Mapping cannot help, because the map
-                        lacks the same information.
+                        error is integrated until an end wall supplies features. With the test the error lies between 0.6 m and 6.1 m, depending on
+                        the seed. Mapping makes no clear difference, because the map lacks the same information.
                     </p>
                     <p>
-                        The mapping even adds an error here. The floor and the ceiling of the narrow corridor supply few
-                        features, so in 14 of 19 mapping steps the height is left out as a second direction. The pitch is
-                        then fitted while the height keeps the value of the odometry, and its error reaches 14° RMS, with 2.7 m in height. A threshold of
-                        0.001 in the mapping reduces these errors to 0.7° and 0.13 m, but the error along the corridor grows to
-                        14.6 m. A single threshold for all directions cannot remove both.
+                        The mapping adds an error in the height. The floor and the ceiling of the narrow corridor supply few
+                        features, so in 13 of 19 mapping steps the height is left out as a second direction. The pitch is
+                        then fitted while the height keeps the value of the odometry. The RMS error of the height is 0.9 m in the
+                        median and 3.7 m in the worst run, against 0.2 m without mapping. A threshold of
+                        0.001 in the mapping reduces it to 0.1 m, but the error along the corridor grows to
+                        14.9 m. A single threshold for all directions cannot remove both.
                     </p>
                     <p>
                         LeGO-LOAM finds only five ground points per sweep between the narrow
@@ -649,24 +658,25 @@ const LoamPage = () => {
                         복도다. 센서는 12 m까지만 보며, sweep 201개 가운데 170개에는 끝 벽 위의 plane feature가 하나도 없다.
                     </p>
                     <p>
-                        두 단계 모두 <InlineMath math="H/\textstyle\sum w"/>에 <PageLink slug="gicp"/>의 eigenvalue 검사를 쓴다. odometry에서 가장 작은 eigenvalue는 복도 가운데에서 0.012와 0.031 사이,
-                        홀에서는 0.054 이상이며 threshold는 0.04다. mapping에서는 복도에서 0.007 이하, 홀에서 0.016 이상이고 threshold는 0.01이다. sweep 199개 가운데 181개에서 odometry는 다섯 방향만 갱신하고 복도
+                        두 단계 모두 <InlineMath math="H/\textstyle\sum w"/>에 <PageLink slug="gicp"/>의 eigenvalue 검사를 쓴다. odometry에서 가장 작은 eigenvalue는 복도 가운데에서 0.010과 0.035 사이,
+                        홀에서는 0.054 이상이며 threshold는 0.04다. mapping에서는 복도에서 0.007 이하, 홀에서는 23번 가운데 한 번을 빼고 0.02 이상이며 threshold는 0.01이다. sweep 199개 가운데 181개에서 odometry는 다섯 방향만 갱신하고 복도
                         방향으로는 직전 속도를 유지한다.
                     </p>
+                    <p>전체 실행에서 위치 오차의 RMS를 random seed 11개의 median으로 적었다.</p>
                     <table>
                         <thead><tr><th>복도, 20 s</th><th>odometry</th><th>mapping까지</th></tr></thead>
                         <tbody>
-                            <tr><td>LOAM, 약한 방향을 뺌</td><td>4.6 m</td><td>5.2 m</td></tr>
-                            <tr><td>LOAM, 모든 방향을 갱신</td><td>15.0 m</td><td>16.5 m</td></tr>
-                            <tr><td>LeGO-LOAM, 약한 방향을 뺌</td><td>15.9 m</td><td>17.0 m</td></tr>
+                            <tr><td>LOAM, 약한 방향을 뺌</td><td>3.1 m</td><td>2.7 m</td></tr>
+                            <tr><td>LOAM, 모든 방향을 갱신</td><td>15.4 m</td><td>16.8 m</td></tr>
+                            <tr><td>LeGO-LOAM, 약한 방향을 뺌</td><td>15.9 m</td><td>16.9 m</td></tr>
                         </tbody>
                     </table>
                     <p>
-                        검사를 하면 오차가 줄지만 없어지지는 않는다. 복도 방향의 속도는 측정된 적이 없으므로, 끝 벽에서 feature를 얻을 때까지 속도의 오차가 계속 적분된다. 지도에도 같은 정보가 없으니 mapping으로도 해결되지 않는다.
+                        검사를 하면 오차가 줄지만 없어지지는 않는다. 복도 방향의 속도는 측정된 적이 없으므로, 끝 벽에서 feature를 얻을 때까지 속도의 오차가 계속 적분된다. 검사를 할 때의 오차는 seed에 따라 0.6 m와 6.1 m 사이다. 지도에도 같은 정보가 없어 mapping을 해도 뚜렷한 차이가 없다.
                     </p>
                     <p>
-                        여기서는 mapping 때문에 생기는 오차도 있다. 좁은 복도의 바닥과 천장에서는 feature가 적게 나와, mapping 19번 가운데 14번은 높이도 갱신에서 빠진다. 높이를 odometry의 값에 둔 채 pitch를 맞추게 되어 pitch 오차의 RMS가
-                        14°, 높이 오차의 RMS가 2.7 m에 이른다. mapping의 threshold를 0.001로 낮추면 두 오차는 0.7°와 0.13 m로 줄지만 복도 방향의 오차가 14.6 m로 커진다. 모든 방향에 threshold 하나를 쓰면 두 오차를
+                        mapping 때문에 높이 오차가 생기기도 한다. 좁은 복도의 바닥과 천장에서는 feature가 적게 나와, mapping 19번 가운데 13번은 높이도 갱신에서 빠진다. 높이를 odometry의 값에 둔 채 pitch를 맞추기 때문이다. 높이 오차의 RMS는
+                        median이 0.9 m, 가장 큰 실행이 3.7 m이고, mapping을 하지 않으면 0.2 m다. mapping의 threshold를 0.001로 낮추면 0.1 m로 줄지만 복도 방향의 오차가 14.9 m로 커진다. 모든 방향에 threshold 하나를 쓰면 두 오차를
                         함께 줄일 수 없다.
                     </p>
                     <p>

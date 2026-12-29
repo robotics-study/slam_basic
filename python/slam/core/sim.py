@@ -287,6 +287,11 @@ def _drop_ids(
     return labeled
 
 
+def _start_state(body: Pose3, trajectory: Spline) -> StartState:
+    first = trajectory.state(0.0)
+    return StartState(body, first.velocity, first.angular_rate)
+
+
 def _hidden_by(grid: ScanGrid) -> Callable[[Vec3, Vec3], bool]:
     """Occlusion by the grid's walls, taken as prisms of unbounded height."""
 
@@ -390,7 +395,7 @@ def build_episode(
         grid=grid,
         points=points3,
         descriptors=descriptors,
-        start=None if trajectory is None else StartState(bodies[0], trajectory.state(0.0).velocity),
+        start=None if trajectory is None else _start_state(bodies[0], trajectory),
         body_camera=None if camera is None else camera_pose(_AT_ORIGIN, camera),
         tick=None if trajectory is None else trajectory.tick,
         lidar=lidar,

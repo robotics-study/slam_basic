@@ -94,8 +94,8 @@ TEST(FastLio, TheFirstStepsOfTheHall) {
   EXPECT_EQ(with_imu.at("ate_rmse"), 0.0029598002668768672);
   EXPECT_EQ(with_imu.at("rpe_rmse"), 0.0017877899009515477);
   const auto without = evaluate(FastLio(alone).run(episode, nullptr), episode);
-  EXPECT_EQ(without.at("ate_rmse"), 0.01958038861463882);
-  EXPECT_EQ(without.at("rpe_rmse"), 0.005692160541583204);
+  EXPECT_EQ(without.at("ate_rmse"), 0.0041492060503222948);
+  EXPECT_EQ(without.at("rpe_rmse"), 0.0028133288876041004);
 }
 
 TEST(FastLio, AFastTurnNeedsTheImu) {
